@@ -138,6 +138,19 @@ describe('checkWorkspace', () => {
   });
 });
 
+describe('allowBuilds', () => {
+  it('passes a key with only comments under it', () => {
+    const text = baseline.replace(/allowBuilds:[\s\S]*$/, 'allowBuilds:\n  # none yet\n');
+    expect(checkWorkspace(text)).toEqual([]);
+  });
+
+  it('fails a string', () => {
+    expect(settings(baseline.replace(/allowBuilds:[\s\S]*$/, 'allowBuilds: esbuild\n'))).toEqual([
+      'allowBuilds',
+    ]);
+  });
+});
+
 describe('checkPackageManager', () => {
   it('passes pnpm 11', () => {
     expect(checkPackageManager({ packageManager: 'pnpm@11.5.2' })).toEqual([]);

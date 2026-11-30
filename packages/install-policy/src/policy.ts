@@ -102,7 +102,7 @@ function checkExactSettings(doc: Document, findings: Finding[]): void {
 
 function checkAllowBuilds(doc: Document, findings: Finding[]): void {
   const builds = doc.get('allowBuilds', true);
-  if (builds === undefined || builds === null) {
+  if (builds === undefined || builds === null || (isScalar(builds) && builds.value === null)) {
     return;
   }
   if (!isMap(builds)) {
