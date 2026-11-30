@@ -61,6 +61,8 @@ prettier --check . --ignore-path node_modules/@cteic/prettier-config/prettierign
 
 Pass both `--ignore-path` flags. Prettier reads `.prettierignore` automatically only while no `--ignore-path` is given. See the `@cteic/prettier-config` section of foundry's README.
 
+Do not work any of this out by hand. `pnpm exec lockfile-guard` answers both questions in milliseconds, prints the exact script line to paste, and exits 1 when the repo is at risk. Run it before you touch the lockfile.
+
 If the PR is too large, propose a split and confirm it with Pete before you open anything. Group by concern: refactor, feature, test, config. Open the prep or refactor PR first. Merge small PRs fast so the base does not move under you.
 
 ### Worked example: splitting an oversized PR
