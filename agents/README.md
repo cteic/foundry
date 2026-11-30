@@ -6,6 +6,7 @@ Product repos link to these files instead of restating them. One source means on
 | ------------------------------------------ | ------------------------------------------------------------------------------- |
 | [pr-standards.md](pr-standards.md)         | Size limits, quality gate, PR title and body, status comment, tests, authorship |
 | [react-components.md](react-components.md) | Container, presentational and layout components, pure logic, file names, tests  |
+| [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file      |
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
 
 ## Link from a product repo
@@ -26,6 +27,12 @@ A repo with React code (web or native) also adds:
 Follow https://github.com/cteic/foundry/blob/dev/agents/react-components.md for every component. Do not restate it here.
 ```
 
+Every repo also adds:
+
+```markdown
+## Clean code
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/clean-code.md for every file. Do not restate it here.
 Every repo with tests also adds:
 
 ```markdown
