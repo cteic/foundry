@@ -1,6 +1,9 @@
 export {
+  checkDependabot,
+  checkLockfile,
   checkPackageManager,
   checkWorkspace,
+  dependabotCooldownDays,
   minimumPnpmMajor,
   minimumReleaseAgeMinutes,
   ownScope,

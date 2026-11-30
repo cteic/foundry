@@ -1,10 +1,10 @@
 # Install policy
 
-Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. This covers installs that Renovate does not make: a developer or a coding agent running `pnpm add` by hand.
+Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml` and the same Dependabot cooldown in `.github/dependabot.yml`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. Dependabot waits 3 days before it proposes a release. The pnpm settings cover installs Dependabot does not make: a developer or a coding agent running `pnpm add` by hand.
 
 pnpm cannot inherit workspace settings from a package. So foundry ships the baseline as a documented block plus a check, `@cteic/install-policy`, that fails CI when a repo drifts from it.
 
-These settings need pnpm 11. pnpm 11 reads them only from `pnpm-workspace.yaml`. It reads `.npmrc` for auth, registry, TLS and proxy settings only.
+These settings need pnpm 11 or later. cteic repos pin pnpm 12.23.0. pnpm reads the settings only from `pnpm-workspace.yaml`. It reads `.npmrc` for auth, registry, TLS and proxy settings only.
 
 ## The baseline
 
@@ -16,6 +16,7 @@ minimumReleaseAgeStrict: true
 strictDepBuilds: true
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
+pmOnFail: ignore
 allowBuilds:
   # esbuild downloads its platform binary in postinstall
   esbuild: true
@@ -25,7 +26,7 @@ allowBuilds:
 
 | Setting                                | What it blocks                                                                                                                                                                 |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `minimumReleaseAge: 4320`              | Any version, direct or transitive, published less than 3 days (4320 minutes) ago. This matches Renovate's `minimumReleaseAge` in `default.json`. pnpm also checks the lockfile |
+| `minimumReleaseAge: 4320`              | Any version, direct or transitive, published less than 3 days (4320 minutes) ago. This matches the Dependabot cooldown. pnpm also checks the lockfile                          |
 | `minimumReleaseAgeExclude: '@cteic/*'` | Nothing. It lets our own packages install the day they are released                                                                                                            |
 | `minimumReleaseAgeStrict: true`        | An install where no version in range is old enough. pnpm fails rather than quietly picking an older version                                                                    |
 | `strictDepBuilds: true`                | An install where any dependency has a `preinstall`, `install` or `postinstall` script that `allowBuilds` does not list. pnpm exits non-zero instead of printing a warning      |
@@ -33,6 +34,7 @@ allowBuilds:
 | `trustPolicy: no-downgrade`            | A version published with weaker trust evidence than earlier versions of the same package, for example without provenance after earlier releases came from trusted publishing   |
 | `blockExoticSubdeps: true`             | A transitive dependency that resolves to a git repo or tarball URL. Only direct dependencies may do that, and they show up in review                                           |
 | `dangerouslyAllowAllBuilds`            | Must not be `true`. It would run every install script without approval                                                                                                         |
+| `pmOnFail: ignore`                     | Nothing. It stops pnpm 12 writing a second YAML document into `pnpm-lock.yaml`. GitHub's dependency graph reads that file as zero dependencies, so Dependabot alerts go silent |
 
 The check also fails these pnpm 10 settings, because pnpm 11 removed them and ignores them: `onlyBuiltDependencies`, `onlyBuiltDependenciesFile`, `neverBuiltDependencies`, `ignoredBuiltDependencies`, `ignoreDepScripts`. A repo that still has them looks protected but is not.
 
@@ -51,7 +53,7 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
 
 ## Adopt the baseline in a repo
 
-1. Pin pnpm 11 in `package.json`: `"packageManager": "pnpm@11.5.2"`. pnpm 9 and 10 do not support most of these settings.
+1. Pin pnpm in `package.json`: `"packageManager": "pnpm@12.23.0"` and `"engines": { "pnpm": ">=12.23.0" }`. pnpm 9 and 10 do not support most of these settings.
 2. Move the `pnpm` field from `package.json` into `pnpm-workspace.yaml` (`overrides`, `patchedDependencies`, `packageExtensions`, `auditConfig`). Move every non-auth setting out of `.npmrc` too, in camelCase: `engine-strict=true` becomes `engineStrict: true`. pnpm 11 ignores both old places.
 3. Paste the baseline block and run `pnpm install --frozen-lockfile`. pnpm checks every lockfile entry against the policy before it installs anything.
 4. Fix what it reports:
@@ -60,6 +62,8 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
    - A recent release flagged as a trust downgrade is the case the setting exists for. Do not exclude it until you know why.
 5. Run `pnpm install --no-frozen-lockfile` once. pnpm 11 records patch hashes in a new format, so the lockfile changes without any version moving. pnpm also writes `set this to true or false` placeholders into `allowBuilds`. Replace each with a decision, as in the next section.
 6. Run the repo's own format step on `pnpm-lock.yaml` if it formats YAML.
+7. Check the first line of `pnpm-lock.yaml` is `lockfileVersion: '9.0'`, not `---`. A `---` means `pmOnFail: ignore` is missing.
+8. Add `.github/dependabot.yml` as in [Dependabot](#dependabot) and delete any `renovate.json`.
 
 ## Approve a new build script
 
@@ -84,7 +88,7 @@ allowBuilds:
 
 ## Take a release younger than 3 days
 
-Sometimes you need a release now, for example a security fix. Renovate raises security PRs at any age, so their install fails until the version is 3 days old.
+Sometimes you need a release now, for example a security fix. Dependabot security updates skip the cooldown, so their install fails until the version is 3 days old.
 
 Add the exact version to `minimumReleaseAgeExclude` with a comment, and delete the entry once the version is 3 days old:
 
@@ -96,6 +100,18 @@ minimumReleaseAgeExclude:
 
 The check fails an entry outside `@cteic/` that has no comment. The same rule applies to `trustPolicyExclude` and `trustPolicyIgnoreAfter`.
 
+## Dependabot
+
+Every repo has `.github/dependabot.yml`. Each `updates` entry sets `cooldown.default-days: 3`, so Dependabot proposes the same releases pnpm accepts. A shorter cooldown opens PRs that fail `pnpm install`.
+
+- The `npm` entry exempts `@cteic/*` from the cooldown and groups it, so foundry releases arrive the day they ship.
+- Minor and patch updates share one weekly PR. Majors get a PR each.
+- Add `github-actions`, `uv`, `docker` or `bun` entries for whatever else the repo has, each with the same cooldown.
+
+[foundry's own file](../.github/dependabot.yml) is the template.
+
+Dependabot does not read `minimumReleaseAge`. A young transitive dependency inside an otherwise old release can still fail the install. Exclude it by exact version as in the next section.
+
 ## Run the check
 
 ```sh
@@ -105,4 +121,8 @@ pnpm exec install-policy
 
 Exit code 0 means the repo matches the baseline. 1 means drift, with one line per setting. 2 means `pnpm-workspace.yaml` or `package.json` is missing or unreadable. Add `--json` for machine-readable output.
 
-The check also fails a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
+The check also fails:
+
+- a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
+- a `pnpm-lock.yaml` with more than one YAML document.
+- a missing `.github/dependabot.yml`, or an `updates` entry whose `cooldown.default-days` is under 3.

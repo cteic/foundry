@@ -5,17 +5,10 @@ packages:
 # Supply-chain baseline. docs/install-policy.md explains each setting.
 # install-policy (packages/install-policy) fails CI when these drift.
 
-# Refuse releases younger than 3 days, the same wait Renovate uses.
+# Refuse releases younger than 3 days, the same cooldown Dependabot uses.
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - '@cteic/*'
-  # The five entries below were in the lockfile before this policy landed.
-  # Each clears the 3-day wait by 2026-11-29. Delete them after that date.
-  - '@posthog/browser-common@0.14.2' # clears 2026-11-28
-  - '@posthog/types@1.427.2' # in the lockfile before the policy, clears 2026-11-28
-  - '@types/react@19.3.3' # in the lockfile before the policy, clears 2026-11-28
-  - 'posthog-js@1.455.4' # in the lockfile before the policy, clears 2026-11-29
-  - 'posthog-react-native@4.87.3' # in the lockfile before the policy, clears 2026-11-28
 minimumReleaseAgeStrict: true
 
 # Fail the install when a dependency has an install script nobody approved.
@@ -31,3 +24,8 @@ allowBuilds:
   core-js: false
 
 engineStrict: true
+
+# pnpm 12 otherwise writes a second YAML document into pnpm-lock.yaml when
+# packageManager pins it. GitHub's dependency graph and Dependabot read that
+# file as zero dependencies, so security alerts stop.
+pmOnFail: ignore

@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { checkPackageManager, checkWorkspace, type Finding } from './policy.ts';
+import {
+  checkDependabot,
+  checkLockfile,
+  checkPackageManager,
+  checkWorkspace,
+  type Finding,
+} from './policy.ts';
 
 export interface Io {
   cwd: string;
@@ -18,7 +24,7 @@ export interface Report {
 
 export const exitCode = { pass: 0, drift: 1, error: 2 } as const;
 
-const help = `install-policy: fail when pnpm install settings drift from the cteic baseline
+const help = `install-policy: fail when pnpm install or Dependabot settings drift from the cteic baseline
 
 Usage: install-policy [options]
 
@@ -60,6 +66,10 @@ function parseFlags(argv: string[]) {
   }
 }
 
+function readOptional(path: string): string | undefined {
+  return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+}
+
 function readRequired(path: string, name: string): string {
   if (!existsSync(path)) {
     throw new UsageError(`${name} not found at ${path}.`);
@@ -76,13 +86,22 @@ export function buildReport(root: string): Report {
   } catch {
     throw new UsageError('package.json is not valid JSON.');
   }
-  const findings = [...checkWorkspace(workspace), ...checkPackageManager(manifest)];
+  const lockfile = readOptional(join(root, 'pnpm-lock.yaml'));
+  const dependabot =
+    readOptional(join(root, '.github', 'dependabot.yml')) ??
+    readOptional(join(root, '.github', 'dependabot.yaml'));
+  const findings = [
+    ...checkWorkspace(workspace),
+    ...checkPackageManager(manifest),
+    ...(lockfile === undefined ? [] : checkLockfile(lockfile)),
+    ...checkDependabot(dependabot),
+  ];
   return { root, pass: findings.length === 0, findings };
 }
 
 export function formatReport(report: Report): string {
   if (report.pass) {
-    return 'install-policy: pass. pnpm install settings match the baseline.\n';
+    return 'install-policy: pass. pnpm install and Dependabot settings match the baseline.\n';
   }
   const lines = report.findings.map((finding) => `  ${finding.setting}: ${finding.message}`);
   return `install-policy: ${String(report.findings.length)} setting(s) drift from the baseline\n${lines.join('\n')}\nSee https://github.com/cteic/foundry/blob/dev/docs/install-policy.md\n`;

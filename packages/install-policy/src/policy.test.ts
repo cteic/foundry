@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkPackageManager, checkWorkspace } from './policy.ts';
+import { checkDependabot, checkLockfile, checkPackageManager, checkWorkspace } from './policy.ts';
 
 const baseline = `packages:
   - packages/*
@@ -157,4 +157,72 @@ describe('checkPackageManager', () => {
       'packageManager',
     ]);
   });
+});
+
+describe('checkLockfile', () => {
+  it('passes a single-document lockfile', () => {
+    expect(checkLockfile("lockfileVersion: '9.0'\n\nimporters: {}\n")).toEqual([]);
+  });
+
+  it('passes a lockfile that opens with one document marker', () => {
+    expect(checkLockfile("---\nlockfileVersion: '9.0'\n")).toEqual([]);
+  });
+
+  it('fails the two-document lockfile pnpm 12 writes when it pins itself', () => {
+    const text =
+      "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    packageManagerDependencies: {}\n---\nlockfileVersion: '9.0'\n";
+    const findings = checkLockfile(text);
+    expect(findings.map((finding) => finding.setting)).toEqual(['pnpm-lock.yaml']);
+    expect(findings[0]?.message).toContain('pmOnFail: ignore');
+  });
+});
+
+const dependabot = `version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+      exclude:
+        - '@cteic/*'
+  - package-ecosystem: github-actions
+    directories:
+      - /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+`;
+
+describe('checkDependabot', () => {
+  it('passes a 3-day or longer cooldown on every update', () => {
+    expect(checkDependabot(dependabot)).toEqual([]);
+  });
+
+  it('fails a missing file', () => {
+    const findings = checkDependabot(undefined);
+    expect(findings.map((finding) => finding.setting)).toEqual(['.github/dependabot.yml']);
+    expect(findings[0]?.message).toContain('missing');
+  });
+
+  it('names each update with no cooldown or a short one', () => {
+    const text = dependabot
+      .replace('default-days: 3', 'default-days: 1')
+      .replace('    cooldown:\n      default-days: 7\n', '');
+    const messages = checkDependabot(text).map((finding) => finding.message);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toContain('npm "/" must set cooldown.default-days to 3 or more');
+    expect(messages[1]).toContain(
+      'github-actions ["/"] must set cooldown.default-days to 3 or more'
+    );
+  });
+
+  it.each([['version: 2\n'], ['version: 2\nupdates: []\n'], ['updates: [\n']])(
+    'fails %j',
+    (text) => {
+      expect(checkDependabot(text)).not.toEqual([]);
+    }
+  );
 });

@@ -196,3 +196,61 @@ export function checkPackageManager(manifest: unknown): Finding[] {
   }
   return [];
 }
+
+export const dependabotCooldownDays = 3;
+
+export function checkLockfile(text: string): Finding[] {
+  const documents = text.split(/^---[ \t]*$/m).filter((part) => part.trim() !== '');
+  if (documents.length <= 1) {
+    return [];
+  }
+  return [
+    {
+      setting: 'pnpm-lock.yaml',
+      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph and Dependabot read it as zero dependencies. Set pmOnFail: ignore in pnpm-workspace.yaml and run pnpm install.`,
+    },
+  ];
+}
+
+function describeUpdate(update: unknown, index: number): string {
+  if (!isRecord(update)) {
+    return `updates[${String(index)}]`;
+  }
+  const ecosystem =
+    typeof update['package-ecosystem'] === 'string' ? update['package-ecosystem'] : '?';
+  const where = update.directory ?? update.directories;
+  return `${ecosystem} ${JSON.stringify(where ?? null)}`;
+}
+
+export function checkDependabot(text: string | undefined): Finding[] {
+  const setting = '.github/dependabot.yml';
+  if (text === undefined) {
+    return [
+      {
+        setting,
+        message: `is missing. Add it with a ${String(dependabotCooldownDays)}-day cooldown on every update.`,
+      },
+    ];
+  }
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0) {
+    return doc.errors.map((error) => ({ setting, message: error.message }));
+  }
+  const config: unknown = doc.toJS();
+  const updates = isRecord(config) ? config.updates : undefined;
+  if (!Array.isArray(updates) || updates.length === 0) {
+    return [{ setting, message: 'must list at least one entry under updates.' }];
+  }
+  const findings: Finding[] = [];
+  updates.forEach((update: unknown, index) => {
+    const cooldown = isRecord(update) ? update.cooldown : undefined;
+    const days = isRecord(cooldown) ? cooldown['default-days'] : undefined;
+    if (typeof days !== 'number' || days < dependabotCooldownDays) {
+      findings.push({
+        setting,
+        message: `${describeUpdate(update, index)} must set cooldown.default-days to ${String(dependabotCooldownDays)} or more, to match minimumReleaseAge. Got ${JSON.stringify(days ?? null)}.`,
+      });
+    }
+  });
+  return findings;
+}

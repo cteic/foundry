@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,6 +18,16 @@ minimumReleaseAgeStrict: true
 strictDepBuilds: true
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
+`;
+
+const dependabot = `version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
 `;
 
 let repo = '';
@@ -45,6 +55,8 @@ beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'install-policy-'));
   write('package.json', JSON.stringify({ packageManager: 'pnpm@11.5.2' }));
   write('pnpm-workspace.yaml', workspace);
+  mkdirSync(join(repo, '.github'));
+  write('.github/dependabot.yml', dependabot);
 });
 
 afterEach(() => {
@@ -83,6 +95,26 @@ describe('run', () => {
     const result = invoke();
     expect(result.code).toBe(exitCode.error);
     expect(result.stderr).toContain('pnpm-workspace.yaml not found');
+  });
+
+  it('exits 1 when .github/dependabot.yml is missing', () => {
+    rmSync(join(repo, '.github', 'dependabot.yml'));
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('.github/dependabot.yml: is missing');
+  });
+
+  it('reads .github/dependabot.yaml too', () => {
+    rmSync(join(repo, '.github', 'dependabot.yml'));
+    write('.github/dependabot.yaml', dependabot);
+    expect(invoke().code).toBe(exitCode.pass);
+  });
+
+  it('exits 1 on a two-document pnpm-lock.yaml', () => {
+    write('pnpm-lock.yaml', "---\nlockfileVersion: '9.0'\n---\nlockfileVersion: '9.0'\n");
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('pnpm-lock.yaml: holds 2 YAML documents');
   });
 
   it('exits 2 on an unknown flag', () => {
