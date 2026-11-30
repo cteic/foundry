@@ -33,6 +33,8 @@ Every repo also adds:
 ## Clean code
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/clean-code.md for every file. Do not restate it here.
+```
+
 Every repo with tests also adds:
 
 ```markdown

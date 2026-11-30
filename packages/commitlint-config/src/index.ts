@@ -34,9 +34,9 @@ export function findToolCredit(message: string): string[] {
 
 const noToolCredit: Rule = (parsed, when = 'always') => {
   const lines = findToolCredit(parsed.raw ?? '');
-  const clean = lines.length === 0;
+  const isClean = lines.length === 0;
   return [
-    when === 'never' ? !clean : clean,
+    when === 'never' ? !isClean : isClean,
     `the message credits a coding tool. Delete: ${lines.map((line) => line.trim()).join(' | ')}`,
   ];
 };
