@@ -156,10 +156,30 @@ The button text and accessible name stay the same after a click, so focus and th
 | --------------- | ------------------------------------------------------------- | ------------------ |
 | `value`         | The text to copy                                              | Required           |
 | `label`         | The button text                                               | `'Copy'`           |
+| `context`       | Hidden text added after `label` in the accessible name        | None               |
 | `copiedMessage` | Status text after a successful copy                           | `'Copied'`         |
 | `failedMessage` | Status text when the browser refuses                          | `'Could not copy'` |
 | `resetAfterMs`  | How long the status stays                                     | `2000`             |
 | `copy`          | Replaces `navigator.clipboard.writeText`, for a native bridge | Clipboard API      |
+
+### Many copy buttons on one page
+
+Ten rows that each say "Copy address" sound the same to a screen reader. Pass `context` to tell them apart. The text is hidden on screen and added after the label, so the name still starts with the visible words (WCAG 2.5.3, label in name) and voice control users can say "click Copy address".
+
+```tsx
+<CopyButton value={output.address} label="Copy address" context={`of output ${output.index}`} />
+// Accessible name: "Copy address of output 1"
+```
+
+Each standalone `CopyButton` renders its own live region. On a page with many of them, wrap the page or the list in one `AnnouncerProvider`. Every `CopyButton` inside it then speaks through one shared live region, and its visible status stays as plain text.
+
+```tsx
+import { AnnouncerProvider } from '@cteic/ui';
+
+<AnnouncerProvider>
+  <OutputsTable outputs={outputs} />
+</AnnouncerProvider>;
+```
 
 The Clipboard API needs a secure context. On plain HTTP the copy fails and the button says so, instead of failing silently.
 
@@ -200,4 +220,4 @@ import { Stack } from '@cteic/ui';
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField` and `CopyButton` start with `'use client'`.
+`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton` and `AnnouncerProvider` start with `'use client'`.

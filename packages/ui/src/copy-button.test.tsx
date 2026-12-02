@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
+import { AnnouncerProvider } from './announcer.js';
 import { CopyButton, type CopyButtonProps } from './copy-button.js';
 
 const HASH = '0x71c7656ec7ab88b098defb751b7401b5f6d8976f';
@@ -101,4 +102,49 @@ it('keeps the latest result visible for the full delay when copies overlap', asy
     vi.advanceTimersByTime(1);
   });
   expect(status).toBeEmptyDOMElement();
+});
+
+it('adds hidden context after the visible text, so rows of buttons get distinct names', () => {
+  render(
+    <>
+      <CopyButton value="a" label="Copy address" context="of output 1" />
+      <CopyButton value="b" label="Copy address" context="of output 2" />
+    </>
+  );
+
+  const names = screen.getAllByRole('button').map((button) => button.textContent);
+
+  expect(screen.getByRole('button', { name: 'Copy address of output 1' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Copy address of output 2' })).toBeVisible();
+  expect(names).toEqual(['Copy address of output 1', 'Copy address of output 2']);
+});
+
+it('shares one live region between every button inside an AnnouncerProvider', async () => {
+  const user = userEvent.setup();
+  render(
+    <AnnouncerProvider>
+      <CopyButton value="a" label="Copy address" context="of output 1" />
+      <CopyButton value="b" label="Copy address" context="of output 2" />
+      <CopyButton value="c" label="Copy address" context="of output 3" />
+    </AnnouncerProvider>
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Copy address of output 2' }));
+
+  expect(screen.getAllByRole('status')).toHaveLength(1);
+  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await expect(navigator.clipboard.readText()).resolves.toBe('b');
+});
+
+it('announces a failure through the shared live region', async () => {
+  const user = userEvent.setup();
+  render(
+    <AnnouncerProvider>
+      <CopyButton value="a" label="Copy" copy={() => Promise.reject(new Error('Denied'))} />
+    </AnnouncerProvider>
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Copy' }));
+
+  expect(screen.getByRole('status')).toHaveTextContent('Could not copy');
 });
