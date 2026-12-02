@@ -4,9 +4,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/cteic/foundry/go/internal/report"
 )
@@ -64,8 +65,8 @@ func TestCompare(t *testing.T) {
 			for _, finding := range findings {
 				got = append(got, finding.Rule)
 			}
-			if !slices.Equal(got, test.wantRules) {
-				t.Errorf("rules = %v, want %v\nfindings: %v", got, test.wantRules, findings)
+			if diff := cmp.Diff(test.wantRules, got); diff != "" {
+				t.Errorf("Compare(baseline, %s) rules differ (-want +got):\n%s\nfindings: %v", test.file, diff, findings)
 			}
 		})
 	}
@@ -115,13 +116,13 @@ func TestParseErrors(t *testing.T) {
 			_, err := Parse(test.data)
 			parseErr, ok := errors.AsType[*ParseError](err)
 			if !ok {
-				t.Fatalf("Parse() error = %v, want *ParseError", err)
+				t.Fatalf("Parse(%q) error = %v, want *ParseError", test.data, err)
 			}
 			if parseErr.Error() == "" {
-				t.Error("ParseError has no message")
+				t.Errorf("Parse(%q) error message is empty, want a message", test.data)
 			}
 			if test.wantErr != nil && !errors.Is(err, test.wantErr) {
-				t.Errorf("Parse() error = %v, want %v", err, test.wantErr)
+				t.Errorf("Parse(%q) error = %v, want %v", test.data, err, test.wantErr)
 			}
 		})
 	}
@@ -139,7 +140,7 @@ func FuzzParse(f *testing.F) {
 		config, err := Parse(data)
 		if err != nil {
 			if _, ok := errors.AsType[*ParseError](err); !ok {
-				t.Fatalf("Parse() error = %T, want *ParseError", err)
+				t.Fatalf("Parse(%q) error = %T, want *ParseError", data, err)
 			}
 			return
 		}
@@ -151,7 +152,7 @@ func mustParse(tb testing.TB, name string) Config {
 	tb.Helper()
 	config, err := Parse(readFixture(tb, name))
 	if err != nil {
-		tb.Fatal(err)
+		tb.Fatalf("Setup: parse %s: %v", name, err)
 	}
 	return config
 }
@@ -160,7 +161,7 @@ func readFixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 	data, err := fs.ReadFile(os.DirFS("testdata"), name)
 	if err != nil {
-		tb.Fatal(err)
+		tb.Fatalf("Setup: read fixture: %v", err)
 	}
 	return data
 }

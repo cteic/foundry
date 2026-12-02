@@ -4,8 +4,9 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/cteic/foundry/go/internal/report"
 )
@@ -31,17 +32,17 @@ func TestCheck(t *testing.T) {
 			t.Parallel()
 			module, findings, err := Check(test.file, readFixture(t, test.file))
 			if err != nil {
-				t.Fatalf("Check() error = %v", err)
+				t.Fatalf("Check(%q) returned unexpected error: %v", test.file, err)
 			}
-			if got := rules(findings); !slices.Equal(got, test.wantRules) {
-				t.Errorf("rules = %v, want %v", got, test.wantRules)
+			if diff := cmp.Diff(test.wantRules, rules(findings)); diff != "" {
+				t.Errorf("Check(%q) rules differ (-want +got):\n%s", test.file, diff)
 			}
 			if module.HasRequirements != test.wantRequirement {
-				t.Errorf("HasRequirements = %v, want %v", module.HasRequirements, test.wantRequirement)
+				t.Errorf("Check(%q) HasRequirements = %v, want %v", test.file, module.HasRequirements, test.wantRequirement)
 			}
 			for _, finding := range findings {
 				if finding.File != test.file || finding.Message == "" {
-					t.Errorf("finding %+v: want File %q and a message", finding, test.file)
+					t.Errorf("Check(%q) finding = %+v, want File %q and a message", test.file, finding, test.file)
 				}
 			}
 		})
@@ -54,8 +55,8 @@ func TestCheckRejectsUnknownToolchain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := rules(findings); !slices.Equal(got, []report.Rule{RuleToolchainPinned}) {
-		t.Errorf("unexpected rules: %v", got)
+	if diff := cmp.Diff([]report.Rule{RuleToolchainPinned}, rules(findings)); diff != "" {
+		t.Errorf("Check(%q) rules differ (-want +got):\n%s", "go.mod", diff)
 	}
 }
 
@@ -64,10 +65,10 @@ func TestCheckReturnsParseError(t *testing.T) {
 	_, _, err := Check("broken.mod", readFixture(t, "broken.mod"))
 	parseErr, ok := errors.AsType[*ParseError](err)
 	if !ok {
-		t.Fatalf("Check() error = %v, want *ParseError", err)
+		t.Fatalf("Check(%q) error = %v, want *ParseError", "broken.mod", err)
 	}
 	if parseErr.File != "broken.mod" || parseErr.Unwrap() == nil {
-		t.Errorf("ParseError = %+v, want the file name and a cause", parseErr)
+		t.Errorf("Check(%q) ParseError = %+v, want File %q and a cause", "broken.mod", parseErr, "broken.mod")
 	}
 }
 
@@ -81,10 +82,10 @@ func FuzzCheck(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, findings, err := Check("go.mod", data)
 		if _, ok := errors.AsType[*ParseError](err); err != nil && !ok {
-			t.Fatalf("Check() error = %T, want *ParseError", err)
+			t.Fatalf("Check(%q) error = %T, want *ParseError", data, err)
 		}
 		if err != nil && len(findings) > 0 {
-			t.Fatalf("Check() returned findings and an error")
+			t.Fatalf("Check(%q) = %v, %v, want no findings with an error", data, findings, err)
 		}
 	})
 }
@@ -93,7 +94,7 @@ func readFixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 	data, err := fs.ReadFile(os.DirFS("testdata"), name)
 	if err != nil {
-		tb.Fatal(err)
+		tb.Fatalf("Setup: read fixture: %v", err)
 	}
 	return data
 }

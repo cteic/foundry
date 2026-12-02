@@ -13,13 +13,13 @@ func TestGolangciBaselineParsesAndMatchesItself(t *testing.T) {
 	t.Parallel()
 	config, err := golangci.Parse(foundry.GolangciBaseline())
 	if err != nil {
-		t.Fatalf("the shipped baseline does not parse: %v", err)
+		t.Fatalf("golangci.Parse(GolangciBaseline()) returned unexpected error: %v", err)
 	}
 	if config.Version != "2" || config.Linters.Default != "none" {
-		t.Errorf("version %q, default %q: want golangci-lint v2 with default none", config.Version, config.Linters.Default)
+		t.Errorf("GolangciBaseline() version = %q, default = %q, want version %q, default %q", config.Version, config.Linters.Default, "2", "none")
 	}
 	if findings := golangci.Compare(config, config, ".golangci.yml"); len(findings) > 0 {
-		t.Errorf("the baseline drifts from itself: %v", findings)
+		t.Errorf("Compare(baseline, baseline) = %v, want no findings", findings)
 	}
 }
 
@@ -28,7 +28,7 @@ func TestGolangciBaselineReturnsACopy(t *testing.T) {
 	first := foundry.GolangciBaseline()
 	first[0] = 'X'
 	if second := foundry.GolangciBaseline(); second[0] == 'X' {
-		t.Error("a caller changed the embedded baseline")
+		t.Errorf("GolangciBaseline() after a caller changed byte 0 = %q..., want an unchanged copy", second[:1])
 	}
 }
 

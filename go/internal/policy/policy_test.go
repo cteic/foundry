@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"slices"
 	"testing"
 	"testing/fstest"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/cteic/foundry/go/internal/golangci"
 	"github.com/cteic/foundry/go/internal/gomod"
@@ -124,17 +125,17 @@ func TestCheck(t *testing.T) {
 			test.change(repo)
 			got, err := Check(t.Context(), repo, Options{Module: test.module, Baseline: []byte(baseline)})
 			if err != nil {
-				t.Fatalf("Check() error = %v", err)
+				t.Fatalf("Check(module %q) returned unexpected error: %v", test.module, err)
 			}
 			var rules []report.Rule
 			for _, finding := range got.Findings {
 				rules = append(rules, finding.Rule)
 			}
-			if !slices.Equal(rules, test.wantRules) {
-				t.Errorf("rules = %v, want %v\nfindings: %v", rules, test.wantRules, got.Findings)
+			if diff := cmp.Diff(test.wantRules, rules); diff != "" {
+				t.Errorf("Check(module %q) rules differ (-want +got):\n%s\nfindings: %v", test.module, diff, got.Findings)
 			}
-			if got.Pass != (len(test.wantRules) == 0) {
-				t.Errorf("Pass = %v with %d findings", got.Pass, len(got.Findings))
+			if wantPass := len(test.wantRules) == 0; got.Pass != wantPass {
+				t.Errorf("Check(module %q) Pass = %v, want %v", test.module, got.Pass, wantPass)
 			}
 		})
 	}
@@ -142,61 +143,72 @@ func TestCheck(t *testing.T) {
 
 func TestCheckErrors(t *testing.T) {
 	t.Parallel()
-	cancelled, cancel := context.WithCancel(t.Context())
-	cancel()
 	tests := []struct {
 		name     string
-		ctx      context.Context
+		cancel   bool
 		repo     fstest.MapFS
 		baseline string
 		module   string
+		wantDesc string
 		want     func(error) bool
 	}{
 		{
-			name: "missing go.mod", ctx: t.Context(), repo: fstest.MapFS{}, baseline: baseline, module: ".",
-			want: func(err error) bool { return errors.Is(err, fs.ErrNotExist) },
+			name: "missing go.mod", repo: fstest.MapFS{}, baseline: baseline, module: ".",
+			wantDesc: "fs.ErrNotExist",
+			want:     func(err error) bool { return errors.Is(err, fs.ErrNotExist) },
 		},
 		{
-			name: "module outside the repo", ctx: t.Context(), repo: passingRepo("."), baseline: baseline, module: "../other",
-			want: func(err error) bool { return errors.Is(err, fs.ErrInvalid) },
+			name: "module outside the repo", repo: passingRepo("."), baseline: baseline, module: "../other",
+			wantDesc: "fs.ErrInvalid",
+			want:     func(err error) bool { return errors.Is(err, fs.ErrInvalid) },
 		},
 		{
-			name: "unparsable go.mod", ctx: t.Context(), repo: fstest.MapFS{"go.mod": {Data: []byte("go banana\n")}}, baseline: baseline, module: ".",
+			name: "unparsable go.mod", repo: fstest.MapFS{"go.mod": {Data: []byte("go banana\n")}}, baseline: baseline, module: ".",
+			wantDesc: "*gomod.ParseError",
 			want: func(err error) bool {
 				_, ok := errors.AsType[*gomod.ParseError](err)
 				return ok
 			},
 		},
 		{
-			name: "unparsable golangci config", ctx: t.Context(), baseline: baseline, module: ".",
+			name: "unparsable golangci config", baseline: baseline, module: ".",
 			repo: func() fstest.MapFS {
 				repo := passingRepo(".")
 				repo[".golangci.yml"] = &fstest.MapFile{Data: []byte("version: [")}
 				return repo
 			}(),
+			wantDesc: "*golangci.ParseError",
 			want: func(err error) bool {
 				_, ok := errors.AsType[*golangci.ParseError](err)
 				return ok
 			},
 		},
 		{
-			name: "bad baseline", ctx: t.Context(), repo: passingRepo("."), baseline: "", module: ".",
+			name: "bad baseline", repo: passingRepo("."), baseline: "", module: ".",
+			wantDesc: "*ConfigError wrapping golangci.ErrEmpty",
 			want: func(err error) bool {
 				_, ok := errors.AsType[*ConfigError](err)
 				return ok && errors.Is(err, golangci.ErrEmpty)
 			},
 		},
 		{
-			name: "cancelled", ctx: cancelled, repo: passingRepo("."), baseline: baseline, module: ".",
-			want: func(err error) bool { return errors.Is(err, context.Canceled) },
+			name: "cancelled", cancel: true, repo: passingRepo("."), baseline: baseline, module: ".",
+			wantDesc: "context.Canceled",
+			want:     func(err error) bool { return errors.Is(err, context.Canceled) },
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := Check(test.ctx, test.repo, Options{Module: test.module, Baseline: []byte(test.baseline)})
+			ctx := t.Context()
+			if test.cancel {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithCancel(ctx)
+				cancel()
+			}
+			_, err := Check(ctx, test.repo, Options{Module: test.module, Baseline: []byte(test.baseline)})
 			if err == nil || !test.want(err) {
-				t.Errorf("Check() error = %v", err)
+				t.Errorf("Check(module %q) error = %v, want %s", test.module, err, test.wantDesc)
 			}
 		})
 	}
