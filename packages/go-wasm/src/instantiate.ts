@@ -51,9 +51,9 @@ export function assertImportsProvided(module: WebAssembly.Module, imports: WebAs
   }
 }
 
+// Duck-typed, so a Response from another realm (an iframe, a polyfill) still counts.
 function isResponseLike(source: WasmSource): source is Response | PromiseLike<Response> {
-  return (
-    (typeof Response !== 'undefined' && source instanceof Response) ||
-    (typeof source === 'object' && 'then' in source && typeof source.then === 'function')
-  );
+  if (typeof source !== 'object') return false;
+  if ('then' in source && typeof source.then === 'function') return true;
+  return 'arrayBuffer' in source && typeof source.arrayBuffer === 'function' && 'headers' in source;
 }
