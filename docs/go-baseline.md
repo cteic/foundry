@@ -96,7 +96,7 @@ A repo may enable more linters and add settings. It may not drop a linter, a for
 | `wasm-max-raw-bytes`    | `0`       | Raw `.wasm` budget in bytes. `0` means none                             |
 | `wasm-max-brotli-bytes` | `0`       | Brotli `.wasm` budget in bytes. `0` means none                          |
 
-The WebAssembly job builds with `-trimpath -ldflags='-s -w'` and writes raw, gzip and brotli sizes to the job summary. [go-wasm.md](go-wasm.md) explains why both budgets matter.
+The WebAssembly job runs `go vet` and golangci-lint with the target `GOOS`, because the main job skips files that build only for `js` or `wasip1`. It then builds with `-trimpath -ldflags='-s -w'` and writes raw, gzip and brotli sizes to the job summary. [go-wasm.md](go-wasm.md) explains why both budgets matter.
 
 ## Run the check
 

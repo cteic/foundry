@@ -12,7 +12,7 @@ Foundry's example compiles the golangci-lint baseline check (`go/internal/golang
 | `GOOS=wasip1 GOARCH=wasm` | `go build -buildmode=c-shared`, functions marked `//go:wasmexport` | Any WASI runtime: wasmtime, wazero, Node `node:wasi` | The host is not JavaScript, or you want no glue file and a numeric C-like interface    |
 | TinyGo                    | `tinygo build -target wasm` or `-target wasip1`                    | Same as above                                        | Size matters more than full language and library support                               |
 
-`//go:wasmexport` arrived in Go 1.24, and the wasip1 port in Go 1.21 ([Go 1.24 release notes](https://go.dev/doc/go1.24), [Go 1.21 release notes](https://go.dev/doc/go1.21)). An export takes and returns only numbers and pointers, plus a `string` parameter. Passing text in means the host calls an `alloc` export, writes bytes into the module's memory and passes the address. `go/cmd/policy-wasi/main.go` shows the pattern.
+`//go:wasmexport` arrived in Go 1.24, and the wasip1 port in Go 1.21 ([Go 1.24 release notes](https://go.dev/doc/go1.24), [Go 1.21 release notes](https://go.dev/doc/go1.21)). An export takes and returns only numbers and pointers, plus a `string` parameter. Passing text in means the host calls an `alloc` export, writes bytes into the module's memory and passes the address. `go/cmd/policy-wasi/main.go` shows the pattern. Its `check_golangci` returns only a finding count, or a negative code for a parse error or a recovered panic. Returning the findings themselves would need a second export that writes JSON into a buffer the host reads.
 
 ## Measured sizes
 
