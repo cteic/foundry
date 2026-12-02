@@ -10,9 +10,9 @@ export interface MonoValueProps extends Omit<ComponentPropsWithRef<'span'>, 'chi
   /** The full value, such as a hash, an address or an ID. */
   value: string;
   /** Characters kept at the start. */
-  head?: number;
+  head?: number | undefined;
   /** Characters kept at the end. */
-  tail?: number;
+  tail?: number | undefined;
 }
 
 export function MonoValue({

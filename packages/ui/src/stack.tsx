@@ -7,10 +7,10 @@ export type StackGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type StackAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 
 export interface StackProps extends ComponentPropsWithRef<'div'> {
-  direction?: StackDirection;
-  gap?: StackGap;
-  align?: StackAlign;
-  shouldWrap?: boolean;
+  direction?: StackDirection | undefined;
+  gap?: StackGap | undefined;
+  align?: StackAlign | undefined;
+  shouldWrap?: boolean | undefined;
 }
 
 export function Stack({

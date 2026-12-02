@@ -13,8 +13,8 @@ const HEADING_TAGS: Record<CardHeadingLevel, 'h2' | 'h3' | 'h4' | 'h5' | 'h6'> =
 };
 
 export interface CardProps extends Omit<ComponentPropsWithRef<'section'>, 'title'> {
-  title?: string;
-  headingLevel?: CardHeadingLevel;
+  title?: string | undefined;
+  headingLevel?: CardHeadingLevel | undefined;
 }
 
 export function Card({ title, headingLevel = 2, className, children, ...rest }: CardProps) {
