@@ -1,6 +1,9 @@
 export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
+export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
+export { Field, type FieldProps } from './field.js';
+export { MonoValue, type MonoValueProps } from './mono-value.js';
 export {
   Stack,
   type StackAlign,
