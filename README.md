@@ -6,7 +6,7 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
 | Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts` and `@cteic/posthog`                                                                                               |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog` and `@cteic/ui`                                                                                  |
 | CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
 ## Start a new product
@@ -132,6 +132,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 ### `@cteic/posthog`
 
 Privacy-first PostHog options for web (`@cteic/posthog/web`) and React Native (`@cteic/posthog/react-native`), plus path masking for pageviews and a typed `track` helper. Autocapture and session replay are off, and each app names its region. See [packages/posthog/README.md](packages/posthog/README.md).
+
+### `@cteic/ui`
+
+Accessible React primitives for web apps: `Button`, `Badge`, `Card`, `Field`, `CopyButton`, `MonoValue` and `Stack`. Styles ship as one plain CSS file driven by `--cteic-*` custom properties, with light and dark themes that meet WCAG AA contrast. No runtime dependencies beyond React 19. See [packages/ui/README.md](packages/ui/README.md).
 
 ## Install policy
 

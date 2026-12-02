@@ -68,6 +68,9 @@ importers:
       '@cteic/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@cteic/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@cteic/vitest-config':
         specifier: workspace:*
         version: link:../../packages/vitest-config
