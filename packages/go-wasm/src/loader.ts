@@ -25,6 +25,11 @@ export interface LoadGoWasmOptions {
   namespace: string;
   /** `runtime.Version()` of the toolchain that built `wasm_exec.js`, for example `go1.27.4`. */
   expectedGoVersion?: string;
+  /**
+   * Subresource Integrity digest of the module, such as `manifest.wasm.integrity`. The
+   * loader checks it before compiling, and throws `GoIntegrityError` on a mismatch.
+   */
+  integrity?: string;
   /** How long to wait for the Go side to call `ready`. Default: 10 seconds. */
   readyTimeoutMs?: number;
 }
@@ -65,7 +70,7 @@ export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModu
   }
   const startedAt = performance.now();
   const runtime = createRuntime();
-  const module = await compileWasm(options.source);
+  const module = await compileWasm(options.source, options.integrity);
   assertImportsProvided(module, runtime.importObject);
   const instance = await WebAssembly.instantiate(module, runtime.importObject);
   const compiledAt = performance.now();

@@ -55,20 +55,54 @@ const report = policy.call('checkGolangci', [configText], isReport);
 await policy.close();
 ```
 
+## Build the module: `go-wasm-build`
+
+The package ships a build command. It builds a Go package with `GOOS=js GOARCH=wasm -trimpath -ldflags='-s -w'`, copies `wasm_exec.js` from the same toolchain (`$(go env GOROOT)/lib/wasm`, or `misc/wasm` before Go 1.24), and writes a manifest:
+
+```sh
+pnpm exec go-wasm-build --package ./cmd/policy-wasm --dir go --out public/wasm
+```
+
+| Flag         | Default          | Meaning                       |
+| ------------ | ---------------- | ----------------------------- |
+| `--package`  | required         | Go package to build           |
+| `--out`      | required         | Output directory              |
+| `--dir`      | `.`              | Directory that holds `go.mod` |
+| `--name`     | `<package>.wasm` | Module file name              |
+| `--manifest` | `go-wasm.json`   | Manifest file name            |
+
+`public/wasm/go-wasm.json` then holds the Go version, and each file's size and Subresource Integrity digest (sha384):
+
+```json
+{
+  "goVersion": "go1.27.4",
+  "wasm": { "name": "policy-wasm.wasm", "bytes": 3964530, "integrity": "sha384-..." },
+  "wasmExec": { "name": "wasm_exec.js", "bytes": 16992, "integrity": "sha384-..." }
+}
+```
+
+From a build script, `import { buildGoWasm } from '@cteic/go-wasm/build'` takes the same options and returns the manifest.
+
 ## Use it in the browser
 
-Serve `wasm_exec.js` from the toolchain that built the module, next to the `.wasm` file. Write the Go version to your build output so the page can check it.
+Serve the build output as static files. The manifest gives the page the Go version and the digests:
 
 ```ts
-import { loadGoWasm, loadWasmExecScript } from '@cteic/go-wasm';
+import { loadGoWasm, loadManifest, loadWasmExecScript } from '@cteic/go-wasm';
 
-await loadWasmExecScript('/wasm/wasm_exec.js');
+const manifest = await loadManifest('/wasm/go-wasm.json');
+await loadWasmExecScript(`/wasm/${manifest.wasmExec.name}`, {
+  integrity: manifest.wasmExec.integrity,
+});
 const policy = await loadGoWasm({
-  source: fetch('/wasm/policy.wasm'),
+  // fetch checks the digest and keeps streaming compile.
+  source: fetch(`/wasm/${manifest.wasm.name}`, { integrity: manifest.wasm.integrity }),
   namespace: 'goPolicy',
-  expectedGoVersion: 'go1.27.4',
+  expectedGoVersion: manifest.goVersion,
 });
 ```
+
+Passing `integrity` to `loadGoWasm` instead makes the loader check the digest itself and throw `GoIntegrityError`. That buffers the whole module first, so it gives up streaming compile. Use it for bytes, as in Node, where `fetch` cannot check.
 
 ## Share one module between components
 
@@ -147,8 +181,8 @@ reportMetric('go_wasm_ready_ms', policy.timing.totalMs);
 
 Loader codes, in `loaderErrorCode`: `not_found` (no such function), `bad_result` (not an `{ok, value}` envelope, or the guard rejected the value), `closed` (called after `close()`).
 
-All four extend `GoWasmError`.
+All of them extend `GoWasmError`.
 
 ## Tests
 
-`src/loader.test.ts` builds `go/cmd/policy-wasm` and `go/cmd/policy-wasi` with `scripts/build-wasm.mjs` and loads the real binaries. The suite needs `go` on `PATH` and skips when it is missing. The binaries go to `testdata/`, which git ignores.
+`src/loader.test.ts` builds `go/cmd/policy-wasm` and `go/cmd/policy-wasi` with `scripts/build-wasm.mjs`, the repo's own fixture build, which also covers the `wasip1` target that `go-wasm-build` does not and loads the real binaries. The suite needs `go` on `PATH` and skips when it is missing. The binaries go to `testdata/`, which git ignores.

@@ -3,9 +3,10 @@
 // wasm_exec.js, and the module is the smallest valid one: no imports, no code.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { GoExitError, GoVersionMismatchError, GoWasmError } from './errors.ts';
+import { GoExitError, GoIntegrityError, GoVersionMismatchError, GoWasmError } from './errors.ts';
 import { isString } from './guards.ts';
 import { loadGoWasm } from './loader.ts';
+import { integrityOf } from './manifest.ts';
 
 const EMPTY_MODULE = Uint8Array.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
 
@@ -130,6 +131,26 @@ describe('loadGoWasm lifecycle', () => {
     expect(compileMs).toBeGreaterThanOrEqual(0);
     expect(readyMs).toBeGreaterThanOrEqual(25);
     expect(totalMs).toBeCloseTo(compileMs + readyMs, 6);
+    await module.close();
+  });
+
+  it('checks the integrity digest before it runs the module', async () => {
+    behaviour = readyThenWait('go1.27.4', 'stubIntegrity');
+    const good = await integrityOf(EMPTY_MODULE);
+    const bad = await integrityOf(new Uint8Array([1]));
+
+    await expect(
+      loadGoWasm({ source: EMPTY_MODULE, namespace: 'stubIntegrity', integrity: bad })
+    ).rejects.toBeInstanceOf(GoIntegrityError);
+    expect(Reflect.has(globalThis, 'stubIntegrity')).toBe(false);
+    const response = new Response(EMPTY_MODULE, {
+      headers: { 'content-type': 'application/wasm' },
+    });
+    const module = await loadGoWasm({
+      source: response,
+      namespace: 'stubIntegrity',
+      integrity: good,
+    });
     await module.close();
   });
 
