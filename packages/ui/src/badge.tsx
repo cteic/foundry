@@ -5,7 +5,7 @@ import { badgeClasses, type BadgeTone } from './lib/badge-classes.js';
 export type { BadgeTone } from './lib/badge-classes.js';
 
 export interface BadgeProps extends ComponentPropsWithRef<'span'> {
-  tone?: BadgeTone;
+  tone?: BadgeTone | undefined;
 }
 
 export function Badge({ tone = 'neutral', className, ...rest }: BadgeProps) {

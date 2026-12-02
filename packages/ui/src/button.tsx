@@ -5,8 +5,8 @@ import { buttonClasses, type ButtonSize, type ButtonVariant } from './lib/button
 export type { ButtonVariant, ButtonSize } from './lib/button-classes.js';
 
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
+  variant?: ButtonVariant | undefined;
+  size?: ButtonSize | undefined;
 }
 
 export function Button({

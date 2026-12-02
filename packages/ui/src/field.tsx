@@ -7,8 +7,8 @@ import { joinDefined } from './lib/join-defined.js';
 
 export interface FieldProps extends ComponentPropsWithRef<'input'> {
   label: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
 }
 
 export function Field({

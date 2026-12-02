@@ -171,6 +171,26 @@ describe('minimal consumer', () => {
     expect(stylesheet).toContain('--cteic-color-primary');
   });
 
+  it('@cteic/ui: every optional prop takes an explicit undefined under the strict React preset', () => {
+    const reactDir = join(fixtureDir, 'react');
+    const read = ts.readConfigFile(join(reactDir, 'tsconfig.json'), (path) =>
+      ts.sys.readFile(path)
+    );
+    const raw: unknown = read.config;
+    const parsed = ts.parseJsonConfigFileContent(raw, ts.sys, reactDir);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+
+    expect(parsed.options.exactOptionalPropertyTypes).toBe(true);
+    expect(parsed.fileNames.map((file) => file.slice(reactDir.length + 1))).toContain(
+      'ui-props.tsx'
+    );
+    expect(
+      ts
+        .getPreEmitDiagnostics(program)
+        .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+    ).toEqual([]);
+  });
+
   it('@cteic/posthog: every entry point loads without either SDK installed', async () => {
     const core = await import('@cteic/posthog');
     const web = await import('@cteic/posthog/web');

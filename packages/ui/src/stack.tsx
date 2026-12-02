@@ -10,10 +10,10 @@ import {
 export type { StackDirection, StackGap, StackAlign } from './lib/stack-classes.js';
 
 export interface StackProps extends ComponentPropsWithRef<'div'> {
-  direction?: StackDirection;
-  gap?: StackGap;
-  align?: StackAlign;
-  shouldWrap?: boolean;
+  direction?: StackDirection | undefined;
+  gap?: StackGap | undefined;
+  align?: StackAlign | undefined;
+  shouldWrap?: boolean | undefined;
 }
 
 export function Stack({

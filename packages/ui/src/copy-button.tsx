@@ -17,13 +17,13 @@ export interface CopyButtonProps extends Omit<
   /** The text written to the clipboard. */
   value: string;
   /** The button's visible text and accessible name. It never changes, so focus is not lost. */
-  label?: string;
-  copiedMessage?: string;
-  failedMessage?: string;
+  label?: string | undefined;
+  copiedMessage?: string | undefined;
+  failedMessage?: string | undefined;
   /** How long the status message stays before it clears. */
-  resetAfterMs?: number;
+  resetAfterMs?: number | undefined;
   /** Replaces the Clipboard API call, for a native bridge or a test. */
-  copy?: (text: string) => Promise<void>;
+  copy?: ((text: string) => Promise<void>) | undefined;
 }
 
 export function CopyButton({
