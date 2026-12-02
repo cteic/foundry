@@ -109,6 +109,15 @@
   --cteic-color-info-text: #bfdbfe;
 }
 
+/* Page base, opt in. Put the class on <body> to take the page background, text colour and font
+   from the tokens, so the page follows the theme with no CSS of your own. */
+.cteic-root {
+  background: var(--cteic-color-bg);
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+  line-height: 1.5;
+}
+
 /* Shared */
 .cteic-visually-hidden {
   position: absolute;

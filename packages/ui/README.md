@@ -33,12 +33,13 @@ import '@cteic/ui/styles.css';
 
 Every colour, space, radius and font is a custom property named `--cteic-*`, defined on `:root`.
 
-| Want                                   | Do this                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| Follow the operating system            | Nothing. Dark tokens apply under `prefers-color-scheme: dark`                 |
-| Force a theme for the whole page       | `<html data-cteic-theme="dark">` or `data-cteic-theme="light"`                |
-| Force a theme for one part of the page | Put `data-cteic-theme` on a wrapping element                                  |
-| Match your brand                       | Override tokens after the import: `:root { --cteic-color-primary: #0f766e; }` |
+| Want                                                       | Do this                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Follow the operating system                                | Nothing. Dark tokens apply under `prefers-color-scheme: dark`                                 |
+| Force a theme for the whole page                           | `<html data-cteic-theme="dark">` or `data-cteic-theme="light"`                                |
+| Force a theme for one part of the page                     | Put `data-cteic-theme` on a wrapping element                                                  |
+| Give the page the theme's background, text colour and font | `<body className="cteic-root">`. Without it, dark mode styles the components but not the page |
+| Match your brand                                           | Override tokens after the import: `:root { --cteic-color-primary: #0f766e; }`                 |
 
 Every text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
 

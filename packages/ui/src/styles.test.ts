@@ -110,3 +110,10 @@ it('uses the same dark tokens for the system preference and the explicit attribu
 it('defines every light colour token in the dark theme too', () => {
   expect([...themes.dark.keys()].sort()).toEqual([...themes.light.keys()].sort());
 });
+
+it('gives the opt-in page root the theme background and text colour', () => {
+  const root = readBlock('.cteic-root');
+
+  expect(root).toContain('background: var(--cteic-color-bg);');
+  expect(root).toContain('color: var(--cteic-color-text);');
+});
