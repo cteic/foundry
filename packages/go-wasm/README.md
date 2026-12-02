@@ -1,0 +1,88 @@
+# @cteic/go-wasm
+
+A typed loader for Go programs built with `GOOS=js GOARCH=wasm`, in the browser and in Node. No runtime dependencies.
+
+| It does this                                                      | So that                                                          |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Compiles with `compileStreaming`, falls back on a wrong MIME type | A host that serves `.wasm` as `application/octet-stream` works   |
+| Checks the module's imports against `wasm_exec.js`                | A `wasm_exec.js` from another Go release fails before it runs    |
+| Compares the Go version the module reports with yours             | A version mismatch throws `GoVersionMismatchError`, loudly       |
+| Resolves only when the Go side calls `ready`                      | You never call a function Go has not registered yet              |
+| Runs every result through your type guard                         | No `as`: a value from Go has a type only after a guard checks it |
+| Maps `{ ok: false, error: { code, message } }` to `GoCallError`   | Callers branch on `error.code`, not on message text              |
+| `close()` asks Go to shut down and waits for it to exit           | No leaked Go runtime or global between tests or page views       |
+
+docs/go-wasm.md in this repo explains when to use WebAssembly from Go at all, and what it costs.
+
+## Install
+
+```sh
+pnpm add @cteic/go-wasm
+```
+
+## The contract with the Go side
+
+The loader creates an object at `globalThis[namespace]` with a `ready(info)` function and passes `namespace` as `os.Args[1]`. The Go program:
+
+1. Registers its functions on that object with `js.FuncOf`.
+2. Calls `ready({ goVersion: runtime.Version() })`.
+3. Registers `shutdown()` and blocks until it is called, then releases its functions.
+4. Returns `{ ok: true, value }` or `{ ok: false, error: { code, message } }` from every function, and recovers panics into an error result.
+
+`go/cmd/policy-wasm/main.go` in this repo is a complete example.
+
+## Use it in Node
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+import { isBoolean, isRecord, loadGoWasm } from '@cteic/go-wasm';
+import { findGoVersion, loadWasmExec } from '@cteic/go-wasm/node';
+
+loadWasmExec(); // runs $(go env GOROOT)/lib/wasm/wasm_exec.js
+
+const policy = await loadGoWasm({
+  source: new Uint8Array(await readFile('policy.wasm')),
+  namespace: 'goPolicy',
+  expectedGoVersion: findGoVersion(),
+});
+
+function isReport(value: unknown): value is { pass: boolean } {
+  return isRecord(value) && isBoolean(value.pass);
+}
+
+const report = policy.call('checkGolangci', [configText], isReport);
+await policy.close();
+```
+
+## Use it in the browser
+
+Serve `wasm_exec.js` from the toolchain that built the module, next to the `.wasm` file. Write the Go version to your build output so the page can check it.
+
+```ts
+import { loadGoWasm, loadWasmExecScript } from '@cteic/go-wasm';
+
+await loadWasmExecScript('/wasm/wasm_exec.js');
+const policy = await loadGoWasm({
+  source: fetch('/wasm/policy.wasm'),
+  namespace: 'goPolicy',
+  expectedGoVersion: 'go1.27.4',
+});
+```
+
+## Errors
+
+| Error                    | When                                                                     |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `GoRuntimeMissingError`  | `globalThis.Go` is not defined: `wasm_exec.js` was not loaded            |
+| `GoVersionMismatchError` | Imports missing from `wasm_exec.js`, or the reported Go version differs  |
+| `GoExitError`            | Go exited before `ready`, or did not call it within `readyTimeoutMs`     |
+| `GoCallError`            | Go returned an error result. `code` is Go's code, or a loader code below |
+
+Loader codes, in `loaderErrorCode`: `not_found` (no such function), `bad_result` (not an `{ok, value}` envelope, or the guard rejected the value), `closed` (called after `close()`).
+
+All four extend `GoWasmError`.
+
+## Tests
+
+`src/loader.test.ts` builds `go/cmd/policy-wasm` and `go/cmd/policy-wasi` with `scripts/build-wasm.mjs` and loads the real binaries. The suite needs `go` on `PATH` and skips when it is missing. The binaries go to `testdata/`, which git ignores.

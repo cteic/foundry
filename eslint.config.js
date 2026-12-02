@@ -2,7 +2,7 @@ import { createConfig } from '@cteic/eslint-config';
 
 export default createConfig({
   tsconfigRootDir: import.meta.dirname,
-  ignores: ['packages/eslint-config/src/fixtures/**'],
+  ignores: ['packages/eslint-config/src/fixtures/**', 'packages/go-wasm/testdata/**'],
   // Files over a size limit when the limits landed. Split one, then delete its line.
   oversized: [
     'packages/charts/src/core/area.ts',
