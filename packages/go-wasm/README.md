@@ -70,6 +70,34 @@ const policy = await loadGoWasm({
 });
 ```
 
+## Guards
+
+`call` takes a type guard for its result. These build one without `as`:
+
+| Guard                     | Accepts                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `isString`, `isBoolean`   | That primitive                                                               |
+| `isNumber`                | A finite number. `NaN` and `Infinity` fail                                   |
+| `isSafeInteger`           | An integer at most `2 ** 53 - 1` in size, so one Go did not round in transit |
+| `isRecord`                | A plain object, not an array or `null`                                       |
+| `isArrayOf(guard)`        | An array whose every item passes `guard`                                     |
+| `isOptional(guard)`       | `undefined`, or a value that passes `guard`                                  |
+| `isOneOf(['a', 'b'])`     | Exactly one of the listed literals, typed as `'a' \| 'b'`                    |
+| `isShape({ key: guard })` | An object whose every listed key passes its guard. Extra keys pass           |
+
+```ts
+import { isArrayOf, isOneOf, isOptional, isSafeInteger, isShape, isString } from '@cteic/go-wasm';
+
+const isFinding = isShape({
+  rule: isString,
+  level: isOneOf(['error', 'warning']),
+  line: isOptional(isSafeInteger),
+});
+const findings = policy.call('findings', [text], isArrayOf(isFinding));
+```
+
+With `exactOptionalPropertyTypes`, declare an optional field the guard checks as `field?: T | undefined` if you pass the interface explicitly: `isShape<Finding>({ ... })`.
+
 ## Errors
 
 | Error                    | When                                                                                                                                      |
