@@ -8,6 +8,7 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - `TextAreaField` and `SelectField` share `Field`'s label, hint, error and `aria-*` wiring.
 - `CopyButton` takes a `context` prop that adds hidden text after the label, so many buttons get distinct accessible names that still start with the visible text. `AnnouncerProvider` gives every `CopyButton` inside it one shared live region.
 - `Stack` takes an `as` prop (`ul`, `ol`, `dl`, `section`, `nav`, `form` and other layout elements). Props, events and `ref` follow the element.
+- `@cteic/ui/tokens` exports the design tokens as plain typed data for a React Native or Tamagui app. `src/tokens.ts` is the single source, and a test fails when `styles.css` drifts from it.
 - The opt-in `cteic-root` class on `<body>` sets the page background, text colour and font from the tokens.
 - Every optional prop accepts an explicit `undefined`, so the components compile under `exactOptionalPropertyTypes`.
 - A theme change never animates a colour, so text keeps its contrast through the switch. Only the button hover state has a transition.
