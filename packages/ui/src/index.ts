@@ -3,7 +3,9 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
 export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
 export { Field, type FieldProps } from './field.js';
+export { type FieldBaseProps } from './field-frame.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
+export { SelectField, type SelectFieldProps } from './select-field.js';
 export {
   Stack,
   type StackAlign,
@@ -11,6 +13,7 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
 export { truncateMiddle, type TruncateMiddleOptions } from './lib/truncate-middle.js';
 export { joinDefined, type MaybeToken } from './lib/join-defined.js';
 export { writeToClipboard } from './lib/write-to-clipboard.js';

@@ -293,6 +293,16 @@
   font-size: var(--cteic-font-size-md);
 }
 
+.cteic-field__input--multiline {
+  min-height: 6rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.cteic-field__input--select {
+  cursor: pointer;
+}
+
 .cteic-field__input[aria-invalid='true'] {
   border-color: var(--cteic-color-error-text);
   border-width: 2px;
