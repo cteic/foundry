@@ -158,6 +158,36 @@
       "message": "enable nolintlint: the baseline runs it"
     },
     {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable godot: the baseline runs it"
+    },
+    {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable nilnil: the baseline runs it"
+    },
+    {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable containedctx: the baseline runs it"
+    },
+    {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable recvcheck: the baseline runs it"
+    },
+    {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable forbidigo: the baseline runs it"
+    },
+    {
+      "rule": "linter-missing",
+      "file": ".golangci.yml",
+      "message": "enable tparallel: the baseline runs it"
+    },
+    {
       "rule": "formatter-missing",
       "file": ".golangci.yml",
       "message": "enable formatter gofmt: the baseline runs it"
@@ -186,6 +216,11 @@
       "rule": "setting-changed",
       "file": ".golangci.yml",
       "message": "linters.settings.exhaustive.default-signifies-exhaustive is unset, want false"
+    },
+    {
+      "rule": "setting-changed",
+      "file": ".golangci.yml",
+      "message": "linters.settings.forbidigo.forbid is unset, want [map[msg:compare with ==, slices.Equal or cmp.Diff (decisions#equality-comparison-and-diffs). Production code that compares decoded values says why in a //nolint pattern:^reflect\\.DeepEqual$] map[msg:no assertion library: compare in the Test function and report Func(input) = got, want want (decisions#assertion-libraries) pattern:^(assert|require)\\.]]"
     },
     {
       "rule": "setting-changed",
@@ -235,7 +270,12 @@
     {
       "rule": "setting-changed",
       "file": ".golangci.yml",
-      "message": "linters.settings.revive.rules is unset, want [map[name:exported] map[name:package-comments] map[name:context-as-argument] map[name:context-keys-type] map[name:error-return] map[name:error-strings] map[name:error-naming] map[name:errorf] map[name:receiver-naming] map[name:var-naming] map[name:indent-error-flow] map[name:unexported-return] map[name:blank-imports] map[name:dot-imports] map[name:unused-parameter] map[name:redefines-builtin-id]]"
+      "message": "linters.settings.revive.rules is unset, want [map[name:exported] map[name:package-comments] map[name:context-as-argument] map[name:context-keys-type] map[name:error-return] map[name:error-strings] map[name:error-naming] map[name:errorf] map[name:receiver-naming] map[name:var-naming] map[name:indent-error-flow] map[name:unexported-return] map[name:blank-imports] map[name:dot-imports] map[name:unused-parameter] map[name:redefines-builtin-id] map[name:use-any] map[name:redundant-import-alias] map[name:import-shadowing] map[name:superfluous-else] map[name:var-declaration] map[name:increment-decrement] map[name:deep-exit] map[name:confusing-results] map[name:modifies-value-receiver] map[name:time-naming]]"
+    },
+    {
+      "rule": "setting-changed",
+      "file": ".golangci.yml",
+      "message": "linters.settings.staticcheck.checks is unset, want [all]"
     },
     {
       "rule": "ci-gate",

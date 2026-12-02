@@ -156,11 +156,11 @@ func describe(value any, ok bool) string {
 // adding a govet.disable entry, for example, would turn off a check.
 func covers(linter, key string, have, want any) bool {
 	if linter != "revive" || key != "rules" {
-		return reflect.DeepEqual(have, want)
+		return equal(have, want)
 	}
 	wantList, isList := want.([]any)
 	if !isList {
-		return reflect.DeepEqual(have, want)
+		return equal(have, want)
 	}
 	haveList, isList := have.([]any)
 	if !isList {
@@ -168,7 +168,7 @@ func covers(linter, key string, have, want any) bool {
 	}
 	haveRules := reviveRulesByName(haveList)
 	for name, wantRule := range reviveRulesByName(wantList) {
-		if !reflect.DeepEqual(haveRules[name], wantRule) {
+		if !equal(haveRules[name], wantRule) {
 			return false
 		}
 	}
@@ -187,6 +187,14 @@ func reviveRulesByName(entries []any) map[string]map[string]any {
 		}
 	}
 	return rules
+}
+
+// equal reports whether two decoded YAML values hold the same data.
+func equal(a, b any) bool {
+	// cmp is for tests only: it panics on types it cannot compare, and this
+	// runs on untrusted input. Decoded YAML holds only maps, slices and
+	// scalars, which reflect.DeepEqual compares by value.
+	return reflect.DeepEqual(a, b) //nolint:forbidigo // production comparison of decoded YAML; see above.
 }
 
 func sortedKeys[V any](values map[string]V) []string {

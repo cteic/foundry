@@ -61,6 +61,25 @@ linters:
     - gomoddirectives
     # A //nolint names the linter and says why.
     - nolintlint
+    # Google Go Style Guide checks the linters above leave to review. Each
+    # line names the section of https://google.github.io/styleguide/go/ it
+    # enforces.
+    # decisions#comment-sentences: a doc comment is a sentence and ends with
+    # a full stop.
+    - godot
+    # decisions#in-band-errors: no `return nil, nil` that leaves the caller to
+    # guess whether a nil value means "not found".
+    - nilnil
+    # decisions#contexts: a context is passed to each call, never stored in a
+    # struct.
+    - containedctx
+    # decisions#receiver-type: one receiver kind, value or pointer, per type.
+    - recvcheck
+    # decisions#use-package-testing and decisions#equality-comparison-and-diffs:
+    # no assertion helpers and no reflect.DeepEqual in tests. Settings below.
+    - forbidigo
+    # Tests: a parallel test runs its subtests in parallel too.
+    - tparallel
 
   settings:
     errcheck:
@@ -86,6 +105,18 @@ linters:
       require-specific: true
     gomoddirectives:
       replace-local: false
+    staticcheck:
+      # The default turns off the ST style checks this guide enforces:
+      # ST1003 initialisms (decisions#initialisms), ST1016 receiver names
+      # (decisions#receiver-names), ST1020 to ST1022 doc comment form
+      # (decisions#doc-comments) and ST1000 package comments.
+      checks: ['all']
+    forbidigo:
+      forbid:
+        - pattern: '^reflect\.DeepEqual$'
+          msg: 'compare with ==, slices.Equal or cmp.Diff (decisions#equality-comparison-and-diffs). Production code that compares decoded values says why in a //nolint'
+        - pattern: '^(assert|require)\.'
+          msg: 'no assertion library: compare in the Test function and report Func(input) = got, want want (decisions#assertion-libraries)'
     revive:
       rules:
         - name: exported
@@ -104,6 +135,25 @@ linters:
         - name: dot-imports
         - name: unused-parameter
         - name: redefines-builtin-id
+        # decisions#use-any.
+        - name: use-any
+        # decisions#import-renaming: no alias that repeats the package name.
+        - name: redundant-import-alias
+        # best-practices#shadowing: a variable named after an imported package
+        # hides the package.
+        - name: import-shadowing
+        # decisions#indent-error-flow: no else after a return.
+        - name: superfluous-else
+        # best-practices#declaring-variables-with-zero-values.
+        - name: var-declaration
+        - name: increment-decrement
+        # decisions#dont-panic and best-practices#program-checks-and-panics:
+        # only main or init calls os.Exit or log.Fatal.
+        - name: deep-exit
+        # decisions#named-result-parameters: two results of one type get names.
+        - name: confusing-results
+        - name: modifies-value-receiver
+        - name: time-naming
 
   exclusions:
     rules:
