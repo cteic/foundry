@@ -2,7 +2,7 @@
 
 Every cteic Go module runs the same lint config and the same CI gate. golangci-lint cannot inherit config from a package, so foundry ships the baseline as a file, `go/.golangci.yml`, plus a check, `go-policy`, that fails CI when a repo drifts from it. This is the pattern `@cteic/install-policy` uses for pnpm settings.
 
-[agents/go.md](../agents/go.md) holds the coding rules. This file covers the config, the checks and adoption.
+[agents/go.md](../agents/go.md) holds the coding rules, on top of the [Google Go Style Guide](https://google.github.io/styleguide/go/). [go-style-conformance.md](go-style-conformance.md) maps each Google section to the linter or review step that enforces it. This file covers the config, the checks and adoption.
 
 ## Versions
 
@@ -18,33 +18,52 @@ The config uses the golangci-lint v2 schema (`version: '2'`). `golangci-lint con
 
 The config starts from `default: none`, so a golangci-lint upgrade never turns on a linter nobody chose.
 
-| Linter                                       | What it catches                                                                  |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `errcheck`                                   | An error dropped on the floor, including `_ =` and unchecked type assertions     |
-| `govet` (all analyzers but fieldalignment)   | `go vet`, plus `nilness` and `shadow`. Field order for padding is noise          |
-| `ineffassign`, `unused`                      | A value assigned and never read. Code nothing calls                              |
-| `staticcheck`                                | Bugs and deprecated APIs: the most widely used Go analyzer                       |
-| `errorlint`                                  | `err == ErrX` or a type switch on an error, which wrapping breaks                |
-| `nilerr`, `nilnesserr`                       | `if err != nil { return nil }`: a failure reported as success                    |
-| `errname`                                    | Sentinels not named `ErrX`, error types not named `XError`                       |
-| `forcetypeassert`                            | `x.(T)` without `, ok`. The Go form of the `as` ban                              |
-| `exhaustive`                                 | A `switch` on a constant set that misses a case. The Go form of a checked union  |
-| `gochecknoglobals`, `gochecknoinits`         | Package state and `init` side effects                                            |
-| `contextcheck`, `noctx`                      | A function that drops its caller's context. An HTTP request with no context      |
-| `bodyclose`                                  | An HTTP response body never closed, which leaks a connection                     |
-| `gosec`                                      | File permissions, path traversal, weak crypto, integer overflow on conversion    |
-| `funlen` (50 lines), `cyclop` (10), `nestif` | The same size limits as `@cteic/eslint-config`                                   |
-| `revive` (16 rules)                          | Doc comments on exported names, error string style, receiver names               |
-| `misspell`, `predeclared`                    | Typos in comments and strings. A variable named `len` or `new`                   |
-| `unconvert`, `unparam`                       | A conversion to the same type. A parameter every caller passes the same value to |
-| `usestdlibvars`, `modernize`                 | `"GET"` for `http.MethodGet`. Code that a newer Go feature makes shorter         |
-| `thelper`, `usetesting`                      | A test helper without `t.Helper()`. `context.Background()` in a test             |
-| `gomoddirectives`                            | A `replace` that points at a local directory                                     |
-| `nolintlint`                                 | A `//nolint` that names no linter or gives no reason                             |
+| Linter                                       | What it catches                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `errcheck`                                   | An error dropped on the floor, including `_ =` and unchecked type assertions      |
+| `govet` (all analyzers but fieldalignment)   | `go vet`, plus `nilness` and `shadow`. Field order for padding is noise           |
+| `ineffassign`, `unused`                      | A value assigned and never read. Code nothing calls                               |
+| `staticcheck`                                | Bugs and deprecated APIs: the most widely used Go analyzer                        |
+| `errorlint`                                  | `err == ErrX` or a type switch on an error, which wrapping breaks                 |
+| `nilerr`, `nilnesserr`                       | `if err != nil { return nil }`: a failure reported as success                     |
+| `errname`                                    | Sentinels not named `ErrX`, error types not named `XError`                        |
+| `forcetypeassert`                            | `x.(T)` without `, ok`. The Go form of the `as` ban                               |
+| `exhaustive`                                 | A `switch` on a constant set that misses a case. The Go form of a checked union   |
+| `gochecknoglobals`, `gochecknoinits`         | Package state and `init` side effects                                             |
+| `contextcheck`, `noctx`                      | A function that drops its caller's context. An HTTP request with no context       |
+| `bodyclose`                                  | An HTTP response body never closed, which leaks a connection                      |
+| `gosec`                                      | File permissions, path traversal, weak crypto, integer overflow on conversion     |
+| `funlen` (50 lines), `cyclop` (10), `nestif` | The same size limits as `@cteic/eslint-config`                                    |
+| `revive` (26 rules)                          | Doc comments on exported names, error string style, receiver names                |
+| `misspell`, `predeclared`                    | Typos in comments and strings. A variable named `len` or `new`                    |
+| `unconvert`, `unparam`                       | A conversion to the same type. A parameter every caller passes the same value to  |
+| `usestdlibvars`, `modernize`                 | `"GET"` for `http.MethodGet`. Code that a newer Go feature makes shorter          |
+| `thelper`, `usetesting`                      | A test helper without `t.Helper()`. `context.Background()` in a test              |
+| `gomoddirectives`                            | A `replace` that points at a local directory                                      |
+| `nolintlint`                                 | A `//nolint` that names no linter or gives no reason                              |
+| `staticcheck` with `checks: ['all']`         | Adds the ST style checks the default skips: initialisms, receiver names, doc form |
+| `godot`                                      | A doc comment that does not end with a full stop                                  |
+| `nilnil`                                     | `return nil, nil`, which leaves the caller to guess what a nil value means        |
+| `containedctx`                               | A `context.Context` stored in a struct field                                      |
+| `recvcheck`                                  | A type that mixes value and pointer receivers                                     |
+| `forbidigo`                                  | `reflect.DeepEqual` and `assert.`/`require.` calls: use `cmp.Diff` in tests       |
+| `tparallel`                                  | A parallel test whose subtests are not parallel, or the reverse                   |
 
-Formatters: `gofmt` and `goimports`.
+Formatters: `gofmt` and `goimports`. `goimports` keeps `github.com/cteic` imports in their own group, after third-party modules.
 
 Test files skip `funlen` and `cyclop`, because a table-driven test is long by design.
+
+## Module dependencies
+
+The `go/` module needs three modules besides the standard library. Each one does something the standard library cannot.
+
+| Module                     | Version | Used by             | Why                                                                                                                                                                                                                                                      |
+| -------------------------- | ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go.yaml.in/yaml/v3`       | v3.0.6  | `internal/golangci` | The standard library has no YAML parser. This is the YAML project's maintained fork of `gopkg.in/yaml.v3`                                                                                                                                                |
+| `golang.org/x/mod`         | v0.43.0 | `internal/gomod`    | Parses `go.mod` exactly as the go command does. Maintained by the Go team                                                                                                                                                                                |
+| `github.com/google/go-cmp` | v0.7.0  | tests only          | `cmp.Diff` prints a readable `(-want +got)` diff, as the [Google guide](https://google.github.io/styleguide/go/decisions#equality-comparison-and-diffs) asks. Maintained by the Go team. Tests only: it can panic, so production code does not import it |
+
+`go-cmp` v0.7.0 was released on 14 January 2025, and `govulncheck` reports no vulnerability in it.
 
 ## Adopt the baseline in a repo
 
