@@ -124,11 +124,11 @@ func checkModule(repo fs.FS, module string) ([]report.Finding, error) {
 // directory, then each parent up to the repo root.
 func checkGolangci(repo fs.FS, module string, baseline golangci.Config) ([]report.Finding, error) {
 	for dir := module; ; dir = path.Dir(dir) {
-		name, data, err := findGolangci(repo, dir)
+		name, data, found, err := findGolangci(repo, dir)
 		if err != nil {
 			return nil, err
 		}
-		if name != "" {
+		if found {
 			return compareGolangci(name, data, baseline)
 		}
 		if dir == "." {
@@ -142,20 +142,21 @@ func checkGolangci(repo fs.FS, module string, baseline golangci.Config) ([]repor
 	}}, nil
 }
 
-// findGolangci returns the first config file in dir, or an empty name.
-func findGolangci(repo fs.FS, dir string) (string, []byte, error) {
+// findGolangci returns the first config file in dir. found is false when dir
+// holds none, so an empty name never doubles as "not found".
+func findGolangci(repo fs.FS, dir string) (name string, data []byte, found bool, err error) {
 	for _, base := range golangciNames() {
-		name := path.Join(dir, base)
-		data, err := fs.ReadFile(repo, name)
-		if errors.Is(err, fs.ErrNotExist) {
+		candidate := path.Join(dir, base)
+		contents, readErr := fs.ReadFile(repo, candidate)
+		if errors.Is(readErr, fs.ErrNotExist) {
 			continue
 		}
-		if err != nil {
-			return "", nil, fmt.Errorf("read %s: %w", name, err)
+		if readErr != nil {
+			return "", nil, false, fmt.Errorf("read %s: %w", candidate, readErr)
 		}
-		return name, data, nil
+		return candidate, contents, true, nil
 	}
-	return "", nil, nil
+	return "", nil, false, nil
 }
 
 func compareGolangci(name string, data []byte, baseline golangci.Config) ([]report.Finding, error) {
