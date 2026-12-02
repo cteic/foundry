@@ -169,6 +169,49 @@ const policy = await loadGoWasm({ source: fetch('/wasm/policy.wasm'), namespace:
 reportMetric('go_wasm_ready_ms', policy.timing.totalMs);
 ```
 
+## Numbers cross as float64
+
+`syscall/js` turns every Go number into a JavaScript number, which is an IEEE 754 float64. A float64 holds every integer up to 2^53 - 1 (9,007,199,254,740,991) exactly. Above that it rounds, with no error: Go's `int64(9007199254740993)` arrives as `9007199254740992`. Floats lose decimal precision the same way, so `0.1 + 0.2` is not `0.3` on either side.
+
+Send money and any integer that can exceed 2^53 - 1 as a decimal string, and parse it at each end. Amounts in minor currency units, nanosecond timestamps, database IDs and `uint64` values all qualify.
+
+```go
+// Go: format the exact value as text.
+return map[string]any{"ok": true, "value": map[string]any{
+	"totalMinor": strconv.FormatUint(totalMinor, 10),
+}}
+```
+
+```ts
+// TypeScript: check the text, then parse it into a type that keeps every digit.
+function isDecimal(value: unknown): value is string {
+  return isString(value) && /^\d+$/.test(value);
+}
+const quote = module.call('quote', [order], isShape({ totalMinor: isDecimal }));
+const totalMinor = BigInt(quote.totalMinor);
+```
+
+For a number that must stay a number, `isSafeInteger` rejects a value that may have been rounded.
+
+## Content Security Policy
+
+A page with a Content Security Policy must allow WebAssembly compilation, or `loadGoWasm` rejects before Go starts and the browser reports a CSP violation. The smallest policy for a same-origin build is:
+
+```http
+Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval'
+```
+
+| Source               | Why                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `'self'`             | Loads `wasm_exec.js` with a script tag from your own origin                          |
+| `'wasm-unsafe-eval'` | Allows `WebAssembly.compile`, `compileStreaming` and `instantiate`, and nothing else |
+
+- Do not use `'unsafe-eval'` instead. It also allows WebAssembly, but it allows JavaScript `eval()` as well.
+- With no `script-src`, the browser uses `default-src`.
+- `fetch()` of the `.wasm` file and the manifest falls under `connect-src`, which also falls back to `default-src`. If your policy sets either, include `'self'`.
+
+Sources: the [CSP Level 3 WebAssembly integration](https://w3c.github.io/webappsec-csp/#can-compile-wasm-bytes), which blocks compilation unless `script-src` (or `default-src`) holds `'unsafe-eval'` or `'wasm-unsafe-eval'`; MDN [`script-src`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src#unsafe_webassembly_execution) and [`connect-src`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src).
+
 ## Errors
 
 | Error                    | When                                                                                                                                      |
