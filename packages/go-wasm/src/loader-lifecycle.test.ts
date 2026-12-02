@@ -40,6 +40,10 @@ function readyThenWait(goVersion: string, name: string): Behaviour {
         resolve();
       });
       Reflect.set(namespaceOf(name), 'echo', (value: unknown) => ({ ok: true, value }));
+      Reflect.set(namespaceOf(name), 'fail', (message: unknown) => ({
+        ok: false,
+        error: { code: 'parse_error', message },
+      }));
       const ready = namespace.ready;
       if (typeof ready === 'function') Reflect.apply(ready, undefined, [{ goVersion }]);
     });
@@ -94,6 +98,20 @@ describe('loadGoWasm lifecycle', () => {
     await Promise.all([module.close(), module.close()]);
     expect(shutdownCalls).toBe(1);
     expect(Reflect.has(globalThis, 'stubClose')).toBe(false);
+  });
+
+  it('puts the Go message in GoCallError.detail and keeps the code out of it', async () => {
+    behaviour = readyThenWait('go1.27.4', 'stubDetail');
+    const module = await loadGoWasm({ source: EMPTY_MODULE, namespace: 'stubDetail' });
+
+    expect(() => module.call('fail', ['line 1: bad'], isString)).toThrow(
+      expect.objectContaining({
+        code: 'parse_error',
+        detail: 'line 1: bad',
+        message: 'parse_error: line 1: bad',
+      })
+    );
+    await module.close();
   });
 
   it('refuses a namespace that is already taken', async () => {
