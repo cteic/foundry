@@ -11,6 +11,9 @@ import {
   MonoValue,
   SelectField,
   Stack,
+  Table,
+  TableCell,
+  TableHeaderCell,
   TextAreaField,
 } from '@cteic/ui';
 
@@ -46,6 +49,16 @@ export function PassThrough({ text, count, flag }: PassThroughProps) {
           copy={undefined}
         />
       </AnnouncerProvider>
+      <Table caption="Outputs">
+        <tbody>
+          <tr>
+            <TableHeaderCell scope={undefined} isNumeric={flag}>
+              0
+            </TableHeaderCell>
+            <TableCell isNumeric={undefined}>1,200</TableCell>
+          </tr>
+        </tbody>
+      </Table>
     </Stack>
   );
 }

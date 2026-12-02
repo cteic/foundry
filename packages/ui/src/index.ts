@@ -14,6 +14,15 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export {
+  Table,
+  TableCell,
+  TableHeaderCell,
+  type TableCellProps,
+  type TableHeaderCellProps,
+  type TableHeaderScope,
+  type TableProps,
+} from './table.js';
 export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
 export { truncateMiddle, type TruncateMiddleOptions } from './lib/truncate-middle.js';
 export { joinDefined, type MaybeToken } from './lib/join-defined.js';

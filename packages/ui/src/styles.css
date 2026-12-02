@@ -342,6 +342,48 @@
   overflow-wrap: anywhere;
 }
 
+/* Table */
+.cteic-table-wrap {
+  overflow-x: auto;
+}
+
+.cteic-table-wrap:focus-visible {
+  outline: 2px solid var(--cteic-color-focus);
+  outline-offset: 2px;
+}
+
+.cteic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--cteic-font-sans);
+  font-size: var(--cteic-font-size-sm);
+  color: var(--cteic-color-text);
+}
+
+.cteic-table__caption {
+  margin-bottom: var(--cteic-space-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+.cteic-table__header,
+.cteic-table__cell {
+  padding: var(--cteic-space-sm);
+  border-bottom: 1px solid var(--cteic-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.cteic-table thead .cteic-table__header {
+  border-bottom: 2px solid var(--cteic-color-border-strong);
+}
+
+.cteic-table__cell--numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* Stack */
 .cteic-stack {
   display: flex;
