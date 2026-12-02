@@ -120,6 +120,21 @@ const findings = policy.call('findings', [text], isArrayOf(isFinding));
 
 With `exactOptionalPropertyTypes`, declare an optional field the guard checks as `field?: T | undefined` if you pass the interface explicitly: `isShape<Finding>({ ... })`.
 
+## Time to ready
+
+Every module carries `timing`, in milliseconds from `performance.now()`:
+
+| Field       | Measures                                                |
+| ----------- | ------------------------------------------------------- |
+| `compileMs` | Fetch, compile and instantiate                          |
+| `readyMs`   | Go's start-up, from running the program to `ready()`    |
+| `totalMs`   | The whole `loadGoWasm` call. Report it as time to ready |
+
+```ts
+const policy = await loadGoWasm({ source: fetch('/wasm/policy.wasm'), namespace: 'goPolicy' });
+reportMetric('go_wasm_ready_ms', policy.timing.totalMs);
+```
+
 ## Errors
 
 | Error                    | When                                                                                                                                      |

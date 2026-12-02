@@ -188,6 +188,7 @@ describe('createSharedGoWasm', () => {
       loads.push(options.namespace);
       return Promise.resolve({
         goVersion: 'go1.27.4',
+        timing: { compileMs: 0, readyMs: 0, totalMs: 0 },
         call: () => {
           throw new Error('not used');
         },

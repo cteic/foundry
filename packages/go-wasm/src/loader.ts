@@ -29,9 +29,21 @@ export interface LoadGoWasmOptions {
   readyTimeoutMs?: number;
 }
 
+/** How long a load took, in milliseconds from `performance.now()`. */
+export interface LoadTiming {
+  /** Fetch, compile and instantiate the module. */
+  readonly compileMs: number;
+  /** From starting the Go program to its `ready` call: Go's own start-up. */
+  readonly readyMs: number;
+  /** The whole `loadGoWasm` call, for a time-to-ready metric. */
+  readonly totalMs: number;
+}
+
 export interface GoWasmModule {
   /** The Go version the module reported when it became ready. */
   readonly goVersion: string;
+  /** How long the load took. Report `totalMs` as the module's time to ready. */
+  readonly timing: LoadTiming;
   /** Calls a Go function and returns its value once `guard` accepts it. */
   call: <T>(name: string, args: readonly unknown[], guard: Guard<T>) => T;
   /** Asks the Go side to shut down and waits for the program to exit. Safe to call twice. */
@@ -51,10 +63,12 @@ export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModu
       `globalThis.${options.namespace} already exists. Pick another namespace.`
     );
   }
+  const startedAt = performance.now();
   const runtime = createRuntime();
   const module = await compileWasm(options.source);
   assertImportsProvided(module, runtime.importObject);
   const instance = await WebAssembly.instantiate(module, runtime.importObject);
+  const compiledAt = performance.now();
 
   const namespace: Record<string, unknown> = {};
   const ready = waitForReady(namespace, options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
@@ -71,8 +85,13 @@ export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModu
       ready.promise,
       session.exited.then(exitedEarly, exitedWithError),
     ]);
+    const readyAt = performance.now();
     checkVersion(info.goVersion, options.expectedGoVersion);
-    return createModule(session, info);
+    return createModule(session, info, {
+      compileMs: compiledAt - startedAt,
+      readyMs: readyAt - compiledAt,
+      totalMs: readyAt - startedAt,
+    });
   } catch (error) {
     await session.stop();
     throw error;
@@ -175,10 +194,11 @@ function startSession({ namespace, globalName, run }: SessionParts): Session {
   };
 }
 
-function createModule(session: Session, info: ReadyInfo): GoWasmModule {
+function createModule(session: Session, info: ReadyInfo, timing: LoadTiming): GoWasmModule {
   let isClosed = false;
   return {
     goVersion: info.goVersion,
+    timing,
     call<T>(name: string, args: readonly unknown[], guard: Guard<T>): T {
       if (isClosed) throw new GoCallError(loaderErrorCode.closed, 'The module is closed.');
       return callGo({ namespace: session.namespace, name, args }, guard);

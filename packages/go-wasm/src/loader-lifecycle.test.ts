@@ -114,6 +114,25 @@ describe('loadGoWasm lifecycle', () => {
     await module.close();
   });
 
+  it('reports how long compile and start-up took', async () => {
+    behaviour = (namespace) =>
+      new Promise<void>((resolve) => {
+        Reflect.set(namespaceOf('stubTiming'), 'shutdown', resolve);
+        // Go's start-up: ready arrives 30 ms after the program starts.
+        setTimeout(() => {
+          const ready = namespace.ready;
+          if (typeof ready === 'function') Reflect.apply(ready, undefined, [{ goVersion: 'go1' }]);
+        }, 30);
+      });
+    const module = await loadGoWasm({ source: EMPTY_MODULE, namespace: 'stubTiming' });
+    const { compileMs, readyMs, totalMs } = module.timing;
+
+    expect(compileMs).toBeGreaterThanOrEqual(0);
+    expect(readyMs).toBeGreaterThanOrEqual(25);
+    expect(totalMs).toBeCloseTo(compileMs + readyMs, 6);
+    await module.close();
+  });
+
   it('refuses a namespace that is already taken', async () => {
     Reflect.set(globalThis, 'stubTaken', {});
     try {

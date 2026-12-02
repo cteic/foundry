@@ -23,7 +23,12 @@ export {
   type Shape,
 } from './guards.ts';
 export { assertImportsProvided, compileWasm, type WasmSource } from './instantiate.ts';
-export { type GoWasmModule, loadGoWasm, type LoadGoWasmOptions } from './loader.ts';
+export {
+  type GoWasmModule,
+  loadGoWasm,
+  type LoadGoWasmOptions,
+  type LoadTiming,
+} from './loader.ts';
 export {
   createSharedGoWasm,
   createSharedResource,
