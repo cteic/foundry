@@ -146,6 +146,23 @@ jobs:
           set -euo pipefail
           [[ "$WASM_GOOS" == js || "$WASM_GOOS" == wasip1 ]] || { echo "::error::wasm-goos must be js or wasip1."; exit 1; }
           [[ "$WASM_PACKAGE" != /* && "$WASM_PACKAGE" != *..* ]] || { echo "::error::wasm-package must be a path inside the module."; exit 1; }
+      # The go job vets and lints for linux, so build tags skip files that
+      # build only for js or wasip1. Check them here for the target GOOS.
+      - name: Vet for the WebAssembly target
+        env:
+          GOOS: ${{ inputs.wasm-goos }}
+          GOARCH: wasm
+          WASM_PACKAGE: ${{ inputs.wasm-package }}
+        run: go vet "./$WASM_PACKAGE"
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        env:
+          GOOS: ${{ inputs.wasm-goos }}
+          GOARCH: wasm
+        with:
+          version: ${{ inputs.golangci-lint-version }}
+          working-directory: ${{ inputs.working-directory }}
+          # unused cannot see //go:wasmexport functions as roots.
+          args: ${{ inputs.wasm-goos == 'wasip1' && '--disable unused' || '' }} ./${{ inputs.wasm-package }}
       - name: Build
         env:
           GOOS: ${{ inputs.wasm-goos }}
