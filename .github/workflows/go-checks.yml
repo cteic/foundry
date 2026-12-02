@@ -1,0 +1,190 @@
+name: Go checks
+
+# The Go quality gate: gofmt, go vet, golangci-lint, go test with the race
+# detector and coverage, a go mod tidy drift check, govulncheck and, when
+# go-policy-ref is set, a drift check against the foundry Go baseline. An
+# optional job builds one package to WebAssembly and fails over a size budget.
+# docs/go-baseline.md explains each step.
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory that holds go.mod.
+        type: string
+        default: '.'
+      go-version:
+        description: Go version for actions/setup-go. Leave empty to read the toolchain or go directive from go.mod.
+        type: string
+        default: ''
+      golangci-lint-version:
+        description: Exact golangci-lint version.
+        type: string
+        default: v2.15.0
+      govulncheck-version:
+        description: Exact govulncheck version.
+        type: string
+        default: v1.10.0
+      go-policy-ref:
+        description: Full commit SHA of cteic/foundry whose go-policy checks the module against the baseline. Empty skips the check.
+        type: string
+        default: ''
+      test-args:
+        description: Extra arguments for go test, for example -short.
+        type: string
+        default: ''
+      wasm-package:
+        description: Go package to build for WebAssembly, relative to working-directory. Empty skips the job.
+        type: string
+        default: ''
+      wasm-goos:
+        description: GOOS for the WebAssembly build, js or wasip1.
+        type: string
+        default: js
+      wasm-build-flags:
+        description: Extra go build flags, for example -buildmode=c-shared for a wasip1 reactor.
+        type: string
+        default: ''
+      wasm-max-raw-bytes:
+        description: Budget for the uncompressed .wasm file, in bytes. 0 means no budget.
+        type: number
+        default: 0
+      wasm-max-brotli-bytes:
+        description: Budget for the brotli-compressed .wasm file, in bytes. 0 means no budget.
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-checks-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working-directory }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go fmt, vet, lint, test, tidy, vuln
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOFLAGS: -mod=readonly
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # go-version wins when set. Otherwise setup-go reads the toolchain
+          # directive, then the go directive.
+          go-version: ${{ inputs.go-version }}
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Format check
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::Run gofmt -w on these files:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ inputs.golangci-lint-version }}
+          working-directory: ${{ inputs.working-directory }}
+      - name: Test
+        env:
+          TEST_ARGS: ${{ inputs.test-args }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          go test -race -coverprofile=coverage.out $TEST_ARGS ./...
+          go tool cover -func=coverage.out | tail -1 >> "$GITHUB_STEP_SUMMARY"
+      - name: go mod tidy drift
+        run: go mod tidy -diff
+      - name: govulncheck
+        env:
+          GOVULNCHECK_VERSION: ${{ inputs.govulncheck-version }}
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
+      - name: Baseline drift
+        if: inputs.go-policy-ref != ''
+        env:
+          POLICY_REF: ${{ inputs.go-policy-ref }}
+          MODULE_DIR: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          [[ "$POLICY_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::go-policy-ref must be a full commit SHA."; exit 1; }
+          go run "github.com/cteic/foundry/go/cmd/go-policy@$POLICY_REF" -C "$GITHUB_WORKSPACE" -module "$MODULE_DIR"
+
+  wasm:
+    name: WebAssembly build and size budget
+    if: inputs.wasm-package != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GOFLAGS: -mod=readonly
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # go-version wins when set. Otherwise setup-go reads the toolchain
+          # directive, then the go directive.
+          go-version: ${{ inputs.go-version }}
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+      - name: Check the inputs
+        env:
+          WASM_GOOS: ${{ inputs.wasm-goos }}
+          WASM_PACKAGE: ${{ inputs.wasm-package }}
+        run: |
+          set -euo pipefail
+          [[ "$WASM_GOOS" == js || "$WASM_GOOS" == wasip1 ]] || { echo "::error::wasm-goos must be js or wasip1."; exit 1; }
+          [[ "$WASM_PACKAGE" != /* && "$WASM_PACKAGE" != *..* ]] || { echo "::error::wasm-package must be a path inside the module."; exit 1; }
+      - name: Build
+        env:
+          GOOS: ${{ inputs.wasm-goos }}
+          GOARCH: wasm
+          WASM_PACKAGE: ${{ inputs.wasm-package }}
+          WASM_BUILD_FLAGS: ${{ inputs.wasm-build-flags }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          go build -trimpath -ldflags='-s -w' $WASM_BUILD_FLAGS -o "$RUNNER_TEMP/module.wasm" "./$WASM_PACKAGE"
+      - name: Size budget
+        env:
+          MAX_RAW: ${{ inputs.wasm-max-raw-bytes }}
+          MAX_BROTLI: ${{ inputs.wasm-max-brotli-bytes }}
+        run: |
+          set -euo pipefail
+          command -v brotli > /dev/null || { sudo apt-get update && sudo apt-get install --yes --no-install-recommends brotli; }
+          file="$RUNNER_TEMP/module.wasm"
+          raw=$(wc -c < "$file")
+          gzipped=$(gzip -9 -c "$file" | wc -c)
+          brotlied=$(brotli -q 11 -c "$file" | wc -c)
+          {
+            echo '### WebAssembly size'
+            echo
+            echo '| Raw | gzip -9 | brotli -q 11 | Raw budget | Brotli budget |'
+            echo '| ---: | ---: | ---: | ---: | ---: |'
+            echo "| $raw | $gzipped | $brotlied | $MAX_RAW | $MAX_BROTLI |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          if [ "$MAX_RAW" -gt 0 ] && [ "$raw" -gt "$MAX_RAW" ]; then
+            echo "::error::The raw .wasm is $raw bytes, over the $MAX_RAW byte budget."
+            status=1
+          fi
+          if [ "$MAX_BROTLI" -gt 0 ] && [ "$brotlied" -gt "$MAX_BROTLI" ]; then
+            echo "::error::The brotli .wasm is $brotlied bytes, over the $MAX_BROTLI byte budget."
+            status=1
+          fi
+          exit "$status"
