@@ -3,11 +3,10 @@ import { expect, it } from 'vitest';
 
 const css = readFileSync(new URL('styles.css', import.meta.url), 'utf8');
 
-// A colour transition on a resting element animates the background when the theme changes, while
-// the text colour swaps at once. For the length of the transition, light text sits on a light
-// background at about 1:1 contrast. A transition is safe only under an interaction state.
+// A colour transition animates the background when the theme changes, while the text colour swaps
+// at once. For the length of the transition, light text sits on a light background at about 1:1
+// contrast. A hover-only transition has the same fault while the pointer rests on the element.
 const COLOUR_PROPERTY = /\b(all|background|background-color|border|border-color|color|outline)\b/;
-const INTERACTION_STATE = /:(hover|focus-visible|focus|active)\b/;
 
 interface CssRule {
   selector: string;
@@ -35,11 +34,10 @@ function isColourTransition(value: string): boolean {
   return COLOUR_PROPERTY.test(trimmed) || /^[\d.]+m?s\b/.test(trimmed);
 }
 
-it('runs no colour transition on an element at rest, so a theme change never drops contrast', () => {
+it('runs no colour transition on any element, so a theme change never drops contrast', () => {
   const offenders = readRules(css)
     .filter((rule) => readTransitions(rule.body).some(isColourTransition))
-    .map((rule) => rule.selector)
-    .filter((selector) => selector.split(',').some((part) => !INTERACTION_STATE.test(part)));
+    .map((rule) => rule.selector);
 
   expect(offenders).toEqual([]);
 });

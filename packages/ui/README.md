@@ -45,7 +45,7 @@ Every colour, space, radius and font is a custom property named `--cteic-*`, def
 
 Every text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
 
-A theme change applies at once, with no transition, so text never sits on a half-changed background. The only transition is the hover fade on `Button`, and it runs only when the user has not asked the system to reduce motion. `src/theme-switch.test.ts` fails if a colour transition lands on an element at rest. Every focusable element shows a 2px focus ring for keyboard users.
+A theme change applies at once, with no transition, so text never sits on a half-changed background. The stylesheet has no colour transitions at all: even a hover fade can drop contrast if the theme changes while the pointer rests on a button. `src/theme-switch.test.ts` fails if a colour transition is added. Every focusable element shows a 2px focus ring for keyboard users.
 
 Class names all start with `cteic-`, so they do not clash with your own.
 

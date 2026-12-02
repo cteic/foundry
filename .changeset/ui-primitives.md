@@ -11,5 +11,5 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - `@cteic/ui/tokens` exports the design tokens as plain typed data for a React Native or Tamagui app. `src/tokens.ts` is the single source, and a test fails when `styles.css` drifts from it.
 - The opt-in `cteic-root` class on `<body>` sets the page background, text colour and font from the tokens.
 - Every optional prop accepts an explicit `undefined`, so the components compile under `exactOptionalPropertyTypes`.
-- A theme change never animates a colour, so text keeps its contrast through the switch. Only the button hover state has a transition.
+- A theme change never animates a colour, so text keeps its contrast through the switch. The stylesheet has no colour transitions.
 - The package ships its source next to its source maps.
