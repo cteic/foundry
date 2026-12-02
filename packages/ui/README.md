@@ -209,12 +209,23 @@ import { Stack } from '@cteic/ui';
 </Stack>;
 ```
 
-| Prop         | Values                                                    | Default      |
-| ------------ | --------------------------------------------------------- | ------------ |
-| `direction`  | `'vertical'`, `'horizontal'`                              | `'vertical'` |
-| `gap`        | `'none'`, `'xs'`, `'sm'`, `'md'`, `'lg'`, `'xl'`          | `'md'`       |
-| `align`      | `'start'`, `'center'`, `'end'`, `'stretch'`, `'baseline'` | `'stretch'`  |
-| `shouldWrap` | `true` lets a horizontal stack wrap onto new lines        | `false`      |
+| Prop         | Values                                                                                                                                               | Default      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `direction`  | `'vertical'`, `'horizontal'`                                                                                                                         | `'vertical'` |
+| `gap`        | `'none'`, `'xs'`, `'sm'`, `'md'`, `'lg'`, `'xl'`                                                                                                     | `'md'`       |
+| `align`      | `'start'`, `'center'`, `'end'`, `'stretch'`, `'baseline'`                                                                                            | `'stretch'`  |
+| `shouldWrap` | `true` lets a horizontal stack wrap onto new lines                                                                                                   | `false`      |
+| `as`         | The element: `'div'`, `'ul'`, `'ol'`, `'dl'`, `'section'`, `'nav'`, `'aside'`, `'header'`, `'footer'`, `'main'`, `'article'`, `'form'`, `'fieldset'` | `'div'`      |
+
+`as` changes the element, and the props, events and `ref` type follow it, so `<Stack as="form" onSubmit={...}>` types the event as a form event. A `ul`, `ol` or `dl` stack loses its bullets and default indent. A `ul` or `ol` stack also gets `role="list"`, because Safari stops announcing a list once its bullets are gone.
+
+```tsx
+<Stack as="ul" gap="sm" aria-label="Outputs">
+  {outputs.map((output) => (
+    <li key={output.index}>{output.address}</li>
+  ))}
+</Stack>
+```
 
 `Stack` takes only children and layout props, never data.
 

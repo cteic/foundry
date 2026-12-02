@@ -19,3 +19,32 @@ it('renders its children in order', () => {
   expect(screen.getByRole('group', { name: 'Actions' })).toBeVisible();
   expect(names).toEqual(['Save', 'Cancel']);
 });
+
+it('renders as a list with list items when given as="ul"', () => {
+  render(
+    <Stack as="ul" aria-label="Outputs">
+      <li>First</li>
+      <li>Second</li>
+    </Stack>
+  );
+
+  const list = screen.getByRole('list', { name: 'Outputs' });
+
+  expect(list.tagName).toBe('UL');
+  expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'First',
+    'Second',
+  ]);
+});
+
+it('renders as a navigation landmark when given as="nav"', () => {
+  render(
+    <Stack as="nav" direction="horizontal" aria-label="Sections">
+      <a href="#inputs">Inputs</a>
+    </Stack>
+  );
+
+  expect(screen.getByRole('navigation', { name: 'Sections' })).toContainElement(
+    screen.getByRole('link', { name: 'Inputs' })
+  );
+});

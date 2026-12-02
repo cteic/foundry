@@ -338,6 +338,12 @@
   display: flex;
 }
 
+.cteic-stack:is(ul, ol, dl) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .cteic-stack--vertical {
   flex-direction: column;
 }
