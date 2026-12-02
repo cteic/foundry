@@ -15,6 +15,7 @@
     "@cteic/ui": "workspace:*",
     "@cteic/vitest-config": "workspace:*",
     "@playwright/test": "1.65.0",
+    "@tamagui/web": "3.3.3",
     "@types/node": "24.19.2",
     "@types/react": "19.3.3",
     "eslint": "10.14.0",

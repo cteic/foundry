@@ -1,3 +1,4 @@
+/* The values below must match src/tokens.ts, the single source. tokens.test.ts fails on drift. */
 /* Design tokens. Override any of them on :root or on a wrapping element. */
 :root,
 [data-cteic-theme='light'] {
