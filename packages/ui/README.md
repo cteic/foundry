@@ -232,6 +232,38 @@ import { Stack } from '@cteic/ui';
 
 `Stack` takes only children and layout props, never data.
 
+## Table
+
+```tsx
+import { Table, TableCell, TableHeaderCell } from '@cteic/ui';
+
+<Table caption={`Outputs (${outputs.length})`}>
+  <thead>
+    <tr>
+      <TableHeaderCell>#</TableHeaderCell>
+      <TableHeaderCell isNumeric>Amount</TableHeaderCell>
+    </tr>
+  </thead>
+  <tbody>
+    {outputs.map((output) => (
+      <tr key={output.index}>
+        <TableHeaderCell scope="row">{output.index}</TableHeaderCell>
+        <TableCell isNumeric>{output.amount}</TableCell>
+      </tr>
+    ))}
+  </tbody>
+</Table>;
+```
+
+| Part              | What it does                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Table`           | Requires a `caption`, which names the table and its scroll region. Write the `thead`, `tbody` and `tr` yourself |
+| `TableHeaderCell` | A `<th>` with `scope="col"` by default. Use `scope="row"` for the first cell of a body row                      |
+| `TableCell`       | A `<td>`                                                                                                        |
+| `isNumeric`       | On either cell: right-aligned, tabular figures and no wrapping, so digits line up                               |
+
+A wide table scrolls sideways inside its region. The region takes keyboard focus, so a keyboard user can scroll it with the arrow keys.
+
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton` and `AnnouncerProvider` start with `'use client'`.
+`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
