@@ -23,6 +23,7 @@ import (
 const (
 	resultParseError    = -1
 	resultBaselineError = -2
+	resultPanic         = -3
 )
 
 // maxAlloc caps one buffer, so a bad size from the host fails instead of
@@ -61,8 +62,16 @@ func free(pointer unsafe.Pointer) {
 // checkGolangci returns the number of findings, 0 for a match, or a negative
 // result code.
 //
+// A panic inside an export would trap the instance and leave the reactor
+// unusable, so it is recovered into resultPanic.
+//
 //go:wasmexport check_golangci
-func checkGolangci(config string) int32 {
+func checkGolangci(config string) (result int32) {
+	defer func() {
+		if recover() != nil {
+			result = resultPanic
+		}
+	}()
 	baseline, err := golangci.Parse(foundry.GolangciBaseline())
 	if err != nil {
 		return resultBaselineError

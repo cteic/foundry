@@ -74,7 +74,8 @@ func checkToolchain(name string, file *modfile.File) []report.Finding {
 		}
 		return nil
 	}
-	if version.Compare(file.Toolchain.Name, goVersion) < 0 {
+	// "toolchain default" is valid and names no release.
+	if version.IsValid(file.Toolchain.Name) && version.Compare(file.Toolchain.Name, goVersion) < 0 {
 		return []report.Finding{{
 			Rule:    RuleToolchainOlder,
 			File:    name,

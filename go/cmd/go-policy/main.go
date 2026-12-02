@@ -17,6 +17,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"syscall"
 
 	foundry "github.com/cteic/foundry/go"
 	"github.com/cteic/foundry/go/internal/policy"
@@ -34,7 +35,7 @@ const (
 var errDrift = errors.New("repo drifts from the Go baseline")
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(exitCode(err))

@@ -62,13 +62,29 @@ func serve(args []string) error {
 	})
 	namespace.Set("checkGolangci", check)
 	namespace.Set("shutdown", shutdown)
-	namespace.Call("ready", map[string]any{"goVersion": runtime.Version()})
+	if err := callReady(namespace); err != nil {
+		check.Release()
+		shutdown.Release()
+		return err
+	}
 
 	<-done
 	namespace.Delete("checkGolangci")
 	namespace.Delete("shutdown")
 	check.Release()
 	shutdown.Release()
+	return nil
+}
+
+// callReady signals the host. A JavaScript exception thrown by ready reaches
+// Go as a panic carrying a js.Error, so it is recovered into an error here.
+func callReady(namespace js.Value) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			err = fmt.Errorf("ready threw: %v", recovered)
+		}
+	}()
+	namespace.Call("ready", map[string]any{"goVersion": runtime.Version()})
 	return nil
 }
 
