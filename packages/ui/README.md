@@ -49,6 +49,42 @@ A theme change applies at once, with no transition, so text never sits on a half
 
 Class names all start with `cteic-`, so they do not clash with your own.
 
+## Use the tokens in a Tamagui app
+
+`src/tokens.ts` is the single source for every colour (light and dark), space, radius, font size, font stack and duration. `styles.css` declares the same values, and `src/tokens.test.ts` fails if the two drift apart. The contrast checks run against `tokens.ts`.
+
+`@cteic/ui/tokens` exports the tokens as plain typed data with no React and no Tamagui dependency. Lengths are numbers in pixels, colours are hex strings and themes are flat objects, the shapes Tamagui's `createTokens` and `createTamagui` take:
+
+```ts
+import { createTamagui, createTokens } from 'tamagui';
+
+import { colors, radius, space } from '@cteic/ui/tokens';
+
+const tokens = createTokens({
+  color: colors.light,
+  space,
+  size: space,
+  radius,
+  zIndex: { base: 0, overlay: 10 },
+});
+
+export const config = createTamagui({
+  tokens,
+  themes: { light: colors.light, dark: colors.dark },
+});
+```
+
+Theme keys are the colour roles in camelCase: `--cteic-color-text-muted` in CSS is `textMuted` in a theme, so a styled component reads `color="$textMuted"`. Tamagui's own components expect `size` steps `1` to `10`. Give `size` your own scale if you use them. The fixture at `fixtures/consumer/react/tamagui-tokens.tsx` type-checks this example against Tamagui's types.
+
+| Export       | What it holds                                        |
+| ------------ | ---------------------------------------------------- |
+| `colors`     | `{ light, dark }`, each a map of colour role to hex  |
+| `space`      | `xs` 4 to `xl` 32, in pixels                         |
+| `radius`     | `sm` 6, `md` 12, `full` 999, in pixels               |
+| `fontSize`   | `sm` 14, `md` 16, `lg` 18, in pixels                 |
+| `fontFamily` | CSS font stacks. A native app maps them to its fonts |
+| `duration`   | `base` 150, in milliseconds                          |
+
 ## Button
 
 ```tsx
