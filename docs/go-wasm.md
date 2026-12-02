@@ -113,11 +113,21 @@ try {
 
 Ship `wasm_exec.js` from the same toolchain as the module. It sits in `$(go env GOROOT)/lib/wasm/`. Go 1.24 moved it there from `misc/wasm` ([Go 1.24 release notes](https://go.dev/doc/go1.24)), and `@cteic/go-wasm/node` looks in both places.
 
+## Build a module for an app
+
+`@cteic/go-wasm` ships `go-wasm-build`. It builds the package for `js/wasm` with release flags, copies the `wasm_exec.js` from the same toolchain, and writes `go-wasm.json` with the Go version and each file's size and SRI digest. The page reads that manifest with `loadManifest`, so `expectedGoVersion` and the digests never drift from the build.
+
+```sh
+pnpm exec go-wasm-build --package ./cmd/app --dir go --out public/wasm
+```
+
 ## Build the example
 
 ```sh
 node packages/go-wasm/scripts/build-wasm.mjs   # writes packages/go-wasm/testdata/
 node scripts/measure-wasm-size.mjs             # prints the size table, fails over budget
 ```
+
+`scripts/build-wasm.mjs` builds this repo's test fixtures, including the `wasip1` reactor. An app uses `go-wasm-build` instead.
 
 Built `.wasm` files are never committed. The loader tests build them first, and skip when `go` is not on `PATH`.

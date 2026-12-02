@@ -1,7 +1,8 @@
-export { loadWasmExecScript } from './browser.ts';
+export { loadManifest, loadWasmExecScript, type LoadWasmExecScriptOptions } from './browser.ts';
 export {
   GoCallError,
   GoExitError,
+  GoIntegrityError,
   GoRuntimeMissingError,
   GoVersionMismatchError,
   GoWasmError,
@@ -37,3 +38,11 @@ export {
   type SharedResource,
   type SharedResourceOptions,
 } from './shared.ts';
+export {
+  assertIntegrity,
+  DEFAULT_MANIFEST_NAME,
+  integrityOf,
+  isWasmManifest,
+  type ManifestFile,
+  type WasmManifest,
+} from './manifest.ts';

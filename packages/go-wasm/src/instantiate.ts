@@ -1,4 +1,5 @@
 import { GoVersionMismatchError } from './errors.ts';
+import { assertIntegrity } from './manifest.ts';
 
 /** Where the module comes from: a fetch response, a promise of one, or the bytes. */
 export type WasmSource = Response | PromiseLike<Response> | BufferSource;
@@ -11,12 +12,13 @@ const WASM_MIME_TYPE = 'application/wasm';
  * `compileStreaming` rejects a wrong MIME type with a TypeError, and many static hosts
  * and dev servers serve `.wasm` as `application/octet-stream`.
  */
-export async function compileWasm(source: WasmSource): Promise<WebAssembly.Module> {
+export async function compileWasm(
+  source: WasmSource,
+  integrity?: string
+): Promise<WebAssembly.Module> {
+  if (integrity !== undefined) return compileVerified(source, integrity);
   if (!isResponseLike(source)) return WebAssembly.compile(source);
-  const response = await source;
-  if (!response.ok) {
-    throw new Error(`Fetching the WebAssembly module failed: HTTP ${String(response.status)}`);
-  }
+  const response = await fetched(source);
   const isStreamable =
     typeof WebAssembly.compileStreaming === 'function' &&
     response.headers.get('content-type')?.split(';')[0]?.trim() === WASM_MIME_TYPE;
@@ -29,6 +31,25 @@ export async function compileWasm(source: WasmSource): Promise<WebAssembly.Modul
     if (!(error instanceof TypeError)) throw error;
     return WebAssembly.compile(await fallback.arrayBuffer());
   }
+}
+
+async function fetched(source: Response | PromiseLike<Response>): Promise<Response> {
+  const response = await source;
+  if (!response.ok) {
+    throw new Error(`Fetching the WebAssembly module failed: HTTP ${String(response.status)}`);
+  }
+  return response;
+}
+
+/**
+ * Buffers the whole module, checks its digest, then compiles it. Checking in the loader
+ * gives up streaming compile. To keep it, pass `fetch(url, { integrity })` as the source
+ * instead, and the browser checks the digest itself.
+ */
+async function compileVerified(source: WasmSource, integrity: string): Promise<WebAssembly.Module> {
+  const bytes = isResponseLike(source) ? await (await fetched(source)).arrayBuffer() : source;
+  await assertIntegrity(bytes, integrity);
+  return WebAssembly.compile(bytes);
 }
 
 /**

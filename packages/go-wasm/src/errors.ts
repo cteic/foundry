@@ -23,6 +23,11 @@ export class GoVersionMismatchError extends GoWasmError {
   override name = 'GoVersionMismatchError';
 }
 
+/** The module's bytes do not match the integrity digest from its manifest. */
+export class GoIntegrityError extends GoWasmError {
+  override name = 'GoIntegrityError';
+}
+
 /** The Go program exited, or never signalled ready in time. */
 export class GoExitError extends GoWasmError {
   override name = 'GoExitError';
