@@ -1,0 +1,182 @@
+# @cteic/ui
+
+Accessible React primitives for cteic web apps. The package has no runtime dependencies beyond React 19. Styles ship as one plain CSS file driven by CSS custom properties, so it works next to Tailwind, CSS modules or no styling system at all.
+
+| Component    | What it renders                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `Button`     | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
+| `Badge`      | A short status label in five tones                                                           |
+| `Card`       | A surface. With a `title`, it renders a named region with a heading                          |
+| `Field`      | A label, an input, an optional hint and an optional error, wired together for screen readers |
+| `CopyButton` | A button that copies a value and announces "Copied" or "Could not copy"                      |
+| `MonoValue`  | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `Stack`      | A flex layout with token-based gaps                                                          |
+
+Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
+
+## Install
+
+```sh
+pnpm add @cteic/ui
+```
+
+Import the stylesheet once, at the app root:
+
+```tsx
+// app/layout.tsx in Next.js, or your entry file
+import '@cteic/ui/styles.css';
+```
+
+## Themes and tokens
+
+Every colour, space, radius and font is a custom property named `--cteic-*`, defined on `:root`.
+
+| Want                                   | Do this                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| Follow the operating system            | Nothing. Dark tokens apply under `prefers-color-scheme: dark`                 |
+| Force a theme for the whole page       | `<html data-cteic-theme="dark">` or `data-cteic-theme="light"`                |
+| Force a theme for one part of the page | Put `data-cteic-theme` on a wrapping element                                  |
+| Match your brand                       | Override tokens after the import: `:root { --cteic-color-primary: #0f766e; }` |
+
+Every text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
+
+Transitions run only when the user has not asked the system to reduce motion. Every focusable element shows a 2px focus ring for keyboard users.
+
+Class names all start with `cteic-`, so they do not clash with your own.
+
+## Button
+
+```tsx
+import { Button } from '@cteic/ui';
+
+<Button onClick={save}>Save</Button>
+<Button variant="secondary" size="sm">Cancel</Button>
+<Button variant="danger" type="submit">Delete account</Button>
+```
+
+| Prop      | Values                                            | Default     |
+| --------- | ------------------------------------------------- | ----------- |
+| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'danger'` | `'primary'` |
+| `size`    | `'sm'`, `'md'`                                    | `'md'`      |
+| `type`    | `'button'`, `'submit'`, `'reset'`                 | `'button'`  |
+
+It takes every native `<button>` prop, including `ref` and `disabled`. The `md` size is 44px high, the `sm` size 32px.
+
+## Badge
+
+```tsx
+import { Badge } from '@cteic/ui';
+
+<Badge tone="success">Healthy</Badge>
+<Badge tone="danger">At risk</Badge>
+```
+
+`tone` is `'neutral'`, `'success'`, `'warning'`, `'danger'` or `'info'`. Always put the status in the text. Colour alone does not reach colour-blind users or screen readers. To announce a badge that changes, pass `role="status"`.
+
+Keep the mapping from your data to a tone in a pure function in your app, with a unit test:
+
+```ts
+export function riskTone(risk: number): BadgeTone {
+  if (risk >= 0.8) return 'danger';
+  if (risk >= 0.5) return 'warning';
+  return 'success';
+}
+```
+
+## Card
+
+```tsx
+import { Card } from '@cteic/ui';
+
+<Card title="Balance" headingLevel={2}>
+  <p>42.00</p>
+</Card>;
+```
+
+With a `title`, the card renders `<section aria-label={title}>` and the title as a heading, so it shows up in a screen reader's landmark list. Set `headingLevel` (2 to 6, default 2) to fit the page outline. Without a `title`, it renders a plain `<section>` with no heading.
+
+## Field
+
+```tsx
+import { Field } from '@cteic/ui';
+
+<Field
+  label="Email"
+  type="email"
+  name="email"
+  required
+  hint="We only use it for receipts."
+  error={errors.email}
+/>;
+```
+
+`Field` links the parts for you:
+
+- The `<label>` points at the input, so clicking it focuses the input.
+- The hint, then the error, become the input's description through `aria-describedby`. A screen reader reads them when the input gets focus.
+- An `error` sets `aria-invalid="true"` and a thicker border, so the state does not rely on colour alone.
+- `required` marks the input required. The asterisk is hidden from screen readers, which already say "required".
+
+It takes every native `<input>` prop, including `ref`, `value` and `onChange`, so it works with controlled state and form libraries. Pass your own `id` if something else on the page needs to point at the input. An `aria-describedby` you pass is kept and added after the hint and error.
+
+Move focus to the first invalid field when a form fails to submit. `Field` does not announce errors on its own, because a form with five errors would announce five times.
+
+## CopyButton
+
+```tsx
+import { CopyButton } from '@cteic/ui';
+
+<CopyButton value={transactionHash} label="Copy hash" />;
+```
+
+The button text and accessible name stay the same after a click, so focus and the screen reader's place are not lost. The result appears beside the button in a `role="status"` region with `aria-live="polite"`. Sighted users see it and screen reader users hear it. The message clears after `resetAfterMs` (2000 by default).
+
+| Prop            | What it does                                                  | Default            |
+| --------------- | ------------------------------------------------------------- | ------------------ |
+| `value`         | The text to copy                                              | Required           |
+| `label`         | The button text                                               | `'Copy'`           |
+| `copiedMessage` | Status text after a successful copy                           | `'Copied'`         |
+| `failedMessage` | Status text when the browser refuses                          | `'Could not copy'` |
+| `resetAfterMs`  | How long the status stays                                     | `2000`             |
+| `copy`          | Replaces `navigator.clipboard.writeText`, for a native bridge | Clipboard API      |
+
+The Clipboard API needs a secure context. On plain HTTP the copy fails and the button says so, instead of failing silently.
+
+## MonoValue
+
+```tsx
+import { CopyButton, MonoValue, Stack } from '@cteic/ui';
+
+<Stack direction="horizontal" gap="sm" align="center">
+  <MonoValue value="0x71c7656ec7ab88b098defb751b7401b5f6d8976f" />
+  <CopyButton value="0x71c7656ec7ab88b098defb751b7401b5f6d8976f" label="Copy address" />
+</Stack>;
+```
+
+This shows `0x71c7…976f`. The full value is in the `title` tooltip and in visually hidden text, so a screen reader reads the real value, not the shortened one. A value short enough to show in full renders as is. `head` (default 6) and `tail` (default 4) set how many characters stay at each end.
+
+The shortening is also exported as a pure function, for places that need a string: `truncateMiddle(value, { head: 6, tail: 4 })`.
+
+## Stack
+
+```tsx
+import { Stack } from '@cteic/ui';
+
+<Stack gap="lg">
+  <Card title="Balance">...</Card>
+  <Card title="Activity">...</Card>
+</Stack>;
+```
+
+| Prop         | Values                                                    | Default      |
+| ------------ | --------------------------------------------------------- | ------------ |
+| `direction`  | `'vertical'`, `'horizontal'`                              | `'vertical'` |
+| `gap`        | `'none'`, `'xs'`, `'sm'`, `'md'`, `'lg'`, `'xl'`          | `'md'`       |
+| `align`      | `'start'`, `'center'`, `'end'`, `'stretch'`, `'baseline'` | `'stretch'`  |
+| `shouldWrap` | `true` lets a horizontal stack wrap onto new lines        | `false`      |
+
+`Stack` takes only children and layout props, never data.
+
+## React Server Components
+
+`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field` and `CopyButton` start with `'use client'`.

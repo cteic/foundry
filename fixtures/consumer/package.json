@@ -12,6 +12,7 @@
     "@cteic/posthog": "workspace:*",
     "@cteic/prettier-config": "workspace:*",
     "@cteic/tsconfig": "workspace:*",
+    "@cteic/ui": "workspace:*",
     "@cteic/vitest-config": "workspace:*",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
