@@ -7,6 +7,20 @@ export {
   GoWasmError,
   loaderErrorCode,
 } from './errors.ts';
-export { type Guard, isArrayOf, isBoolean, isRecord, isString, type ReadyInfo } from './guards.ts';
+export {
+  type Guard,
+  isArrayOf,
+  isBoolean,
+  isNumber,
+  isOneOf,
+  isOptional,
+  isRecord,
+  isSafeInteger,
+  isShape,
+  isString,
+  type Literal,
+  type ReadyInfo,
+  type Shape,
+} from './guards.ts';
 export { assertImportsProvided, compileWasm, type WasmSource } from './instantiate.ts';
 export { type GoWasmModule, loadGoWasm, type LoadGoWasmOptions } from './loader.ts';
