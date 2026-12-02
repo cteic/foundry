@@ -2,7 +2,7 @@
   "name": "@cteic/ui",
   "version": "0.0.0",
   "description": "Accessible React primitives for cteic products, styled with plain CSS and design tokens",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
