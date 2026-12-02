@@ -162,3 +162,15 @@ func readFixture(tb testing.TB, name string) []byte {
 	}
 	return data
 }
+
+func BenchmarkParseAndCompare(b *testing.B) {
+	baseline := mustParse(b, "baseline.yml")
+	data := readFixture(b, "weakened.yml")
+	for b.Loop() {
+		config, err := Parse(data)
+		if err != nil {
+			b.Fatal(err)
+		}
+		Compare(baseline, config, ".golangci.yml")
+	}
+}
