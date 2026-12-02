@@ -6,9 +6,9 @@ GOVULNCHECK_VERSION := v1.10.0
 
 export GOFLAGS := -mod=readonly
 
-.PHONY: all fmt-check vet lint test fuzz vuln tidy-check policy
+.PHONY: all fmt-check vet wasm-vet lint test fuzz vuln tidy-check policy wasm
 
-all: fmt-check vet lint test vuln tidy-check policy
+all: fmt-check vet wasm-vet lint test vuln tidy-check policy
 
 fmt-check:
 	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
@@ -16,10 +16,19 @@ fmt-check:
 vet:
 	go vet ./...
 
+# The WebAssembly entry points build only for their GOOS, so vet them there.
+wasm-vet:
+	GOOS=js GOARCH=wasm go vet ./cmd/policy-wasm
+	GOOS=wasip1 GOARCH=wasm go vet ./cmd/policy-wasi
+
+# unused cannot see //go:wasmexport functions as roots, so it would report
+# every wasip1 export. go vet and the other linters still run on that package.
 lint:
 	@golangci-lint version | grep -q "version $(GOLANGCI_LINT_VERSION) " || \
 		{ echo "want golangci-lint $(GOLANGCI_LINT_VERSION), got: $$(golangci-lint version)"; exit 1; }
 	golangci-lint run ./...
+	GOOS=js GOARCH=wasm golangci-lint run ./cmd/policy-wasm
+	GOOS=wasip1 GOARCH=wasm golangci-lint run --disable unused ./cmd/policy-wasi
 
 test:
 	go test -race -coverprofile=coverage.out ./...
@@ -40,3 +49,6 @@ tidy-check:
 # Dogfood: this repo must meet its own baseline.
 policy:
 	go run ./cmd/go-policy -C .. -module go
+
+wasm:
+	node ../packages/go-wasm/scripts/build-wasm.mjs
