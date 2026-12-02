@@ -22,6 +22,8 @@ Every component is presentational: it renders its props and keeps only local UI 
 pnpm add @cteic/ui
 ```
 
+The package ships its TypeScript source beside the source maps, so a debugger and go to definition open the real `.tsx` file. Tests are left out.
+
 Import the stylesheet once, at the app root:
 
 ```tsx
