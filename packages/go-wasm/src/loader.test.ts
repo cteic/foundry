@@ -86,6 +86,7 @@ describe.runIf(hasGo())('loadGoWasm with a real Go build', () => {
   it('resolves once Go is ready and reports the Go version', async () => {
     const module = await load(wasmBytes());
     expect(module.goVersion).toBe(goVersion);
+    expect(module.timing.totalMs).toBeGreaterThan(0);
   });
 
   it('passes the baseline itself', async () => {
