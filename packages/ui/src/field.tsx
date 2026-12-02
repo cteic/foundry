@@ -1,14 +1,10 @@
 'use client';
 
-import { useId, type ComponentPropsWithRef } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 
-import { joinDefined } from './lib/join-defined.js';
+import { FieldFrame, type FieldBaseProps } from './field-frame.js';
 
-export interface FieldProps extends ComponentPropsWithRef<'input'> {
-  label: string;
-  hint?: string | undefined;
-  error?: string | undefined;
-}
+export interface FieldProps extends ComponentPropsWithRef<'input'>, FieldBaseProps {}
 
 export function Field({
   label,
@@ -17,45 +13,20 @@ export function Field({
   id,
   required,
   className,
-  'aria-describedby': describedByProp,
+  'aria-describedby': describedBy,
   ...rest
 }: FieldProps) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
-  const hintId = `${inputId}-hint`;
-  const errorId = `${inputId}-error`;
-  const hasHint = hint !== undefined && hint !== '';
-  const hasError = error !== undefined && error !== '';
-  const describedBy = joinDefined([hasHint && hintId, hasError && errorId, describedByProp]);
-
   return (
-    <div className={joinDefined(['cteic-field', className])}>
-      <label className="cteic-field__label" htmlFor={inputId}>
-        {label}
-        {required === true && (
-          <span className="cteic-field__required" aria-hidden="true">
-            {' *'}
-          </span>
-        )}
-      </label>
-      {hasHint && (
-        <p id={hintId} className="cteic-field__hint">
-          {hint}
-        </p>
-      )}
-      <input
-        id={inputId}
-        className="cteic-field__input"
-        required={required}
-        aria-invalid={hasError}
-        aria-describedby={describedBy}
-        {...rest}
-      />
-      {hasError && (
-        <p id={errorId} className="cteic-field__error">
-          {error}
-        </p>
-      )}
-    </div>
+    <FieldFrame
+      label={label}
+      hint={hint}
+      error={error}
+      id={id}
+      required={required}
+      className={className}
+      describedBy={describedBy}
+    >
+      {(control) => <input {...control} {...rest} />}
+    </FieldFrame>
   );
 }

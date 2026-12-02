@@ -2,15 +2,17 @@
 
 Accessible React primitives for cteic web apps. The package has no runtime dependencies beyond React 19. Styles ship as one plain CSS file driven by CSS custom properties, so it works next to Tailwind, CSS modules or no styling system at all.
 
-| Component    | What it renders                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------- |
-| `Button`     | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
-| `Badge`      | A short status label in five tones                                                           |
-| `Card`       | A surface. With a `title`, it renders a named region with a heading                          |
-| `Field`      | A label, an input, an optional hint and an optional error, wired together for screen readers |
-| `CopyButton` | A button that copies a value and announces "Copied" or "Could not copy"                      |
-| `MonoValue`  | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
-| `Stack`      | A flex layout with token-based gaps                                                          |
+| Component       | What it renders                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `Button`        | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
+| `Badge`         | A short status label in five tones                                                           |
+| `Card`          | A surface. With a `title`, it renders a named region with a heading                          |
+| `Field`         | A label, an input, an optional hint and an optional error, wired together for screen readers |
+| `TextAreaField` | `Field` with a multi-line `<textarea>`                                                       |
+| `SelectField`   | `Field` with a native `<select>`                                                             |
+| `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
+| `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `Stack`         | A flex layout with token-based gaps                                                          |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
 
@@ -119,6 +121,25 @@ import { Field } from '@cteic/ui';
 
 It takes every native `<input>` prop, including `ref`, `value` and `onChange`, so it works with controlled state and form libraries. Pass your own `id` if something else on the page needs to point at the input. An `aria-describedby` you pass is kept and added after the hint and error.
 
+### TextAreaField and SelectField
+
+The same label, hint, error and `aria-*` wiring as `Field`, around a `<textarea>` or a native `<select>`. Each takes every native prop of its element.
+
+```tsx
+import { SelectField, TextAreaField } from '@cteic/ui';
+
+<TextAreaField label="Raw transaction" rows={6} hint="Paste the hex." error={errors.raw} />;
+
+<SelectField label="Network" value={network} onChange={(event) => setNetwork(event.target.value)}>
+  <option value="main">Main</option>
+  <option value="test">Test</option>
+</SelectField>;
+```
+
+`TextAreaField` resizes vertically only. `SelectField` keeps the browser's own list, so it works with a keyboard, a screen reader and a phone's native picker.
+
+Every optional prop on every component accepts an explicit `undefined`, so `error={errors.email}` compiles under `exactOptionalPropertyTypes`.
+
 Move focus to the first invalid field when a form fails to submit. `Field` does not announce errors on its own, because a form with five errors would announce five times.
 
 ## CopyButton
@@ -179,4 +200,4 @@ import { Stack } from '@cteic/ui';
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field` and `CopyButton` start with `'use client'`.
+`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField` and `CopyButton` start with `'use client'`.
