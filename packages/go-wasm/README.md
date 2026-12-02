@@ -75,6 +75,28 @@ const policy = await loadGoWasm({
 });
 ```
 
+## Share one module between components
+
+`loadGoWasm` refuses a namespace that is already taken. A UI framework that mounts a component, unmounts it and mounts it again, as some do in development, would then either collide or compile a multi-megabyte module twice. `createSharedGoWasm` loads once per namespace and counts holders:
+
+```ts
+import { createSharedGoWasm } from '@cteic/go-wasm';
+
+const shared = createSharedGoWasm(); // one per app, at module scope
+
+// On mount:
+const policy = await shared.acquire({ source: fetch('/wasm/policy.wasm'), namespace: 'goPolicy' });
+// On unmount:
+shared.release('goPolicy');
+```
+
+- Call `release` once for every `acquire`, including one that rejected.
+- The last `release` closes the module after `closeDelayMs` (default 0 ms, the next task). An `acquire` before then reuses the open module, so an immediate remount costs nothing.
+- A failed load is forgotten, so the next `acquire` tries again.
+- Never call `close()` on a shared module. `release` does it.
+
+`createSharedResource({ open, close, closeDelayMs })` is the same counter for any other value.
+
 ## Guards
 
 `call` takes a type guard for its result. These build one without `as`:

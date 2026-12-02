@@ -24,3 +24,11 @@ export {
 } from './guards.ts';
 export { assertImportsProvided, compileWasm, type WasmSource } from './instantiate.ts';
 export { type GoWasmModule, loadGoWasm, type LoadGoWasmOptions } from './loader.ts';
+export {
+  createSharedGoWasm,
+  createSharedResource,
+  type SharedGoWasm,
+  type SharedGoWasmOptions,
+  type SharedResource,
+  type SharedResourceOptions,
+} from './shared.ts';
