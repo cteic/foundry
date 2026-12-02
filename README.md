@@ -293,7 +293,9 @@ The first publish needs owner setup on npm: see [docs/publishing.md](docs/publis
 
 ## Licence
 
-Copyright (c) 2026 Pete Watters. Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See LICENSE. A commercial licence for use without the AGPL obligations is available from cteic: contact https://github.com/pete-watters.
+Copyright (c) 2026 Pete Watters. Licensed under the MIT License. See LICENSE.
+
+Versions published before this change stay under the licence they were published with (AGPL-3.0-only).
 
 ## Branches
 
