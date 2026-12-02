@@ -156,6 +156,15 @@ describe('minimal consumer', () => {
     expect(typeof react.Sparkline).toBe('function');
   });
 
+  it('@cteic/go-wasm: both entry points load and export the loader', async () => {
+    const loader = await import('@cteic/go-wasm');
+    const node = await import('@cteic/go-wasm/node');
+
+    expect(typeof loader.loadGoWasm).toBe('function');
+    expect(new loader.GoCallError('parse_error', 'x')).toBeInstanceOf(loader.GoWasmError);
+    expect(typeof node.loadWasmExec).toBe('function');
+  });
+
   it('@cteic/posthog: every entry point loads without either SDK installed', async () => {
     const core = await import('@cteic/posthog');
     const web = await import('@cteic/posthog/web');
