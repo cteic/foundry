@@ -116,34 +116,57 @@ func checkModule(repo fs.FS, module string) ([]report.Finding, error) {
 	return findings, nil
 }
 
+// checkGolangci finds the config the way golangci-lint does: in the module
+// directory, then each parent up to the repo root.
 func checkGolangci(repo fs.FS, module string, baseline golangci.Config) ([]report.Finding, error) {
-	for _, base := range golangciNames() {
-		name := path.Join(module, base)
-		data, err := fs.ReadFile(repo, name)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
+	for dir := module; ; dir = path.Dir(dir) {
+		name, data, err := findGolangci(repo, dir)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", name, err)
+			return nil, err
 		}
-		if path.Ext(name) != ".yml" && path.Ext(name) != ".yaml" {
-			return []report.Finding{{
-				Rule:    RuleGolangciConfig,
-				File:    name,
-				Message: "the baseline is YAML: rename the config to .golangci.yml so it can be compared",
-			}}, nil
+		if name != "" {
+			return compareGolangci(name, data, baseline)
 		}
-		config, err := golangci.Parse(data)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+		if dir == "." {
+			break
 		}
-		return golangci.Compare(baseline, config, name), nil
 	}
 	return []report.Finding{{
 		Rule:    RuleGolangciConfig,
 		File:    path.Join(module, ".golangci.yml"),
 		Message: "no golangci-lint config: copy go/.golangci.yml from cteic/foundry",
 	}}, nil
+}
+
+// findGolangci returns the first config file in dir, or an empty name.
+func findGolangci(repo fs.FS, dir string) (string, []byte, error) {
+	for _, base := range golangciNames() {
+		name := path.Join(dir, base)
+		data, err := fs.ReadFile(repo, name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		return name, data, nil
+	}
+	return "", nil, nil
+}
+
+func compareGolangci(name string, data []byte, baseline golangci.Config) ([]report.Finding, error) {
+	if path.Ext(name) != ".yml" && path.Ext(name) != ".yaml" {
+		return []report.Finding{{
+			Rule:    RuleGolangciConfig,
+			File:    name,
+			Message: "the baseline is YAML: rename the config to .golangci.yml so it can be compared",
+		}}, nil
+	}
+	config, err := golangci.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	return golangci.Compare(baseline, config, name), nil
 }
 
 // checkCIGate looks for a workflow that calls the shared Go checks. A string

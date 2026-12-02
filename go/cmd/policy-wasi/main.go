@@ -23,7 +23,12 @@ import (
 const (
 	resultParseError    = -1
 	resultBaselineError = -2
+	resultPanic         = -3
 )
+
+// maxAlloc caps one buffer, so a bad size from the host fails instead of
+// trapping the instance on an out-of-memory panic.
+const maxAlloc = 16 << 20
 
 // pinned keeps buffers the host is writing to alive until it calls free. The
 // garbage collector cannot see the host's copy of the address.
@@ -34,8 +39,15 @@ var pinned sync.Map
 // A reactor's main is never called. The toolchain still requires one.
 func main() {}
 
+// alloc returns a buffer of size bytes for the host to write to, or nil when
+// size is over maxAlloc. Several zero-size buffers share one address, which
+// is harmless: there is nothing to write.
+//
 //go:wasmexport alloc
 func alloc(size uint32) unsafe.Pointer {
+	if size > maxAlloc {
+		return nil
+	}
 	buffer := make([]byte, size)
 	pointer := unsafe.Pointer(unsafe.SliceData(buffer)) //nolint:gosec // G103: the host needs a raw address; pinned keeps it valid.
 	pinned.Store(uintptr(pointer), buffer)
@@ -50,8 +62,16 @@ func free(pointer unsafe.Pointer) {
 // checkGolangci returns the number of findings, 0 for a match, or a negative
 // result code.
 //
+// A panic inside an export would trap the instance and leave the reactor
+// unusable, so it is recovered into resultPanic.
+//
 //go:wasmexport check_golangci
-func checkGolangci(config string) int32 {
+func checkGolangci(config string) (result int32) {
+	defer func() {
+		if recover() != nil {
+			result = resultPanic
+		}
+	}()
 	baseline, err := golangci.Parse(foundry.GolangciBaseline())
 	if err != nil {
 		return resultBaselineError

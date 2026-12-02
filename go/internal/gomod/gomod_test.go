@@ -22,6 +22,7 @@ func TestCheck(t *testing.T) {
 		{file: "language-only.mod", wantRules: []report.Rule{RuleToolchainPinned}},
 		{file: "no-go.mod", wantRules: []report.Rule{RuleGoDirective}},
 		{file: "old-toolchain.mod", wantRules: []report.Rule{RuleToolchainOlder}},
+		{file: "toolchain-default.mod", wantRules: nil},
 		{file: "local-replace.mod", wantRules: []report.Rule{RuleLocalReplace}, wantRequirement: true},
 	}
 	for _, test := range tests {

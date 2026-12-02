@@ -86,6 +86,14 @@ func TestCheck(t *testing.T) {
 			wantRules: []report.Rule{RuleGolangciConfig},
 		},
 		{
+			name:   "config at the repo root covers a module below it",
+			module: "go",
+			change: func(repo fstest.MapFS) {
+				delete(repo, "go/.golangci.yml")
+				repo[".golangci.yml"] = &fstest.MapFile{Data: []byte(baseline)}
+			},
+		},
+		{
 			name:   "yaml extension accepted",
 			module: ".",
 			change: func(repo fstest.MapFS) {

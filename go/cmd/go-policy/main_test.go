@@ -101,7 +101,7 @@ func assertGolden(t *testing.T, name string, got []byte) {
 	}
 	want, err := fs.ReadFile(os.DirFS("testdata"), name)
 	if err != nil {
-		t.Fatalf("read golden file: %v (run with -update to create it)", err)
+		t.Fatalf("read golden file: %v (run with UPDATE_GOLDEN=1 to create it)", err)
 	}
 	if !bytes.Equal(got, want) {
 		t.Errorf("output differs from %s\ngot:\n%s\nwant:\n%s", path, got, want)
