@@ -2,7 +2,7 @@
   "name": "@cteic/go-wasm",
   "version": "0.0.0",
   "description": "Typed loader for Go WebAssembly modules in the browser and Node: ready handshake, validated call boundary, typed errors, clean shutdown",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
