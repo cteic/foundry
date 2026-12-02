@@ -167,3 +167,10 @@ formatters:
   enable:
     - gofmt
     - goimports
+  settings:
+    goimports:
+      # decisions#import-grouping puts the standard library first, then
+      # everything else. This also keeps cteic modules in a group of their
+      # own, below third-party modules, so a reader sees which code we own.
+      local-prefixes:
+        - github.com/cteic
