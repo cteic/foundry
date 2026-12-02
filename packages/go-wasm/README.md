@@ -77,13 +77,13 @@ const policy = await loadGoWasm({
 
 ## Errors
 
-| Error                    | When                                                                     |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `GoRuntimeMissingError`  | `globalThis.Go` is not defined: `wasm_exec.js` was not loaded            |
-| `GoVersionMismatchError` | Imports missing from `wasm_exec.js`, or the reported Go version differs  |
-| `GoExitError`            | Go exited before `ready`, or did not call it within `readyTimeoutMs`     |
-| `GoWasmError`            | The namespace is already taken on `globalThis`                           |
-| `GoCallError`            | Go returned an error result. `code` is Go's code, or a loader code below |
+| Error                    | When                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GoRuntimeMissingError`  | `globalThis.Go` is not defined: `wasm_exec.js` was not loaded                                                                             |
+| `GoVersionMismatchError` | Imports missing from `wasm_exec.js`, or the reported Go version differs                                                                   |
+| `GoExitError`            | Go exited before `ready`, or did not call it within `readyTimeoutMs`                                                                      |
+| `GoWasmError`            | The namespace is already taken on `globalThis`                                                                                            |
+| `GoCallError`            | Go returned an error result. `code` is Go's code, or a loader code below. `detail` is Go's message alone, and `message` is `code: detail` |
 
 Loader codes, in `loaderErrorCode`: `not_found` (no such function), `bad_result` (not an `{ok, value}` envelope, or the guard rejected the value), `closed` (called after `close()`).
 

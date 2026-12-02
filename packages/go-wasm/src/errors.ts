@@ -28,14 +28,19 @@ export class GoExitError extends GoWasmError {
   override name = 'GoExitError';
 }
 
-/** A call into Go failed. `code` is the Go side's error code, or a loader code. */
+/**
+ * A call into Go failed. `code` is the Go side's error code, or a loader code. `detail` is
+ * the Go side's own message, without the code. `message` is `${code}: ${detail}`.
+ */
 export class GoCallError extends GoWasmError {
   override name = 'GoCallError';
   readonly code: string;
+  readonly detail: string;
 
-  constructor(code: string, message: string) {
-    super(`${code}: ${message}`);
+  constructor(code: string, detail: string) {
+    super(`${code}: ${detail}`);
     this.code = code;
+    this.detail = detail;
   }
 }
 
