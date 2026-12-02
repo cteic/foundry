@@ -3,6 +3,7 @@ import {
   GoExitError,
   GoRuntimeMissingError,
   GoVersionMismatchError,
+  GoWasmError,
   loaderErrorCode,
 } from './errors.ts';
 import {
@@ -45,6 +46,11 @@ const DEFAULT_READY_TIMEOUT_MS = 10_000;
  * browser page loads it with a script tag.
  */
 export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModule> {
+  if (Reflect.has(globalThis, options.namespace)) {
+    throw new GoWasmError(
+      `globalThis.${options.namespace} already exists. Pick another namespace.`
+    );
+  }
   const runtime = createRuntime();
   const module = await compileWasm(options.source);
   assertImportsProvided(module, runtime.importObject);
@@ -54,19 +60,25 @@ export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModu
   const ready = waitForReady(namespace, options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
   Reflect.set(globalThis, options.namespace, namespace);
   runtime.argv = ['js', options.namespace];
-  const exited = runtime.run(instance);
+  const session = startSession({
+    namespace,
+    globalName: options.namespace,
+    run: runtime.run(instance),
+  });
 
-  let info: ReadyInfo;
   try {
-    info = await Promise.race([ready.promise, exited.then(() => exitedEarly())]);
+    const info = await Promise.race([
+      ready.promise,
+      session.exited.then(exitedEarly, exitedWithError),
+    ]);
+    checkVersion(info.goVersion, options.expectedGoVersion);
+    return createModule(session, info);
   } catch (error) {
-    Reflect.deleteProperty(globalThis, options.namespace);
+    await session.stop();
     throw error;
   } finally {
     ready.cancel();
   }
-  checkVersion(info.goVersion, options.expectedGoVersion);
-  return createModule({ namespace, globalName: options.namespace, info, exited });
 }
 
 function createRuntime(): GoRuntime {
@@ -105,6 +117,10 @@ function exitedEarly(): never {
   throw new GoExitError('The Go program exited before it called ready. Check its stderr.');
 }
 
+function exitedWithError(cause: unknown): never {
+  throw new GoExitError('The Go program crashed before it called ready.', { cause });
+}
+
 function checkVersion(actual: string, expected: string | undefined) {
   if (expected !== undefined && actual !== expected) {
     throw new GoVersionMismatchError(
@@ -113,28 +129,63 @@ function checkVersion(actual: string, expected: string | undefined) {
   }
 }
 
-interface ModuleParts {
+interface SessionParts {
   namespace: Record<string, unknown>;
   globalName: string;
-  info: ReadyInfo;
-  exited: Promise<void>;
+  run: Promise<void>;
 }
 
-function createModule({ namespace, globalName, info, exited }: ModuleParts): GoWasmModule {
+interface Session {
+  namespace: Record<string, unknown>;
+  exited: Promise<void>;
+  /** Shuts Go down if it still runs, then removes the global. Never throws. */
+  stop: () => Promise<void>;
+}
+
+function startSession({ namespace, globalName, run }: SessionParts): Session {
+  let hasExited = false;
+  const exited = run.finally(() => {
+    hasExited = true;
+  });
+  // A crash after ready surfaces through calls and close, not as an unhandled rejection.
+  exited.catch(() => undefined);
+  let stopping: Promise<void> | undefined;
+  async function stopOnce() {
+    try {
+      const shutdown = namespace.shutdown;
+      if (!hasExited && typeof shutdown === 'function') {
+        Reflect.apply(shutdown, namespace, []);
+        await exited;
+      }
+    } catch {
+      // The program already exited or crashed. Either way it no longer runs.
+    } finally {
+      if (Reflect.get(globalThis, globalName) === namespace) {
+        Reflect.deleteProperty(globalThis, globalName);
+      }
+    }
+  }
+  return {
+    namespace,
+    exited,
+    stop() {
+      stopping ??= stopOnce();
+      return stopping;
+    },
+  };
+}
+
+function createModule(session: Session, info: ReadyInfo): GoWasmModule {
   let isClosed = false;
   return {
     goVersion: info.goVersion,
     call<T>(name: string, args: readonly unknown[], guard: Guard<T>): T {
       if (isClosed) throw new GoCallError(loaderErrorCode.closed, 'The module is closed.');
-      return callGo({ namespace, name, args }, guard);
+      return callGo({ namespace: session.namespace, name, args }, guard);
     },
-    async close() {
-      if (isClosed) return;
+    close() {
       isClosed = true;
-      const shutdown = namespace.shutdown;
-      if (typeof shutdown === 'function') Reflect.apply(shutdown, namespace, []);
-      await exited;
-      Reflect.deleteProperty(globalThis, globalName);
+      return session.stop();
     },
   };
 }
