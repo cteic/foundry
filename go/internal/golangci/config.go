@@ -19,6 +19,7 @@ type ParseError struct {
 	Err error
 }
 
+// Error returns the underlying error with a prefix that names the file type.
 func (e *ParseError) Error() string { return "parse golangci-lint config: " + e.Err.Error() }
 
 // Unwrap returns the underlying YAML or shape error.

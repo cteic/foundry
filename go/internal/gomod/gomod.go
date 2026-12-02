@@ -28,6 +28,7 @@ type ParseError struct {
 	Err  error
 }
 
+// Error returns the underlying error with the go.mod file name.
 func (e *ParseError) Error() string {
 	return fmt.Sprintf("parse %s: %v", e.File, e.Err)
 }

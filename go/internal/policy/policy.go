@@ -49,6 +49,7 @@ type ConfigError struct {
 	Err error
 }
 
+// Error returns the parse error with a "baseline: " prefix.
 func (e *ConfigError) Error() string { return "baseline: " + e.Err.Error() }
 
 // Unwrap returns the parse error.
@@ -77,6 +78,7 @@ func Check(ctx context.Context, repo fs.FS, options Options) (Report, error) {
 		func() ([]report.Finding, error) { return checkGolangci(repo, module, baseline) },
 		func() ([]report.Finding, error) { return checkCIGate(repo) },
 	}
+	// Not nil: Report is JSON, and a reader expects "findings": [] on a pass.
 	findings := []report.Finding{}
 	for _, check := range checks {
 		if err := ctx.Err(); err != nil {

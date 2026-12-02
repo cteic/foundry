@@ -53,8 +53,8 @@ func serve(args []string) error {
 
 	done := make(chan struct{})
 	var once sync.Once
-	check := js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return guard(func() map[string]any { return checkGolangci(baseline, args) })
+	check := js.FuncOf(func(_ js.Value, jsArgs []js.Value) any {
+		return guard(func() map[string]any { return checkGolangci(baseline, jsArgs) })
 	})
 	shutdown := js.FuncOf(func(js.Value, []js.Value) any {
 		once.Do(func() { close(done) })
