@@ -451,12 +451,3 @@
 .cteic-stack--align-baseline {
   align-items: baseline;
 }
-
-/* Motion only for people who have not asked the system to reduce it. The transition sits on the
-   hover state only: on an element at rest it would animate the background through a theme change
-   while the text colour swaps at once, which drops contrast to about 1:1 for its duration. */
-@media (prefers-reduced-motion: no-preference) {
-  .cteic-button:hover:not(:disabled) {
-    transition: background-color var(--cteic-duration) ease-out;
-  }
-}
