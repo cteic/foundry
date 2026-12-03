@@ -47,9 +47,20 @@ async function fetched(source: Response | PromiseLike<Response>): Promise<Respon
  * instead, and the browser checks the digest itself.
  */
 async function compileVerified(source: WasmSource, integrity: string): Promise<WebAssembly.Module> {
-  const bytes = isResponseLike(source) ? await (await fetched(source)).arrayBuffer() : source;
+  const bytes = isResponseLike(source)
+    ? await (await fetched(source)).arrayBuffer()
+    : copyBytes(source);
   await assertIntegrity(bytes, integrity);
   return WebAssembly.compile(bytes);
+}
+
+function copyBytes(source: BufferSource): Uint8Array<ArrayBuffer> {
+  const view = ArrayBuffer.isView(source)
+    ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength)
+    : new Uint8Array(source);
+  const copy = new Uint8Array(view.byteLength);
+  copy.set(view);
+  return copy;
 }
 
 /**

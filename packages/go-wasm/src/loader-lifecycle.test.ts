@@ -193,6 +193,18 @@ describe('loadGoWasm lifecycle', () => {
     await module.close();
   });
 
+  it('compiles the bytes it checked, even if the caller changes them during the check', async () => {
+    behaviour = readyThenWait('go1.27.4', 'stubSnapshot');
+    const bytes = EMPTY_MODULE.slice();
+    const integrity = await integrityOf(bytes);
+
+    const load = loadGoWasm({ source: bytes, namespace: 'stubSnapshot', integrity });
+    bytes.fill(0);
+
+    const module = await load;
+    await module.close();
+  });
+
   it('refuses a namespace that is already taken', async () => {
     Reflect.set(globalThis, 'stubTaken', {});
     try {
