@@ -62,7 +62,8 @@ func Compare(baseline, got Config, file string) []report.Finding {
 		}
 	}
 	findings = append(findings, compareExclusions(baseline.Linters, got.Linters.Exclusions, file)...)
-	return append(findings, compareSettings(baseline.Linters.Settings, got.Linters.Settings, file)...)
+	findings = append(findings, compareSettings("linters.settings", baseline.Linters.Settings, got.Linters.Settings, file)...)
+	return append(findings, compareSettings("formatters.settings", baseline.Formatters.Settings, got.Formatters.Settings, file)...)
 }
 
 func issuesExitCode(run Run) int {
@@ -106,19 +107,20 @@ func (rule ExclusionRule) sameFilters(allowed ExclusionRule) bool {
 		rule.Text == allowed.Text && rule.Source == allowed.Source
 }
 
-func compareSettings(baseline, got map[string]map[string]any, file string) []report.Finding {
+func compareSettings(section string, baseline, got map[string]map[string]any, file string) []report.Finding {
 	var findings []report.Finding
-	for _, linter := range sortedKeys(baseline) {
-		for _, key := range sortedKeys(baseline[linter]) {
-			want := baseline[linter][key]
-			have, ok := got[linter][key]
-			if ok && covers(linter, key, have, want) {
+	for _, name := range sortedKeys(baseline) {
+		for _, key := range sortedKeys(baseline[name]) {
+			setting := section + "." + name + "." + key
+			want := baseline[name][key]
+			have, ok := got[name][key]
+			if ok && covers(setting, have, want) {
 				continue
 			}
 			findings = append(findings, report.Finding{
 				Rule:    RuleSettingChanged,
 				File:    file,
-				Message: fmt.Sprintf("linters.settings.%s.%s is %v, want %v", linter, key, describe(have, ok), want),
+				Message: fmt.Sprintf("%s is %v, want %v", setting, describe(have, ok), want),
 			})
 		}
 	}
@@ -154,8 +156,8 @@ func describe(value any, ok bool) string {
 
 // covers allows additional revive rules. Other settings must match exactly;
 // adding a govet.disable entry, for example, would turn off a check.
-func covers(linter, key string, have, want any) bool {
-	if linter != "revive" || key != "rules" {
+func covers(setting string, have, want any) bool {
+	if setting != "linters.settings.revive.rules" {
 		return equal(have, want)
 	}
 	wantList, isList := want.([]any)

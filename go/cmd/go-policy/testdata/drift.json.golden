@@ -278,6 +278,11 @@
       "message": "linters.settings.staticcheck.checks is unset, want [all]"
     },
     {
+      "rule": "setting-changed",
+      "file": ".golangci.yml",
+      "message": "formatters.settings.goimports.local-prefixes is unset, want [github.com/cteic]"
+    },
+    {
       "rule": "ci-gate",
       "file": ".github/workflows",
       "message": "no workflow calls go-checks.yml: add a job that uses cteic/foundry/.github/workflows/go-checks.yml"

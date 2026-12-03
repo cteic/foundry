@@ -65,7 +65,8 @@ type ExclusionRule struct {
 
 // Formatters holds the formatters section.
 type Formatters struct {
-	Enable []string `yaml:"enable"`
+	Enable   []string                  `yaml:"enable"`
+	Settings map[string]map[string]any `yaml:"settings"`
 }
 
 // Parse decodes a golangci-lint config. Unknown keys are allowed, because a

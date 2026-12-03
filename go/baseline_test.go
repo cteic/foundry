@@ -47,6 +47,9 @@ func TestGolangciBaselineRejectsWeakenedCoverage(t *testing.T) {
 		{"- fieldalignment", "- fieldalignment\n        - printf", golangci.RuleSettingChanged},
 		{`path: _test\.go`, `path: .*`, golangci.RuleExclusionAdded},
 		{"rules:\n      # Table", "rules:\n      - path: .*\n        linters: [errcheck]\n      # Table", golangci.RuleExclusionAdded},
+		{"checks: ['all']", "checks: ['all', '-ST1000']", golangci.RuleSettingChanged},
+		{"- github.com/cteic", "- github.com/other", golangci.RuleSettingChanged},
+		{"local-prefixes:", "module-path:", golangci.RuleSettingChanged},
 		{"- funlen\n          - cyclop", "- cyclop\n          - funlen", ""},
 	} {
 		updated := strings.Replace(string(data), test.old, test.replacement, 1)
