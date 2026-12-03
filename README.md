@@ -13,6 +13,8 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 
 [docs/product-playbook.md](docs/product-playbook.md) sets the quality bar every product ships with: Lighthouse 100, zero axe WCAG 2.2 AA violations, a page weight budget and an installable PWA. It lists what a new repo adopts in its first hour, and the techniques that reach the bar.
 
+[docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
+
 ## Config packages
 
 Each package is published to npm under `@cteic`.
