@@ -34,6 +34,15 @@ describe('@cteic/eslint-config/react bans', () => {
     ['react/use-memo.tsx', 'react-hooks/use-memo'],
     ['react/void-use-memo.tsx', 'react-hooks/void-use-memo'],
     ['react/error-boundaries.tsx', 'react-hooks/error-boundaries'],
+    ['react/alt-text.tsx', 'jsx-a11y-x/alt-text'],
+    ['react/label-has-associated-control.tsx', 'jsx-a11y-x/label-has-associated-control'],
+    ['react/control-has-associated-label.tsx', 'jsx-a11y-x/control-has-associated-label'],
+    ['react/aria-props.tsx', 'jsx-a11y-x/aria-props'],
+    ['react/aria-role.tsx', 'jsx-a11y-x/aria-role'],
+    ['react/click-events-have-key-events.tsx', 'jsx-a11y-x/click-events-have-key-events'],
+    ['react/no-static-element-interactions.tsx', 'jsx-a11y-x/no-static-element-interactions'],
+    ['react/no-autofocus.tsx', 'jsx-a11y-x/no-autofocus'],
+    ['react/prefer-tag-over-role.tsx', 'jsx-a11y-x/prefer-tag-over-role'],
   ])('%s reports only %s, as an error', async (file, rule) => {
     const messages = await lintFixture(file);
 
@@ -51,6 +60,9 @@ describe('react severity', () => {
     'react-hooks/incompatible-library',
     'react-hooks/preserve-manual-memoization',
     'react-hooks/unsupported-syntax',
+    'jsx-a11y-x/control-has-associated-label',
+    'jsx-a11y-x/no-aria-hidden-on-focusable',
+    'jsx-a11y-x/prefer-tag-over-role',
   ])('sets %s to error', (rule) => {
     const entry = reactRules[rule];
 
