@@ -111,21 +111,16 @@ export interface FieldShellProps extends FieldBaseProps {
   children: (control: FieldControlProps) => ReactNode;
 }
 
-interface HintProps {
+export interface FieldMessageProps {
   id: string;
   text: string | undefined;
 }
 
-interface ErrorMessageProps {
-  id: string;
-  text: string | undefined;
-}
-
-function Hint({ id, text }: HintProps) {
+export function Hint({ id, text }: FieldMessageProps) {
   return isPresent(text) ? <FieldHint id={id}>{text}</FieldHint> : null;
 }
 
-function ErrorMessage({ id, text }: ErrorMessageProps) {
+export function ErrorMessage({ id, text }: FieldMessageProps) {
   if (!isPresent(text)) {
     return null;
   }

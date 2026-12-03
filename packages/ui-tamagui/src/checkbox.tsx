@@ -1,0 +1,258 @@
+import { html, isWeb, styled, Text, View } from '@tamagui/core';
+
+import {
+  CHOICE_BOX_SIZE,
+  ChoiceBoxSlot,
+  choiceBoxStyle,
+  choiceBoxVariants,
+  ChoiceLabel,
+  ChoiceMessages,
+  ChoiceRow,
+  useChoiceIds,
+} from './choice-frame.js';
+import { useControllableState } from './lib/use-controllable-state.js';
+
+const CheckboxFrame = styled(View, { name: 'Checkbox', gap: 'xs' });
+
+const checkboxBoxVariants = {
+  ...choiceBoxVariants,
+  isChecked: {
+    true: { borderColor: 'primary', backgroundColor: 'primary' },
+  },
+} as const;
+
+/** The browser's own checkbox, drawn by us. It stays the focus target and the form value. */
+const WebCheckboxInput = styled(html.input, {
+  name: 'CheckboxInput',
+  ...choiceBoxStyle,
+  appearance: 'none',
+  borderRadius: 'sm',
+  variants: checkboxBoxVariants,
+});
+
+const NativeCheckboxBox = styled(View, {
+  name: 'CheckboxBox',
+  ...choiceBoxStyle,
+  borderRadius: 'sm',
+  variants: checkboxBoxVariants,
+});
+
+/** The tick. A shape as well as a fill, so the state never rests on colour alone. */
+const CheckMark = styled(Text, {
+  name: 'CheckMark',
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: CHOICE_BOX_SIZE,
+  height: CHOICE_BOX_SIZE,
+  lineHeight: CHOICE_BOX_SIZE,
+  textAlign: 'center',
+  pointerEvents: 'none',
+  fontFamily: 'body',
+  fontSize: 'md',
+  fontWeight: '700',
+  color: 'onPrimary',
+
+  variants: {
+    disabled: {
+      true: { color: 'text' },
+    },
+  } as const,
+});
+
+export interface CheckboxProps {
+  label: string;
+  /** Whether the box is ticked. Leave it undefined to let the checkbox keep its own state. */
+  checked?: boolean | undefined;
+  /** The starting state when `checked` is undefined. */
+  defaultChecked?: boolean | undefined;
+  onCheckedChange?: ((checked: boolean) => void) | undefined;
+  hint?: string | undefined;
+  error?: string | undefined;
+  /** For a box the person must tick, such as agreeing to terms. */
+  required?: boolean | undefined;
+  /** The word shown after the label of a required checkbox. Pass a translation on a page not in English. */
+  requiredText?: string | undefined;
+  disabled?: boolean | undefined;
+  id?: string | undefined;
+  /** The form field name, on the web. */
+  name?: string | undefined;
+  /** The value a form submits when the box is ticked, on the web. */
+  value?: string | undefined;
+}
+
+interface CheckboxControlProps {
+  id: string;
+  label: string;
+  requiredText: string;
+  checked: boolean;
+  onToggle: (checked: boolean) => void;
+  required: boolean;
+  invalid: boolean;
+  disabled: boolean;
+  describedBy: string | undefined;
+  name: string | undefined;
+  value: string | undefined;
+}
+
+interface LabelTextProps {
+  label: string;
+  required: boolean;
+  requiredText: string;
+  disabled: boolean;
+}
+
+function LabelText({ label, required, requiredText, disabled }: LabelTextProps) {
+  return (
+    <ChoiceLabel disabled={disabled}>
+      {label}
+      {required && <Text aria-hidden>{` (${requiredText})`}</Text>}
+    </ChoiceLabel>
+  );
+}
+
+/** Drops keys whose value is undefined, for an element whose props do not accept undefined. */
+function definedOnly(props: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(props).filter((entry): entry is [string, string] => entry[1] !== undefined)
+  );
+}
+
+/** The web control: a label element around a real checkbox, so a click on the text ticks it. */
+function WebCheckboxControl({
+  id,
+  label,
+  requiredText,
+  checked,
+  onToggle,
+  required,
+  invalid,
+  disabled,
+  describedBy,
+  name,
+  value,
+}: CheckboxControlProps) {
+  return (
+    <ChoiceRow render="label" disabled={disabled}>
+      <ChoiceBoxSlot>
+        <WebCheckboxInput
+          type="checkbox"
+          id={id}
+          checked={checked}
+          required={required}
+          disabled={disabled}
+          aria-invalid={invalid}
+          {...definedOnly({ name, value, 'aria-describedby': describedBy })}
+          isChecked={checked}
+          invalid={invalid}
+          onChange={(event) => {
+            const { target } = event;
+            if (target instanceof HTMLInputElement) {
+              onToggle(target.checked);
+            }
+          }}
+        />
+        {checked && (
+          <CheckMark aria-hidden disabled={disabled}>
+            ✓
+          </CheckMark>
+        )}
+      </ChoiceBoxSlot>
+      <LabelText
+        label={label}
+        required={required}
+        requiredText={requiredText}
+        disabled={disabled}
+      />
+    </ChoiceRow>
+  );
+}
+
+/** The native control: the whole row is one pressable checkbox, named by its label. */
+function NativeCheckboxControl({
+  id,
+  label,
+  requiredText,
+  checked,
+  onToggle,
+  required,
+  invalid,
+  disabled,
+  describedBy,
+}: CheckboxControlProps) {
+  return (
+    <ChoiceRow
+      id={id}
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={label}
+      aria-required={required}
+      aria-invalid={invalid}
+      aria-disabled={disabled}
+      aria-describedby={describedBy}
+      disabled={disabled}
+      onPress={() => {
+        if (!disabled) {
+          onToggle(!checked);
+        }
+      }}
+    >
+      <NativeCheckboxBox isChecked={checked} invalid={invalid} disabled={disabled}>
+        {checked && (
+          <CheckMark aria-hidden disabled={disabled}>
+            ✓
+          </CheckMark>
+        )}
+      </NativeCheckboxBox>
+      <LabelText
+        label={label}
+        required={required}
+        requiredText={requiredText}
+        disabled={disabled}
+      />
+    </ChoiceRow>
+  );
+}
+
+/**
+ * A box the person ticks, with its label beside it and an optional hint and error below. The web
+ * renders a real checkbox input, so forms, the keyboard and screen readers work as usual. Native
+ * renders a pressable with the checkbox role.
+ */
+export function Checkbox({
+  label,
+  checked,
+  defaultChecked = false,
+  onCheckedChange,
+  hint,
+  error,
+  required = false,
+  requiredText = 'required',
+  disabled = false,
+  id,
+  name,
+  value,
+}: CheckboxProps) {
+  const ids = useChoiceIds(id, hint, error);
+  const [isChecked, setIsChecked] = useControllableState(checked, defaultChecked, onCheckedChange);
+  const Control = isWeb ? WebCheckboxControl : NativeCheckboxControl;
+
+  return (
+    <CheckboxFrame>
+      <Control
+        id={ids.controlId}
+        label={label}
+        requiredText={requiredText}
+        checked={isChecked}
+        onToggle={setIsChecked}
+        required={required}
+        invalid={ids.invalid}
+        disabled={disabled}
+        describedBy={ids.describedBy}
+        name={name}
+        value={value}
+      />
+      <ChoiceMessages ids={ids} hint={hint} error={error} />
+    </CheckboxFrame>
+  );
+}
