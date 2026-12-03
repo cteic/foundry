@@ -154,7 +154,7 @@ pnpm exec lockfile-guard
 | Check       | Asks                                                                          |
 | ----------- | ----------------------------------------------------------------------------- |
 | `protected` | Is every lockfile covered by the ignore files the format scripts really read? |
-| `native`    | Does a committed lockfile already carry a formatter's fingerprints?           |
+| `native`    | Does a committed `pnpm-lock.yaml` already carry a formatter's fingerprints?   |
 
 The second check is the one `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, while the next install still reverts the file.
 

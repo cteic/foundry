@@ -41,19 +41,21 @@ Exit codes: 0 pass, 1 findings, 2 usage error or a missing or unreadable file.
 
 Every lockfile in the tree is covered by the ignore files the repo's `format` and `format:check` scripts actually make Prettier read.
 
-"Actually" is the point. Passing `--ignore-path` once stops Prettier reading `.prettierignore` on its own, so a script that names only the shared list silently drops the repo's local ignores. The check follows the same rule Prettier does, so it catches that mistake too.
+"Actually" is the point. Passing `--ignore-path` once stops Prettier reading `.gitignore` and `.prettierignore` on its own, so a script that names only the shared list silently drops the repo's local ignores. The check follows the same rule Prettier does, so it catches that mistake too.
 
-| Script                                                                  | Files read        | Verdict                            |
-| ----------------------------------------------------------------------- | ----------------- | ---------------------------------- |
-| `prettier --check .`                                                    | `.prettierignore` | Pass only if it lists the lockfile |
-| `prettier --check . --ignore-path shared`                               | `shared`          | Local ignores are dropped          |
-| `prettier --check . --ignore-path shared --ignore-path .prettierignore` | both              | The arrangement to aim for         |
+| Script                                                                  | Files read                         | Verdict                             |
+| ----------------------------------------------------------------------- | ---------------------------------- | ----------------------------------- |
+| `prettier --check .`                                                    | `.gitignore` and `.prettierignore` | Pass only if one lists the lockfile |
+| `prettier --check . --ignore-path shared`                               | `shared`                           | Local ignores are dropped           |
+| `prettier --check . --ignore-path shared --ignore-path .prettierignore` | `shared` and `.prettierignore`     | The arrangement to aim for          |
+
+Each ignore file is read the way Prettier reads it: lines in order, so a later `!pnpm-lock.yaml` re-includes the lockfile, and paths relative to the ignore file's own directory, so `/pnpm-lock.yaml` covers only the lockfile beside it. A script that chains commands with `&&` or `;` is checked one Prettier invocation at a time, because one command's flags never reach the next.
 
 A format script that runs something other than Prettier is skipped with a note, not failed.
 
 ### `native`
 
-No committed lockfile carries a formatter's fingerprints: expanded `resolution:` blocks, or a double-quoted `lockfileVersion`.
+No committed `pnpm-lock.yaml` carries a formatter's fingerprints: expanded `resolution:` blocks, or a double-quoted `lockfileVersion`.
 
 This is the check a plain `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, yet the next install reverts the file and the churn lands in someone else's diff. Only the fingerprint gives it away.
 
@@ -82,4 +84,4 @@ const { findings, notes } = runChecks({
 });
 ```
 
-`findLockfiles`, `fingerprintOf`, `parsePrettierCommand` and `coversLockfile` are exported too.
+`findLockfiles`, `fingerprintOf`, `prettierInvocations` and `coversLockfile` are exported too.

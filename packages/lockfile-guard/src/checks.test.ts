@@ -81,6 +81,71 @@ describe('the protected check', () => {
     expect(findings.map((finding) => finding.path)).toEqual(['apps/web/package-lock.json']);
   });
 
+  it('reports a nested lockfile that a root-anchored pattern does not reach', () => {
+    const { findings } = check({
+      scripts: [{ name: 'format', command: 'prettier --write .' }],
+      readIgnore: (path) => (path === '.prettierignore' ? '/pnpm-lock.yaml\n' : undefined),
+      lockfiles: [
+        { path: 'pnpm-lock.yaml', name: 'pnpm-lock.yaml', text: nativeLock },
+        { path: 'apps/web/pnpm-lock.yaml', name: 'pnpm-lock.yaml', text: nativeLock },
+      ],
+    });
+
+    expect(findings.map((finding) => finding.path)).toEqual(['apps/web/pnpm-lock.yaml']);
+  });
+
+  it('fails when a later line in the same file re-includes the lockfile', () => {
+    const { findings } = check({
+      scripts: [{ name: 'format', command: 'prettier --write . --ignore-path .prettierignore' }],
+      readIgnore: (path) =>
+        path === '.prettierignore' ? 'pnpm-lock.yaml\n!pnpm-lock.yaml\n' : undefined,
+    });
+
+    expect(findings.map((finding) => finding.check)).toEqual(['protected']);
+  });
+
+  it('does not let one file re-include what another file ignores', () => {
+    const { findings } = check({
+      readIgnore: (path) => (path === sharedIgnore ? 'pnpm-lock.yaml\n' : '!pnpm-lock.yaml\n'),
+    });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('counts .gitignore when no ignore path is passed', () => {
+    const { findings } = check({
+      scripts: [{ name: 'format', command: 'prettier --write .' }],
+      readIgnore: (path) => (path === '.gitignore' ? 'pnpm-lock.yaml\n' : undefined),
+    });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('checks every Prettier invocation in a script on its own', () => {
+    const { findings } = check({
+      scripts: [
+        {
+          name: 'format',
+          command:
+            'prettier --check . --ignore-path safe && prettier --write . --ignore-path empty',
+        },
+      ],
+      readIgnore: (path) => (path === 'safe' ? 'pnpm-lock.yaml\n' : ''),
+    });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain('Ignore files read: empty');
+  });
+
+  it('reads a quoted ignore path as the shell passes it', () => {
+    const { findings } = check({
+      scripts: [{ name: 'format', command: 'prettier --write . --ignore-path ".prettierignore"' }],
+      readIgnore: (path) => (path === '.prettierignore' ? 'pnpm-lock.yaml\n' : undefined),
+    });
+
+    expect(findings).toEqual([]);
+  });
+
   it('reports one finding per failing script', () => {
     const { findings } = check({
       scripts: [

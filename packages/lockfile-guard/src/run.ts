@@ -40,18 +40,41 @@ Options:
 
 Checks:
   protected   Every lockfile is ignored by the format scripts' own ignore files
-  native      No committed lockfile carries a formatter's fingerprints
+  native      No committed pnpm-lock.yaml carries a formatter's fingerprints
 
 The fix for a failing "protected" check, in the repo's format scripts:
   prettier --check . --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .prettierignore
 
-Pass both paths. Prettier reads .prettierignore on its own only while no
---ignore-path is given, so naming one file drops the repo's local ignores.
+Pass both paths. Prettier reads .gitignore and .prettierignore on its own only
+while no --ignore-path is given, so naming one file drops the repo's local ignores.
 
 Exit codes: 0 pass, 1 findings, 2 usage error or an unreadable file.
 `;
 
 class UsageError extends Error {}
+
+class ReadError extends Error {}
+
+function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    'syscall' in error &&
+    typeof error.syscall === 'string'
+  );
+}
+
+function readText(path: string): string {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (error) {
+    if (isFileSystemError(error)) {
+      throw new ReadError(`cannot read ${path}: ${error.message}`);
+    }
+    throw error;
+  }
+}
 
 function version(): string {
   const manifest: unknown = JSON.parse(
@@ -89,9 +112,10 @@ function readFormatScripts(root: string): FormatScript[] {
   if (!existsSync(manifestPath)) {
     throw new UsageError(`package.json not found at ${manifestPath}.`);
   }
+  const manifestText = readText(manifestPath);
   let manifest: unknown;
   try {
-    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    manifest = JSON.parse(manifestText);
   } catch {
     throw new UsageError('package.json is not valid JSON.');
   }
@@ -109,11 +133,11 @@ export function buildReport(root: string): Report {
   const scripts = readFormatScripts(root);
   const lockfiles = findLockfiles(root).map((lockfile) => ({
     ...lockfile,
-    text: readFileSync(join(root, lockfile.path), 'utf8'),
+    text: readText(join(root, lockfile.path)),
   }));
   const readIgnore = (path: string): string | undefined => {
     const full = join(root, path);
-    return existsSync(full) ? readFileSync(full, 'utf8') : undefined;
+    return existsSync(full) ? readText(full) : undefined;
   };
   const { findings, notes } = runChecks({ scripts, lockfiles, readIgnore });
   return {
@@ -174,6 +198,10 @@ export function run(argv: string[], io: Io): number {
   } catch (error) {
     if (error instanceof UsageError) {
       io.stderr(`lockfile-guard: ${error.message}\nRun lockfile-guard --help for usage.\n`);
+      return exitCode.error;
+    }
+    if (error instanceof ReadError || isFileSystemError(error)) {
+      io.stderr(`lockfile-guard: ${error.message}\n`);
       return exitCode.error;
     }
     throw error;

@@ -3,7 +3,9 @@ import {
   defaultIgnoreFile,
   effectiveIgnoreFiles,
   ignorePatterns,
-  parsePrettierCommand,
+  pathFromIgnoreFile,
+  prettierInvocations,
+  type PrettierInvocation,
 } from './ignore-coverage.ts';
 import { fingerprintOf, type Lockfile } from './lockfiles.ts';
 
@@ -41,20 +43,30 @@ export interface CheckOutput {
   notes: string[];
 }
 
+interface IgnoreFile {
+  /** Path relative to the repo root. */
+  path: string;
+  patterns: string[];
+}
+
 interface ScriptCoverage {
   script: FormatScript;
-  /** Files Prettier reads for this script, implicit default included. */
+  /** Files Prettier reads for this invocation, implicit defaults included. */
   ignoreFiles: string[];
   /** Files the command names with --ignore-path. Empty means it names none. */
   explicitPaths: string[];
-  patterns: string[];
+  /** The ignore files that exist, each with its own ordered patterns. */
+  files: IgnoreFile[];
   missing: string[];
 }
 
-function coverageOf(script: FormatScript, readIgnore: CheckInput['readIgnore']): ScriptCoverage {
-  const invocation = parsePrettierCommand(script.command);
+function coverageOf(
+  script: FormatScript,
+  invocation: PrettierInvocation,
+  readIgnore: CheckInput['readIgnore']
+): ScriptCoverage {
   const ignoreFiles = effectiveIgnoreFiles(invocation);
-  const patterns: string[] = [];
+  const files: IgnoreFile[] = [];
   const missing: string[] = [];
   for (const file of ignoreFiles) {
     const text = readIgnore(file);
@@ -62,9 +74,16 @@ function coverageOf(script: FormatScript, readIgnore: CheckInput['readIgnore']):
       missing.push(file);
       continue;
     }
-    patterns.push(...ignorePatterns(text));
+    files.push({ path: file, patterns: ignorePatterns(text) });
   }
-  return { script, ignoreFiles, explicitPaths: invocation.ignorePaths, patterns, missing };
+  return { script, ignoreFiles, explicitPaths: invocation.ignorePaths, files, missing };
+}
+
+/** Prettier skips a file when any one of the ignore files it reads ignores it. */
+function isCovered(coverage: ScriptCoverage, lockfile: LockfileContents): boolean {
+  return coverage.files.some((file) =>
+    coversLockfile(file.patterns, pathFromIgnoreFile(file.path, lockfile.path))
+  );
 }
 
 function unprotectedFix(coverage: ScriptCoverage): string {
@@ -82,7 +101,7 @@ function unprotectedFix(coverage: ScriptCoverage): string {
 
 function protectedFindings(coverage: ScriptCoverage, lockfiles: LockfileContents[]): Finding[] {
   return lockfiles
-    .filter((lockfile) => !coversLockfile(coverage.patterns, lockfile.name))
+    .filter((lockfile) => !isCovered(coverage, lockfile))
     .map((lockfile) => ({
       check: 'protected' as const,
       path: lockfile.path,
@@ -116,22 +135,26 @@ export function runChecks(input: CheckInput): CheckOutput {
   if (lockfiles.length === 0) {
     return { findings: [], notes: ['No lockfile found.'] };
   }
-  const prettierScripts = scripts.filter(
-    (script) => parsePrettierCommand(script.command).usesPrettier
-  );
-  const notes = scripts
-    .filter((script) => !parsePrettierCommand(script.command).usesPrettier)
+  const parsed = scripts.map((script) => ({
+    script,
+    invocations: prettierInvocations(script.command),
+  }));
+  const notes = parsed
+    .filter(({ invocations }) => invocations.length === 0)
+    .map(({ script }) => script)
     .map(
       (script) =>
         `"${script.name}" does not run Prettier, so the protected check skipped it. Check its formatter's own ignore list.`
     );
-  if (prettierScripts.length === 0) {
+  if (parsed.every(({ invocations }) => invocations.length === 0)) {
     notes.push('No format script runs Prettier, so only the lockfile format was checked.');
   }
-  const coverages = prettierScripts.map((script) => coverageOf(script, readIgnore));
+  const coverages = parsed.flatMap(({ script, invocations }) =>
+    invocations.map((invocation) => coverageOf(script, invocation, readIgnore))
+  );
   const findings = [
     ...coverages.flatMap((coverage) => protectedFindings(coverage, lockfiles)),
     ...nativeFindings(lockfiles),
   ];
-  return { findings, notes: [...notes, ...coverages.flatMap(scriptNotes)] };
+  return { findings, notes: [...new Set([...notes, ...coverages.flatMap(scriptNotes)])] };
 }

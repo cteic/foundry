@@ -2,7 +2,7 @@
   "name": "@cteic/lockfile-guard",
   "version": "0.0.0",
   "description": "CLI that fails CI when a formatter can rewrite a lockfile",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",

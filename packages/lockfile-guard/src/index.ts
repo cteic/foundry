@@ -10,10 +10,13 @@ export type {
 export {
   coversLockfile,
   defaultIgnoreFile,
+  defaultIgnoreFiles,
   effectiveIgnoreFiles,
   ignorePatterns,
-  parsePrettierCommand,
+  pathFromIgnoreFile,
   patternCovers,
+  prettierInvocations,
+  splitCommands,
 } from './ignore-coverage.ts';
 export type { PrettierInvocation } from './ignore-coverage.ts';
 export { findLockfiles, fingerprintOf, fingerprintPnpmLock, lockfileNames } from './lockfiles.ts';

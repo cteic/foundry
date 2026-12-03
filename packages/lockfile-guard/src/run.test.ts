@@ -180,6 +180,18 @@ describe('the command line', () => {
     expect(stderr).toContain('package.json not found');
   });
 
+  it('reports an unreadable ignore file as an error, not a finding', () => {
+    write('package.json', JSON.stringify({ scripts: { format: 'prettier --write .' } }));
+    write('pnpm-lock.yaml', nativeLock);
+    mkdirSync(join(repo, '.prettierignore'));
+
+    const { code, stderr } = invoke();
+
+    expect(code).toBe(exitCode.error);
+    expect(stderr).toContain('cannot read');
+    expect(stderr).toContain('.prettierignore');
+  });
+
   it('reports package.json that is not JSON', () => {
     write('package.json', 'not json');
     write('pnpm-lock.yaml', nativeLock);
