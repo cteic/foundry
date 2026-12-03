@@ -3,6 +3,7 @@ import {
   GoExitError,
   GoRuntimeMissingError,
   GoVersionMismatchError,
+  GoWasmError,
   loaderErrorCode,
 } from './errors.ts';
 import {
@@ -38,6 +39,7 @@ export interface GoWasmModule {
 }
 
 const DEFAULT_READY_TIMEOUT_MS = 10_000;
+const FAILED_LOAD_SHUTDOWN_GRACE_MS = 1_000;
 
 /**
  * Loads a Go program built with `GOOS=js GOARCH=wasm` and resolves once it signals ready.
@@ -45,28 +47,42 @@ const DEFAULT_READY_TIMEOUT_MS = 10_000;
  * browser page loads it with a script tag.
  */
 export async function loadGoWasm(options: LoadGoWasmOptions): Promise<GoWasmModule> {
+  assertNamespaceAvailable(options.namespace);
   const runtime = createRuntime();
   const module = await compileWasm(options.source);
   assertImportsProvided(module, runtime.importObject);
   const instance = await WebAssembly.instantiate(module, runtime.importObject);
 
+  assertNamespaceAvailable(options.namespace);
   const namespace: Record<string, unknown> = {};
   const ready = waitForReady(namespace, options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
   Reflect.set(globalThis, options.namespace, namespace);
   runtime.argv = ['js', options.namespace];
-  const exited = runtime.run(instance);
+  const session = startSession({
+    namespace,
+    globalName: options.namespace,
+    run: runtime.run(instance),
+  });
 
-  let info: ReadyInfo;
   try {
-    info = await Promise.race([ready.promise, exited.then(() => exitedEarly())]);
+    const info = await Promise.race([
+      ready.promise,
+      session.exited.then(exitedEarly, exitedWithError),
+    ]);
+    checkVersion(info.goVersion, options.expectedGoVersion);
+    return createModule(session, info);
   } catch (error) {
-    Reflect.deleteProperty(globalThis, options.namespace);
+    await session.stop(FAILED_LOAD_SHUTDOWN_GRACE_MS);
     throw error;
   } finally {
     ready.cancel();
   }
-  checkVersion(info.goVersion, options.expectedGoVersion);
-  return createModule({ namespace, globalName: options.namespace, info, exited });
+}
+
+function assertNamespaceAvailable(name: string) {
+  if (Reflect.has(globalThis, name)) {
+    throw new GoWasmError(`globalThis.${name} already exists. Pick another namespace.`);
+  }
 }
 
 function createRuntime(): GoRuntime {
@@ -105,6 +121,10 @@ function exitedEarly(): never {
   throw new GoExitError('The Go program exited before it called ready. Check its stderr.');
 }
 
+function exitedWithError(cause: unknown): never {
+  throw new GoExitError('The Go program crashed before it called ready.', { cause });
+}
+
 function checkVersion(actual: string, expected: string | undefined) {
   if (expected !== undefined && actual !== expected) {
     throw new GoVersionMismatchError(
@@ -113,28 +133,83 @@ function checkVersion(actual: string, expected: string | undefined) {
   }
 }
 
-interface ModuleParts {
+interface SessionParts {
   namespace: Record<string, unknown>;
   globalName: string;
-  info: ReadyInfo;
-  exited: Promise<void>;
+  run: Promise<void>;
 }
 
-function createModule({ namespace, globalName, info, exited }: ModuleParts): GoWasmModule {
+interface Session {
+  namespace: Record<string, unknown>;
+  exited: Promise<void>;
+  /** Shuts Go down if it still runs, then removes the global. Never throws. */
+  stop: (graceMs?: number) => Promise<void>;
+}
+
+function startSession({ namespace, globalName, run }: SessionParts): Session {
+  let hasExited = false;
+  const exited = run.finally(() => {
+    hasExited = true;
+  });
+  // A crash after ready surfaces through calls and close, not as an unhandled rejection.
+  exited.catch(() => undefined);
+  let stopping: Promise<void> | undefined;
+  async function stopOnce(graceMs?: number) {
+    try {
+      const shutdown = namespace.shutdown;
+      if (!hasExited && typeof shutdown === 'function') {
+        Reflect.apply(shutdown, namespace, []);
+        await waitForExit(exited, graceMs);
+      }
+    } catch {
+      // The program already exited or crashed. Either way it no longer runs.
+    } finally {
+      if (Reflect.get(globalThis, globalName) === namespace) {
+        Reflect.deleteProperty(globalThis, globalName);
+      }
+    }
+  }
+  return {
+    namespace,
+    exited,
+    stop(graceMs) {
+      stopping ??= stopOnce(graceMs);
+      return stopping;
+    },
+  };
+}
+
+// A failed load cannot wait forever for a hung runtime. A normal close
+// still waits for the runtime to exit, since the caller owns that lifecycle.
+async function waitForExit(exited: Promise<void>, graceMs: number | undefined) {
+  if (graceMs === undefined) {
+    await exited;
+    return;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      exited,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, graceMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function createModule(session: Session, info: ReadyInfo): GoWasmModule {
   let isClosed = false;
   return {
     goVersion: info.goVersion,
     call<T>(name: string, args: readonly unknown[], guard: Guard<T>): T {
       if (isClosed) throw new GoCallError(loaderErrorCode.closed, 'The module is closed.');
-      return callGo({ namespace, name, args }, guard);
+      return callGo({ namespace: session.namespace, name, args }, guard);
     },
-    async close() {
-      if (isClosed) return;
+    close() {
       isClosed = true;
-      const shutdown = namespace.shutdown;
-      if (typeof shutdown === 'function') Reflect.apply(shutdown, namespace, []);
-      await exited;
-      Reflect.deleteProperty(globalThis, globalName);
+      return session.stop();
     },
   };
 }

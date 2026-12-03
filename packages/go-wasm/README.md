@@ -5,8 +5,8 @@ A typed loader for Go programs built with `GOOS=js GOARCH=wasm`, in the browser 
 | It does this                                                      | So that                                                          |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Compiles with `compileStreaming`, falls back on a wrong MIME type | A host that serves `.wasm` as `application/octet-stream` works   |
-| Checks the module's imports against `wasm_exec.js`                | A `wasm_exec.js` from another Go release fails before it runs    |
-| Compares the Go version the module reports with yours             | A version mismatch throws `GoVersionMismatchError`, loudly       |
+| Checks the module's imports against `wasm_exec.js`                | Missing imports fail before the Go program starts                |
+| Compares the Go version the module reports with yours             | A different reported version throws `GoVersionMismatchError`     |
 | Resolves only when the Go side calls `ready`                      | You never call a function Go has not registered yet              |
 | Runs every result through your type guard                         | No `as`: a value from Go has a type only after a guard checks it |
 | Maps `{ ok: false, error: { code, message } }` to `GoCallError`   | Callers branch on `error.code`, not on message text              |
@@ -25,8 +25,8 @@ pnpm add @cteic/go-wasm
 The loader creates an object at `globalThis[namespace]` with a `ready(info)` function and passes `namespace` as `os.Args[1]`. The Go program:
 
 1. Registers its functions on that object with `js.FuncOf`.
-2. Calls `ready({ goVersion: runtime.Version() })`.
-3. Registers `shutdown()` and blocks until it is called, then releases its functions.
+2. Registers `shutdown()` before it calls `ready({ goVersion: runtime.Version() })`.
+3. Blocks until `shutdown()` is called, then releases its functions.
 4. Returns `{ ok: true, value }` or `{ ok: false, error: { code, message } }` from every function, and recovers panics into an error result.
 
 `go/cmd/policy-wasm/main.go` in this repo is a complete example.
@@ -51,8 +51,13 @@ function isReport(value: unknown): value is { pass: boolean } {
   return isRecord(value) && isBoolean(value.pass);
 }
 
-const report = policy.call('checkGolangci', [configText], isReport);
-await policy.close();
+try {
+  const configText = await readFile('.golangci.yml', 'utf8');
+  const report = policy.call('checkGolangci', [configText], isReport);
+  console.log(report);
+} finally {
+  await policy.close();
+}
 ```
 
 ## Use it in the browser
@@ -82,6 +87,8 @@ const policy = await loadGoWasm({
 Loader codes, in `loaderErrorCode`: `not_found` (no such function), `bad_result` (not an `{ok, value}` envelope, or the guard rejected the value), `closed` (called after `close()`).
 
 All four extend `GoWasmError`.
+
+The loader checks imports before starting Go and compares the reported build version with `expectedGoVersion` after `ready`. It does not identify the version of the JavaScript glue itself.
 
 ## Tests
 

@@ -106,15 +106,15 @@ function main() {
     },
   });
   const rows = measure(resolve(values['build-dir']));
+  const table = renderTable(rows, values.base ? readBase(values.base) : null);
+  console.log(table);
+  if (values.json) writeFileSync(values.json, `${JSON.stringify(rows, null, 2)}\n`);
+  if (values.markdown) writeFileSync(values.markdown, `${table}\n`);
   if (rows.length === 0) {
     console.error(`No .wasm files in ${values['build-dir']}.`);
     process.exitCode = 1;
     return;
   }
-  const table = renderTable(rows, values.base ? readBase(values.base) : null);
-  console.log(table);
-  if (values.json) writeFileSync(values.json, `${JSON.stringify(rows, null, 2)}\n`);
-  if (values.markdown) writeFileSync(values.markdown, `${table}\n`);
   if (rows.some((row) => row.status === 'FAIL')) {
     console.error('Over budget, or a .wasm file has no budget.');
     process.exitCode = 1;

@@ -9,6 +9,7 @@ on:
       - '.github/workflows/**'
       - 'scripts/measure-dist-size.mjs'
       - 'scripts/measure-wasm-size.mjs'
+      - 'packages/go-wasm/**'
       - 'fixtures/lighthouse/**'
       - 'go/**'
   push:
