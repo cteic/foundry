@@ -6,11 +6,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Demo } from '@cteic/fixture-ui-demo/demo';
 import { createUiConfig, PlatformProvider, type PickOptionRequest } from '@cteic/ui-tamagui';
 
-const config = createUiConfig({
-  animations: createAnimations({}),
-  bodyFontFamily: 'System',
-  monoFontFamily: 'Menlo',
-});
+const config = createUiConfig({ animations: createAnimations({}) });
 
 function announce(message: string) {
   AccessibilityInfo.announceForAccessibility(message);

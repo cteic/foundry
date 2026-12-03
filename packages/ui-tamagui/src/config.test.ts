@@ -77,3 +77,8 @@ it('takes a brand pair for light and dark', () => {
   expect(plainColors(branded.themes.light)).toEqual(light.colors);
   expect(plainColors(branded.themes.dark)).toEqual(dark.colors);
 });
+
+it('uses CSS font stacks on the web', () => {
+  expect(config.fonts.body.family).toContain('system-ui');
+  expect(config.fonts.mono.family).toContain('monospace');
+});
