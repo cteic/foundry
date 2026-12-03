@@ -9,6 +9,12 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | Libraries          | Shared code products import at runtime, such as `@cteic/charts` and `@cteic/posthog`                                                                                               |
 | CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
+## Start a new product
+
+[docs/product-playbook.md](docs/product-playbook.md) sets the quality bar every product ships with: Lighthouse 100, zero axe WCAG 2.2 AA violations, a page weight budget and an installable PWA. It lists what a new repo adopts in its first hour, and the techniques that reach the bar.
+
+[docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
+
 ## Config packages
 
 Each package is published to npm under `@cteic`.
@@ -293,7 +299,9 @@ The first publish needs owner setup on npm: see [docs/publishing.md](docs/publis
 
 ## Licence
 
-Copyright (c) 2026 Pete Watters. Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See LICENSE. A commercial licence for use without the AGPL obligations is available from cteic: contact https://github.com/pete-watters.
+Copyright (c) 2026 Pete Watters. Licensed under the MIT License. See LICENSE.
+
+Versions published before this change stay under the licence they were published with (AGPL-3.0-only).
 
 ## Branches
 
