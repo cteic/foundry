@@ -51,8 +51,8 @@ jobs:
       url: https://example.com
       config: fixtures/lighthouse/lighthouserc.json
 
-  # The Go module in go/ is the consumer: it runs the full gate, then its
-  # WebAssembly entry point against a budget.
+  # The Go module in go/ is the consumer for the reusable Go gate. The
+  # WebAssembly budget is enabled when the entry point is added.
   go-checks:
     name: Go checks
     permissions:
@@ -60,13 +60,6 @@ jobs:
     uses: ./.github/workflows/go-checks.yml
     with:
       working-directory: go
-      wasm-package: cmd/policy-wasm
-      wasm-goos: js
-      # Measured 2026-12-02 with Go 1.27.4, -trimpath -ldflags='-s -w': 3,962,419
-      # bytes raw and 825,676 brotli, the same on three builds. Go builds are
-      # reproducible, so the host OS does not change the figure. About 8% headroom.
-      wasm-max-raw-bytes: 4300000
-      wasm-max-brotli-bytes: 900000
 
   # go-policy runs from this checkout, because go-policy-ref needs a commit
   # the Go module proxy can fetch.

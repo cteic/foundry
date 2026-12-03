@@ -57,10 +57,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: go-checks-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working-directory }}
-  cancel-in-progress: true
-
 jobs:
   go:
     name: Go fmt, vet, lint, test, tidy, vuln
@@ -160,6 +156,8 @@ jobs:
           set -euo pipefail
           # shellcheck disable=SC2086
           go build -trimpath -ldflags='-s -w' $WASM_BUILD_FLAGS -o "$RUNNER_TEMP/module.wasm" "./$WASM_PACKAGE"
+          magic=$(od -An -N4 -tx1 "$RUNNER_TEMP/module.wasm" | tr -d '[:space:]')
+          [[ "$magic" == 0061736d ]] || { echo "::error::wasm-package must build a WebAssembly module."; exit 1; }
       - name: Size budget
         env:
           MAX_RAW: ${{ inputs.wasm-max-raw-bytes }}
