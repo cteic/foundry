@@ -2,7 +2,7 @@
   "name": "@cteic/playwright-config",
   "version": "1.0.1",
   "description": "Shared Playwright config for cteic projects, with visual regression defaults",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
