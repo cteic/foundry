@@ -87,7 +87,7 @@ reviews:
     - path: 'packages/*/package.json'
       instructions: >-
         Flag a change to a published package with no changeset in
-        `.changeset/`. Flag a `license` other than `AGPL-3.0-only`.
+        `.changeset/`. Flag a `license` other than `MIT`.
     # END repo-specific
   tools:
     gitleaks:
