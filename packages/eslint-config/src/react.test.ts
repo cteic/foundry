@@ -46,6 +46,9 @@ describe('@cteic/eslint-config/react bans', () => {
     ['react/html-has-lang.tsx', 'jsx-a11y-x/html-has-lang'],
     ['react/media-has-caption.tsx', 'jsx-a11y-x/media-has-caption'],
     ['react/prefer-tag-over-role.tsx', 'jsx-a11y-x/prefer-tag-over-role'],
+    ['react/anchor-is-valid.tsx', 'jsx-a11y-x/anchor-is-valid'],
+    ['react/iframe-has-title.tsx', 'jsx-a11y-x/iframe-has-title'],
+    ['react/scope.tsx', 'jsx-a11y-x/scope'],
   ])('%s reports only %s, as an error', async (file, rule) => {
     const messages = await lintFixture(file);
 
