@@ -13,6 +13,8 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
 | `Stack`         | A flex layout with token-based gaps                                                          |
+| `Heading`       | An `h1` to `h6` whose visual size is set apart from its level                                |
+| `Text`          | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
 
@@ -81,7 +83,7 @@ Theme keys are the colour roles in camelCase: `--cteic-color-text-muted` in CSS 
 | `colors`     | `{ light, dark }`, each a map of colour role to hex  |
 | `space`      | `xs` 4 to `xl` 32, in pixels                         |
 | `radius`     | `sm` 6, `md` 12, `full` 999, in pixels               |
-| `fontSize`   | `sm` 14, `md` 16, `lg` 18, in pixels                 |
+| `fontSize`   | `sm` 14, `md` 16, `lg` 18, `xl` 24, `xxl` 32, in px  |
 | `fontFamily` | CSS font stacks. A native app maps them to its fonts |
 | `duration`   | `base` 150, in milliseconds                          |
 
@@ -222,6 +224,31 @@ import { AnnouncerProvider } from '@cteic/ui';
 
 The Clipboard API needs a secure context. On plain HTTP the copy fails and the button says so, instead of failing silently.
 
+## Heading and Text
+
+```tsx
+import { Heading, Text } from '@cteic/ui';
+
+<Heading level={1}>Wallet</Heading>
+<Heading level={2} size="display">12,000 sats</Heading>
+<Text variant="lede">Your balance updates every minute.</Text>
+<Text as="span" variant="mono">0x71c7…976f</Text>
+```
+
+`level` sets the place in the page outline and renders `h1` to `h6`. `size` sets the look: `'display'` 32px, `'title'` 24px, `'section'` 18px or `'label'` 16px. Without `size`, level 1 is `display`, 2 is `title`, 3 is `section` and 4 to 6 are `label`. Pick the level for the outline first, then the size for the design. Never skip a level to get a smaller heading.
+
+`isFocusTarget` sets `tabIndex={-1}`, so a script can move focus to the heading after a route change without adding it to the tab order.
+
+`Text` renders a `p` by default. `as` picks another element for its meaning: `'span'`, `'div'`, `'small'`, `'strong'`, `'em'` or `'code'`. Props, events and `ref` follow the element, as with `Stack`. `variant` picks the look:
+
+| Variant   | Use                                                            |
+| --------- | -------------------------------------------------------------- |
+| `'body'`  | Default. 16px, line height 1.5, lines of at most 75 characters |
+| `'lede'`  | The first paragraph of a page, at 18px                         |
+| `'muted'` | Secondary text in the muted colour, still 4.5:1 contrast       |
+| `'small'` | 14px muted text, for dense tables and footnotes only           |
+| `'mono'`  | Hashes, amounts and code, with tabular figures                 |
+
 ## MonoValue
 
 ```tsx
@@ -302,4 +329,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Heading`, `Text`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.

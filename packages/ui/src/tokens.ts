@@ -106,9 +106,9 @@ export type RadiusScale = Record<'sm' | 'md' | 'full', number>;
 
 export const radius: Readonly<RadiusScale> = { sm: 6, md: 12, full: 999 };
 
-export type FontSizeScale = Record<'sm' | 'md' | 'lg', number>;
+export type FontSizeScale = Record<'sm' | 'md' | 'lg' | 'xl' | 'xxl', number>;
 
-export const fontSize: Readonly<FontSizeScale> = { sm: 14, md: 16, lg: 18 };
+export const fontSize: Readonly<FontSizeScale> = { sm: 14, md: 16, lg: 18, xl: 24, xxl: 32 };
 
 /** CSS font stacks. A native app maps these to its own loaded fonts. */
 export type FontFamilies = Record<'sans' | 'mono', string>;
