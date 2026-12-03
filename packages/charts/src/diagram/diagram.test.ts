@@ -120,6 +120,8 @@ describe('layoutDiagram', () => {
       /unknown node "ghost"/,
     ],
     ['a self edge', { ...spec, edges: [{ from: 'edge', to: 'edge' }] }, /to itself/],
+    ['a diagram with no nodes', { ...spec, nodes: [], lanes: [], edges: [] }, /at least one node/],
+    ['an empty lane', { ...spec, lanes: [...spec.lanes, []] }, /lane 3 is empty/],
     [
       'a label wider than its node',
       {

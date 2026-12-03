@@ -86,6 +86,13 @@ function validateNodes(spec: DiagramSpec, options: Options): Set<string> {
 }
 
 function validateLanes(spec: DiagramSpec, ids: ReadonlySet<string>): void {
+  if (ids.size === 0) {
+    throw new Error(`Diagram "${spec.title}": add at least one node.`);
+  }
+  const empty = spec.lanes.findIndex((lane) => lane.length === 0);
+  if (empty !== -1) {
+    throw new Error(`Diagram "${spec.title}": lane ${String(empty)} is empty.`);
+  }
   const placed = new Set<string>();
   for (const id of spec.lanes.flat()) {
     if (!ids.has(id)) {
