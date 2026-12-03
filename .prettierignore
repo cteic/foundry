@@ -6,3 +6,6 @@ LICENSE
 packages/*/LICENSE
 benchmarks/README.md
 benchmarks/results/
+fixtures/ui-native/ios/
+fixtures/ui-native/android/
+.expo/

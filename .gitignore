@@ -4,3 +4,8 @@ coverage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# Native projects that Expo generates for fixtures/ui-native.
+fixtures/ui-native/ios/
+fixtures/ui-native/android/
+.expo/
