@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { Candle } from '../core/types.js';
+import { CandlestickChartView } from './candlestick-chart-view.js';
 import { CandlestickChart } from './candlestick-chart.js';
+import { createCandleChartGeometry, getCandleHover } from './candlestick-geometry.js';
+import { resolveAppearance } from './candlestick-options.js';
 
 const candles: Candle[] = Array.from({ length: 30 }, (_, i) => ({
   time: Date.UTC(2026, 0, i + 1),
@@ -14,6 +17,23 @@ const candles: Candle[] = Array.from({ length: 30 }, (_, i) => ({
 
 function count(markup: string, pattern: RegExp): number {
   return markup.match(pattern)?.length ?? 0;
+}
+
+function rsiPaneMarkup(markup: string): string {
+  const start = markup.indexOf('<g data-pane="rsi">');
+  if (start === -1) return '';
+  const tags = /<g[ >]|<\/g>/g;
+  tags.lastIndex = start;
+  let depth = 0;
+  for (let match = tags.exec(markup); match; match = tags.exec(markup)) {
+    depth += match[0] === '</g>' ? -1 : 1;
+    if (depth === 0) return markup.slice(start, tags.lastIndex);
+  }
+  return '';
+}
+
+function tickLabels(markup: string): string[] {
+  return Array.from(markup.matchAll(/<text[^>]*>([^<]*)<\/text>/g), (match) => match[1] ?? '');
 }
 
 describe('CandlestickChart', () => {
@@ -54,6 +74,61 @@ describe('CandlestickChart', () => {
       />
     );
     expect(count(markup, /<path /g) - count(plain, /<path /g)).toBe(3);
-    expect(markup).toContain('>100<');
+    const rsiLabels = tickLabels(rsiPaneMarkup(markup));
+    expect(rsiLabels).toContain('0');
+    expect(rsiLabels).toContain('100');
+  });
+
+  it('keeps the price pane inside a short chart with an RSI pane', () => {
+    const markup = renderToStaticMarkup(<CandlestickChart data={candles} rsi height={120} />);
+    const bodyYs = Array.from(markup.matchAll(/<rect[^>]* y="([^"]+)"/g), (match) =>
+      Number(match[1])
+    );
+    expect(bodyYs).toHaveLength(30);
+    expect(bodyYs.every((y) => y >= 0 && y <= 120)).toBe(true);
+  });
+});
+
+describe('CandlestickChartView', () => {
+  it('renders the hovered candle and its RSI without a container', () => {
+    const geometry = createCandleChartGeometry({
+      data: candles,
+      variant: 'candles',
+      bollingerPeriod: undefined,
+      bollingerMultiplier: undefined,
+      movingAverages: [],
+      rsiPeriod: 14,
+      rsiHeight: 96,
+      width: 640,
+      height: 360,
+    });
+    const hover = getCandleHover(geometry, 10_000);
+    const markup = renderToStaticMarkup(
+      <CandlestickChartView
+        geometry={geometry}
+        hover={hover}
+        width={640}
+        height={360}
+        appearance={resolveAppearance({ formatValue: String })}
+        onHoverXChange={() => undefined}
+      />
+    );
+    const last = candles.at(-1);
+    expect(markup).toContain(`C ${String(last?.close)}`);
+    expect(markup).toContain('RSI ');
+  });
+
+  it('renders nothing without geometry', () => {
+    const markup = renderToStaticMarkup(
+      <CandlestickChartView
+        geometry={null}
+        hover={null}
+        width={640}
+        height={360}
+        appearance={resolveAppearance({})}
+        onHoverXChange={() => undefined}
+      />
+    );
+    expect(markup).toBe('');
   });
 });

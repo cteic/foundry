@@ -1,7 +1,14 @@
-import { computeAxisTicks } from '../core/axis.js';
+import type { CSSProperties } from 'react';
+
 import { chartColors } from '../utils/color.js';
 import { Axis } from './axis.js';
-import { margin, type CandleChartGeometry, type getCandleHover } from './candlestick-geometry.js';
+import {
+  createPriceAxes,
+  getTooltipPosition,
+  margin,
+  type CandleChartGeometry,
+  type getCandleHover,
+} from './candlestick-geometry.js';
 import { Crosshair } from './crosshair.js';
 import { Grid } from './grid.js';
 import { ChartTooltip } from './tooltip.js';
@@ -9,13 +16,16 @@ import { ChartTooltip } from './tooltip.js';
 type Formatter = (value: number) => string;
 type Hover = NonNullable<ReturnType<typeof getCandleHover>>;
 
-function Bands({
-  bands,
-  bandColor,
-}: {
+const tooltipBodyStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2 };
+const tooltipTimeStyle: CSSProperties = { opacity: 0.6, fontSize: 11 };
+const tooltipCloseStyle: CSSProperties = { fontWeight: 600 };
+
+interface BandsProps {
   bands: NonNullable<CandleChartGeometry['bands']>;
   bandColor: string;
-}) {
+}
+
+function Bands({ bands, bandColor }: BandsProps) {
   return (
     <g>
       {bands.fill && <path d={bands.fill} fill={bandColor} fillOpacity={0.08} />}
@@ -26,11 +36,13 @@ function Bands({
   );
 }
 
-function Candles({
-  bodies,
-  risingColor,
-  fallingColor,
-}: Pick<CandleChartGeometry, 'bodies'> & { risingColor: string; fallingColor: string }) {
+interface CandlesProps {
+  bodies: CandleChartGeometry['bodies'];
+  risingColor: string;
+  fallingColor: string;
+}
+
+function Candles({ bodies, risingColor, fallingColor }: CandlesProps) {
   return (
     <g>
       {bodies.map((body) => {
@@ -59,15 +71,14 @@ function Candles({
   );
 }
 
-function RsiPane({
-  pane,
-  width,
-}: {
+interface RsiPaneProps {
   pane: NonNullable<CandleChartGeometry['rsi']>;
   width: number;
-}) {
+}
+
+function RsiPane({ pane, width }: RsiPaneProps) {
   return (
-    <g>
+    <g data-pane="rsi">
       {[30, 70].map((level) => (
         <line
           key={level}
@@ -102,8 +113,7 @@ interface HoverLayerProps {
 }
 
 function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }: HoverLayerProps) {
-  const tooltipX = Math.min(hover.body.x + 8, width - margin.right - 148);
-  const tooltipY = margin.top + 20;
+  const tooltip = getTooltipPosition(hover.body.x, width);
   return (
     <>
       <Crosshair
@@ -115,18 +125,18 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
         margin={margin}
       />
       <ChartTooltip
-        x={tooltipX}
-        y={tooltipY}
+        x={tooltip.x}
+        y={tooltip.y}
         visible
         width={140}
         height={hover.rsi === null ? 112 : 130}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ opacity: 0.6, fontSize: 11 }}>{formatTime(hover.body.candle.time)}</span>
+        <div style={tooltipBodyStyle}>
+          <span style={tooltipTimeStyle}>{formatTime(hover.body.candle.time)}</span>
           <span>O {formatValue(hover.body.candle.open)}</span>
           <span>H {formatValue(hover.body.candle.high)}</span>
           <span>L {formatValue(hover.body.candle.low)}</span>
-          <span style={{ fontWeight: 600 }}>C {formatValue(hover.body.candle.close)}</span>
+          <span style={tooltipCloseStyle}>C {formatValue(hover.body.candle.close)}</span>
           {hover.rsi !== null && <span>RSI {hover.rsi.toFixed(1)}</span>}
         </div>
       </ChartTooltip>
@@ -134,7 +144,11 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
   );
 }
 
-function MovingAverageLayers({ overlays }: Pick<CandleChartGeometry, 'overlays'>) {
+interface MovingAverageLayersProps {
+  overlays: CandleChartGeometry['overlays'];
+}
+
+function MovingAverageLayers({ overlays }: MovingAverageLayersProps) {
   return overlays.map((overlay) => (
     <path key={overlay.key} d={overlay.path} fill="none" stroke={overlay.color} strokeWidth={1.5} />
   ));
@@ -147,24 +161,27 @@ interface CandleLayersProps extends Omit<HoverLayerProps, 'hover'> {
   fallingColor: string;
 }
 
-export function CandleLayers(props: CandleLayersProps) {
-  const {
-    geometry,
-    hover,
-    width,
-    height,
-    formatTime,
-    formatValue,
-    bandColor,
-    risingColor,
-    fallingColor,
-  } = props;
-  const priceMargin = { ...margin, bottom: height - geometry.priceBottom };
-  const xTicks = computeAxisTicks(geometry.xDomain, geometry.scaleX, 6, formatTime);
-  const yTicks = computeAxisTicks(geometry.yDomain, geometry.scaleY, 5, formatValue);
+export function CandleLayers({
+  geometry,
+  hover,
+  width,
+  height,
+  formatTime,
+  formatValue,
+  bandColor,
+  risingColor,
+  fallingColor,
+}: CandleLayersProps) {
+  const priceAxes = createPriceAxes(geometry, height, { formatTime, formatValue });
   return (
     <>
-      <Grid xTicks={xTicks} yTicks={yTicks} width={width} height={height} margin={priceMargin} />
+      <Grid
+        xTicks={priceAxes.xTicks}
+        yTicks={priceAxes.yTicks}
+        width={width}
+        height={height}
+        margin={priceAxes.margin}
+      />
       {geometry.bands && <Bands bands={geometry.bands} bandColor={bandColor} />}
       <Candles bodies={geometry.bodies} risingColor={risingColor} fallingColor={fallingColor} />
       <MovingAverageLayers overlays={geometry.overlays} />

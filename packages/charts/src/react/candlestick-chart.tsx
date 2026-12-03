@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Candle } from '../core/types.js';
-import { chartColors } from '../utils/color.js';
+import { CandlestickChartView } from './candlestick-chart-view.js';
 import { createCandleChartGeometry, getCandleHover } from './candlestick-geometry.js';
-import { CandleLayers } from './candlestick-layers.js';
+import { resolveAppearance, resolveBollinger, resolveRsi } from './candlestick-options.js';
 
 export interface BollingerOptions {
   period?: number;
@@ -45,20 +45,7 @@ export interface CandlestickChartProps {
 }
 
 const DEFAULT_WIDTH = 640;
-const DEFAULT_RSI_HEIGHT = 96;
 const NO_AVERAGES: MovingAverageOptions[] = [];
-
-function resolveBollinger(option: boolean | BollingerOptions | undefined) {
-  if (!option) return null;
-  const { period = 20, multiplier = 2 } = option === true ? {} : option;
-  return { period, multiplier };
-}
-
-function resolveRsi(option: boolean | RsiOptions | undefined) {
-  if (!option) return null;
-  const { period = 14, height = DEFAULT_RSI_HEIGHT } = option === true ? {} : option;
-  return { period, height };
-}
 
 function useChartWidth() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -128,19 +115,6 @@ function useChartGeometry({
   );
 }
 
-function resolveAppearance({
-  risingColor = chartColors.bid,
-  fallingColor = chartColors.ask,
-  bandColor = chartColors.band,
-  formatValue = (value) => value.toLocaleString(),
-  formatTime = (value) => new Date(value).toLocaleDateString(),
-}: Pick<
-  CandlestickChartProps,
-  'risingColor' | 'fallingColor' | 'bandColor' | 'formatValue' | 'formatTime'
->) {
-  return { risingColor, fallingColor, bandColor, formatValue, formatTime };
-}
-
 /**
  * An interactive OHLC chart: standard or Heikin Ashi candles, optional
  * Bollinger Bands and moving-average overlays, and an optional RSI pane.
@@ -170,27 +144,16 @@ export function CandlestickChart({
   });
   const hover = useMemo(() => getCandleHover(geometry, hoverX), [geometry, hoverX]);
 
-  function handleMove(event: MouseEvent<SVGSVGElement>) {
-    setHoverX(event.clientX - event.currentTarget.getBoundingClientRect().left);
-  }
-
-  if (!geometry)
-    return <div ref={containerRef} className={className} style={{ width: '100%', height }} />;
-
   return (
-    <div ref={containerRef} className={className} style={{ width: '100%' }}>
-      <svg
+    <div ref={containerRef} className={className} style={{ width: '100%', height }}>
+      <CandlestickChartView
+        geometry={geometry}
+        hover={hover}
         width={width}
         height={height}
-        viewBox={`0 0 ${String(width)} ${String(height)}`}
-        onMouseMove={handleMove}
-        onMouseLeave={() => {
-          setHoverX(null);
-        }}
-        style={{ display: 'block' }}
-      >
-        <CandleLayers {...{ geometry, hover, width, height }} {...resolveAppearance(appearance)} />
-      </svg>
+        appearance={resolveAppearance(appearance)}
+        onHoverXChange={setHoverX}
+      />
     </div>
   );
 }
