@@ -73,6 +73,40 @@ test('an END marker that closes the wrong region fails', () => {
   assert.match(result.message, /closes region "path_filters"/);
 });
 
+test('an END marker with a numeric suffix names a different region', () => {
+  const crossed = base.replace('# END repo-specific reviews', '# END repo-specific reviews2');
+  const result = check(base, crossed);
+  assert.equal(result.ok, false);
+  assert.match(
+    result.message,
+    /"# END repo-specific reviews2" at line \d+ closes region "reviews"/
+  );
+});
+
+test('a region name with a numeric suffix is distinct from its prefix', () => {
+  const renamed = base
+    .replace('# BEGIN repo-specific reviews', '# BEGIN repo-specific reviews2')
+    .replace('# END repo-specific reviews', '# END repo-specific reviews2 (details (optional))');
+  assert.equal(check(renamed, renamed).ok, true);
+  const result = check(base, renamed);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /actual: .*reviews2/);
+});
+
+test('malformed marker suffixes fail', () => {
+  for (const [marker, replacement] of [
+    ['# BEGIN repo-specific reviews', '# BEGIN repo-specific reviews-extra'],
+    ['# END repo-specific reviews', '# END repo-specific reviews extra'],
+    ['# END repo-specific reviews', '# END repo-specific reviews (unfinished'],
+    ['# END repo-specific reviews', '# END repo-specific reviews (details) extra (more)'],
+    ['# END repo-specific path_instructions', '# END repo-specific 123'],
+  ]) {
+    const result = check(base, base.replace(marker, replacement));
+    assert.equal(result.ok, false, replacement);
+    assert.match(result.message, /invalid region marker at line \d+/);
+  }
+});
+
 test('an addition outside the marked region fails', () => {
   const drifted = base.replace('  poem: false', '  poem: true');
   assert.equal(check(base, drifted).ok, false);

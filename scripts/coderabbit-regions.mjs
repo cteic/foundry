@@ -5,11 +5,28 @@ export const END = '# END repo-specific';
 // original single region, which held extra path_instructions items.
 export const LEGACY_REGION = 'path_instructions';
 
-const NAME = /^[a-z_]+/;
+const NAME = /^[a-z_][a-z0-9_]*/;
 
-function markerName(rest) {
-  const match = rest.trim().match(NAME);
-  return match ? match[0] : LEGACY_REGION;
+function isAnnotation(text) {
+  if (!text.startsWith('(')) return false;
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1;
+    if (text[index] === ')') {
+      depth -= 1;
+      if (depth === 0) return index === text.length - 1;
+    }
+  }
+  return false;
+}
+
+function markerName(rest, line, unnamed = LEGACY_REGION) {
+  const text = rest.trim();
+  if (text === '') return unnamed;
+  const name = text.match(NAME)?.[0] ?? '';
+  const annotation = text.slice(name.length).trimStart();
+  if ((name && annotation === '') || isAnnotation(annotation)) return name || LEGACY_REGION;
+  throw new Error(`invalid region marker at line ${line}: ${text}`);
 }
 
 export function parseRegions(lines) {
@@ -23,13 +40,12 @@ export function parseRegions(lines) {
           `"${BEGIN} ${open.name}" at line ${open.begin + 1} has no matching "${END}"`
         );
       }
-      open = { name: markerName(trimmed.slice(BEGIN.length)), begin: index };
+      open = { name: markerName(trimmed.slice(BEGIN.length), index + 1), begin: index };
       return;
     }
     if (!trimmed.startsWith(END)) return;
     if (!open) throw new Error(`"${END}" at line ${index + 1} has no matching "${BEGIN}"`);
-    const rest = trimmed.slice(END.length);
-    const name = rest.trim() === '' ? open.name : markerName(rest);
+    const name = markerName(trimmed.slice(END.length), index + 1, open.name);
     if (name !== open.name) {
       throw new Error(`"${END} ${name}" at line ${index + 1} closes region "${open.name}"`);
     }
