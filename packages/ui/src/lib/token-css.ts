@@ -24,6 +24,7 @@ export function sharedCustomProperties(): Map<string, string> {
     ...prefixed('space', space, toRem),
     ...prefixed('radius', radius, (px, name) => (name === 'full' ? `${String(px)}px` : toRem(px))),
     ['--cteic-duration', `${String(duration.base)}ms`],
+    ['--cteic-duration-spin', `${String(duration.spin)}ms`],
   ]);
 }
 

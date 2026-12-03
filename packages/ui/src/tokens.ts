@@ -119,6 +119,7 @@ export const fontFamily: Readonly<FontFamilies> = {
 };
 
 /** Milliseconds. */
-export type Durations = Record<'base', number>;
+export type Durations = Record<'base' | 'spin', number>;
 
-export const duration: Readonly<Durations> = { base: 150 };
+/** `base` is for state changes. `spin` is one turn of a spinner, which repeats. */
+export const duration: Readonly<Durations> = { base: 150, spin: 800 };

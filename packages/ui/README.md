@@ -15,6 +15,8 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `Stack`         | A flex layout with token-based gaps                                                          |
 | `Heading`       | An `h1` to `h6` whose visual size is set apart from its level                                |
 | `Notice`        | A message block in four tones, announced as a status or an alert                             |
+| `Spinner`       | An indeterminate loading indicator, labelled or decorative                                   |
+| `Skeleton`      | A placeholder that holds the space of content still loading                                  |
 | `Text`          | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -86,7 +88,7 @@ Theme keys are the colour roles in camelCase: `--cteic-color-text-muted` in CSS 
 | `radius`     | `sm` 6, `md` 12, `full` 999, in pixels               |
 | `fontSize`   | `sm` 14, `md` 16, `lg` 18, `xl` 24, `xxl` 32, in px  |
 | `fontFamily` | CSS font stacks. A native app maps them to its fonts |
-| `duration`   | `base` 150, in milliseconds                          |
+| `duration`   | `base` 150, `spin` 800 (one spinner turn), in ms     |
 
 ## Button
 
@@ -263,6 +265,24 @@ import { AnnouncerProvider } from '@cteic/ui';
 
 The Clipboard API needs a secure context. On plain HTTP the copy fails and the button says so, instead of failing silently.
 
+## Spinner and Skeleton
+
+```tsx
+import { Skeleton, Spinner } from '@cteic/ui';
+
+<Spinner label="Loading activity" />
+
+<section aria-label="Balance" aria-busy={isLoading}>
+  {isLoading ? <Skeleton width="12ch" height="2rem" /> : <Heading level={2}>{balance}</Heading>}
+</section>
+```
+
+`Spinner` with a `label` renders a `role="status"` region holding the label as hidden text. Without a `label` it is decorative: `aria-hidden="true"` takes it out of the accessibility tree. Use the decorative form only where text nearby already says what is happening, as `Button` does while `isLoading`. `size` is `'sm'` (16px) or `'md'` (20px). The ring takes the current text colour, so it shows on any background. It shows progress without a number: never pair it with a made-up percentage.
+
+`Skeleton` holds the space of content that has not arrived, so the page does not jump when it does. Set `width` and `height` as CSS lengths that match the real content: `'12ch'` for a 12-character value, `'1em'` (the default height) for one line of text. It is always hidden from screen readers. Mark the container `aria-busy` while it loads, and say what is loading once, with a labelled `Spinner` or `useAnnouncer`, not once per shape.
+
+Both stop moving under `prefers-reduced-motion: reduce`. The spinner then shows a still ring. Both animate only `transform` and `opacity`.
+
 ## Heading and Text
 
 ```tsx
@@ -368,4 +388,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
