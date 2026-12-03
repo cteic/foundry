@@ -8,6 +8,7 @@ import {
   CopyButton,
   Field,
   MonoValue,
+  SelectField,
   Stack,
   Table,
   TableBody,
@@ -20,6 +21,28 @@ import {
 
 function isEmail(value: string): boolean {
   return /^\S+@\S+\.\S+$/.test(value);
+}
+
+const COUNTRIES = [
+  { value: 'ie', label: 'Ireland' },
+  { value: 'gb', label: 'United Kingdom' },
+  { value: 'fr', label: 'France' },
+];
+
+function CountryField() {
+  const [country, setCountry] = useState<string | undefined>(undefined);
+  return (
+    <View maxWidth={360}>
+      <SelectField
+        label="Country"
+        hint="Where you live"
+        options={COUNTRIES}
+        value={country}
+        onValueChange={setCountry}
+        required
+      />
+    </View>
+  );
 }
 
 function ButtonRow() {
@@ -129,6 +152,7 @@ export function Demo() {
         </Text>
         <ButtonRow />
         <EmailField />
+        <CountryField />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>
