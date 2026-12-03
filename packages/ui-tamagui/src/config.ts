@@ -1,6 +1,15 @@
 import { createFont, createTamagui, createTokens } from '@tamagui/core';
 
-import { colors, fontFamily, fontSize, radius, space } from '@cteic/ui/tokens';
+import {
+  defaultDarkTheme,
+  defaultLightTheme,
+  fontFamily,
+  fontSize,
+  presetThemes,
+  radius,
+  space,
+  type Theme,
+} from '@cteic/tokens';
 
 type AnimationDriver = NonNullable<Parameters<typeof createTamagui>[0]['animations']>;
 
@@ -11,6 +20,20 @@ export interface UiConfigOptions {
   bodyFontFamily?: string | undefined;
   /** The font family for hashes, addresses and IDs. A native app passes a font such as `Menlo`. */
   monoFontFamily?: string | undefined;
+  /**
+   * The themes named `light` and `dark`, which components use by default. Build them with
+   * `createTheme` from `@cteic/tokens` to match a brand. Defaults to the indigo pair.
+   */
+  themes?: { light: Theme; dark: Theme } | undefined;
+}
+
+/**
+ * Every built-in theme by its own name, such as `jade-dark`, plus the chosen pair as `light` and
+ * `dark`. Each is a flat map of colour roles, the shape Tamagui expects.
+ */
+function buildThemes(pair: { light: Theme; dark: Theme }) {
+  const named = Object.fromEntries(presetThemes.map((theme) => [theme.name, theme.colors]));
+  return { ...named, light: pair.light.colors, dark: pair.dark.colors };
 }
 
 /**
@@ -40,12 +63,13 @@ export function createUiConfig({
   animations,
   bodyFontFamily = fontFamily.sans,
   monoFontFamily = fontFamily.mono,
+  themes = { light: defaultLightTheme, dark: defaultDarkTheme },
 }: UiConfigOptions) {
   return createTamagui({
     animations,
     fonts: { body: createUiFont(bodyFontFamily), mono: createUiFont(monoFontFamily) },
     tokens,
-    themes: { light: colors.light, dark: colors.dark },
+    themes: buildThemes(themes),
     media: {
       hoverable: { hover: 'hover' },
       reduceMotion: { prefersReducedMotion: 'reduce' },
