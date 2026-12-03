@@ -9,6 +9,8 @@ export interface UiConfigOptions {
   animations: AnimationDriver;
   /** The font family for body text. A native app passes the name of a font it has loaded. */
   bodyFontFamily?: string | undefined;
+  /** The font family for hashes, addresses and IDs. A native app passes a font such as `Menlo`. */
+  monoFontFamily?: string | undefined;
 }
 
 /**
@@ -23,19 +25,25 @@ const tokens = createTokens({
   zIndex: { base: 0, overlay: 10 },
 });
 
-/** Builds the Tamagui config from the design tokens. Each app calls it once with its driver. */
-export function createUiConfig({ animations, bodyFontFamily = fontFamily.sans }: UiConfigOptions) {
-  const body = createFont({
-    family: bodyFontFamily,
+function createUiFont(family: string) {
+  return createFont({
+    family,
     size: fontSize,
     lineHeight: { sm: '1.4', md: '1.5', lg: '1.5' },
     weight: { sm: '400', md: '400', lg: '600' },
     letterSpacing: { sm: 0, md: 0, lg: 0 },
   });
+}
 
+/** Builds the Tamagui config from the design tokens. Each app calls it once with its driver. */
+export function createUiConfig({
+  animations,
+  bodyFontFamily = fontFamily.sans,
+  monoFontFamily = fontFamily.mono,
+}: UiConfigOptions) {
   return createTamagui({
     animations,
-    fonts: { body },
+    fonts: { body: createUiFont(bodyFontFamily), mono: createUiFont(monoFontFamily) },
     tokens,
     themes: { light: colors.light, dark: colors.dark },
     media: {

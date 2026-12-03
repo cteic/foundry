@@ -40,4 +40,16 @@ export {
   type StackProps,
 } from './stack.js';
 export { VisuallyHidden } from './visually-hidden.js';
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  type TableCellProps,
+  type TableHeaderCellProps,
+  type TableHeaderScope,
+  type TableProps,
+} from './table.js';
 export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
