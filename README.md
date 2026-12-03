@@ -98,6 +98,8 @@ Patterns resolve against the directory Prettier runs in, not the ignore file's d
 
 Adopting this in a repo whose lockfile Prettier has already reformatted takes one extra step: run the package manager's install once so it rewrites the lockfile in its native form, and commit that with the script change. Without it the next person to install produces the churn you just stopped generating.
 
+`@cteic/lockfile-guard` checks both halves in CI, so a repo cannot drift back. See [Lockfile guard](#lockfile-guard).
+
 ### `@cteic/vitest-config`
 
 ```ts
@@ -161,6 +163,21 @@ Every repo sets the same pnpm install settings in `pnpm-workspace.yaml`. `pnpm i
 ```sh
 pnpm exec install-policy
 ```
+
+## Lockfile guard
+
+A lockfile has one owner: the package manager. A formatter that rewrites it fights that owner, and whichever ran last wins, so a three-package bump arrives as a diff thousands of lines long with the real change buried inside. `@cteic/lockfile-guard` fails CI before that happens. See [packages/lockfile-guard/README.md](packages/lockfile-guard/README.md).
+
+```sh
+pnpm exec lockfile-guard
+```
+
+| Check       | Asks                                                                          |
+| ----------- | ----------------------------------------------------------------------------- |
+| `protected` | Is every lockfile covered by the ignore files the format scripts really read? |
+| `native`    | Does a committed `pnpm-lock.yaml` already carry a formatter's fingerprints?   |
+
+The second check is the one `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, while the next install still reverts the file.
 
 ## Use the Renovate preset
 
