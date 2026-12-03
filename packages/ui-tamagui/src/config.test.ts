@@ -15,3 +15,12 @@ it('keeps colour roles out of the static tokens, so a theme change reaches every
 
   expect(colorTokens.filter((name) => themeRoles.has(name.replace(/^\$/, '')))).toEqual([]);
 });
+
+it('makes the default control at least 44 pixels tall and the small one at least 24', () => {
+  expect(config.tokens.size.controlMd.val).toBeGreaterThanOrEqual(44);
+  expect(config.tokens.size.controlSm.val).toBeGreaterThanOrEqual(24);
+});
+
+it('defines a media query for people who ask for less motion', () => {
+  expect(config.media.reduceMotion).toEqual({ prefersReducedMotion: 'reduce' });
+});

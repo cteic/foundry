@@ -15,7 +15,7 @@ const ButtonFrame = styled(View, {
   cursor: 'pointer',
   userSelect: 'none',
   transition: transitionFor(['transform'], 'press'),
-  scale: { default: 1, press: pressScale },
+  scale: { default: 1, press: pressScale, 'reduceMotion:press': 1 },
   outlineColor: { 'focus-visible': 'focus' },
   outlineWidth: { 'focus-visible': 2 },
   outlineStyle: { 'focus-visible': 'solid' },
@@ -32,11 +32,19 @@ const ButtonFrame = styled(View, {
       danger: { backgroundColor: { default: 'danger', hover: 'dangerHover' } },
     },
     size: {
-      sm: { height: 'controlSm', paddingHorizontal: 'sm' },
-      md: { height: 'controlMd', paddingHorizontal: 'md' },
+      sm: { minHeight: 'controlSm', paddingHorizontal: 'sm' },
+      md: { minHeight: 'controlMd', paddingHorizontal: 'md' },
     },
     disabled: {
-      true: { opacity: 0.5, cursor: 'not-allowed', scale: 1 },
+      // Every disabled button loses its fill and gets a dashed outline. Fading alone is not a
+      // clear enough sign, and the shape reads the same in every variant and theme.
+      true: {
+        backgroundColor: { default: 'neutralBg', hover: 'neutralBg' },
+        borderStyle: 'dashed',
+        borderColor: 'borderStrong',
+        cursor: 'not-allowed',
+        scale: 1,
+      },
     },
   } as const,
 });
@@ -56,6 +64,9 @@ const ButtonLabel = styled(Text, {
     size: {
       sm: { fontSize: 'sm' },
       md: { fontSize: 'md' },
+    },
+    disabled: {
+      true: { color: 'textMuted' },
     },
   } as const,
 });
@@ -98,7 +109,7 @@ export function Button({
       aria-disabled={disabled}
       {...rest}
     >
-      <ButtonLabel variant={variant} size={size}>
+      <ButtonLabel variant={variant} size={size} disabled={disabled}>
         {children}
       </ButtonLabel>
     </ButtonFrame>

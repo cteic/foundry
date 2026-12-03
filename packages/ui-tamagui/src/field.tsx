@@ -8,7 +8,7 @@ const FieldLabel = styled(Text, {
   name: 'FieldLabel',
   render: 'label',
   fontFamily: 'body',
-  fontSize: 'sm',
+  fontSize: 'md',
   fontWeight: '600',
   color: 'text',
 });
@@ -16,20 +16,21 @@ const FieldLabel = styled(Text, {
 const FieldHint = styled(Text, {
   name: 'FieldHint',
   fontFamily: 'body',
-  fontSize: 'sm',
+  fontSize: 'md',
   color: 'textMuted',
 });
 
 const FieldError = styled(Text, {
   name: 'FieldError',
   fontFamily: 'body',
-  fontSize: 'sm',
+  fontSize: 'md',
+  fontWeight: '600',
   color: 'errorText',
 });
 
 const FieldInput = styled(Input, {
   name: 'FieldInput',
-  height: 'controlMd',
+  minHeight: 'controlMd',
   paddingHorizontal: 'sm',
   borderRadius: 'sm',
   borderWidth: 1,
@@ -44,8 +45,12 @@ const FieldInput = styled(Input, {
   outlineOffset: { 'focus-visible': 2 },
 
   variants: {
+    disabled: {
+      true: { cursor: 'not-allowed', borderStyle: 'dashed', backgroundColor: 'neutralBg' },
+    },
     invalid: {
-      true: { borderColor: 'danger' },
+      // A thicker border as well as a new colour, so the state does not rest on colour alone.
+      true: { borderColor: 'danger', borderWidth: 2 },
     },
   } as const,
 });
@@ -55,11 +60,38 @@ function joinIds(ids: readonly (string | false | undefined)[]): string | undefin
   return present.length > 0 ? present.join(' ') : undefined;
 }
 
-export interface FieldProps extends Omit<InputProps, 'children'> {
+export interface FieldProps extends Omit<InputProps, 'children' | 'disabled'> {
+  disabled?: boolean | undefined;
   label: string;
   hint?: string | undefined;
   error?: string | undefined;
   required?: boolean | undefined;
+  /** The word shown after the label of a required field. Pass a translation on a page not in English. */
+  requiredText?: string | undefined;
+}
+
+function isPresent(text: string | undefined): text is string {
+  return text !== undefined && text !== '';
+}
+
+interface FieldMessageProps {
+  id: string;
+  text: string | undefined;
+}
+
+function Hint({ id, text }: FieldMessageProps) {
+  return isPresent(text) ? <FieldHint id={id}>{text}</FieldHint> : null;
+}
+
+function ErrorMessage({ id, text }: FieldMessageProps) {
+  if (!isPresent(text)) {
+    return null;
+  }
+  return (
+    <FieldError id={id} role="alert">
+      {text}
+    </FieldError>
+  );
 }
 
 /**
@@ -72,6 +104,8 @@ export function Field({
   error,
   id,
   required = false,
+  requiredText = 'required',
+  disabled = false,
   'aria-describedby': describedBy,
   ...rest
 }: FieldProps) {
@@ -79,30 +113,29 @@ export function Field({
   const controlId = id ?? generatedId;
   const hintId = `${controlId}-hint`;
   const errorId = `${controlId}-error`;
-  const hasHint = hint !== undefined && hint !== '';
-  const hasError = error !== undefined && error !== '';
 
   return (
     <FieldFrame>
       <FieldLabel htmlFor={controlId}>
         {label}
-        {required && <Text aria-hidden>{' *'}</Text>}
+        {required && <Text aria-hidden>{` (${requiredText})`}</Text>}
       </FieldLabel>
-      {hasHint && <FieldHint id={hintId}>{hint}</FieldHint>}
+      <Hint id={hintId} text={hint} />
       <FieldInput
         id={controlId}
-        invalid={hasError}
+        invalid={isPresent(error)}
+        disabled={disabled}
         aria-label={label}
         aria-required={required}
-        aria-invalid={hasError}
-        aria-describedby={joinIds([hasHint && hintId, hasError && errorId, describedBy])}
+        aria-invalid={isPresent(error)}
+        aria-describedby={joinIds([
+          isPresent(hint) && hintId,
+          isPresent(error) && errorId,
+          describedBy,
+        ])}
         {...rest}
       />
-      {hasError && (
-        <FieldError id={errorId} role="alert">
-          {error}
-        </FieldError>
-      )}
+      <ErrorMessage id={errorId} text={error} />
     </FieldFrame>
   );
 }

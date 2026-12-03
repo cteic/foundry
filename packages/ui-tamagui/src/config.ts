@@ -17,7 +17,8 @@ export interface UiConfigOptions {
  */
 const tokens = createTokens({
   space,
-  size: { ...space, controlSm: 32, controlMd: 40 },
+  // 44 matches the larger target size WCAG gives at level AAA. 32 clears the 24 that AA requires.
+  size: { ...space, controlSm: 32, controlMd: 44 },
   radius,
   zIndex: { base: 0, overlay: 10 },
 });
@@ -37,7 +38,10 @@ export function createUiConfig({ animations, bodyFontFamily = fontFamily.sans }:
     fonts: { body },
     tokens,
     themes: { light: colors.light, dark: colors.dark },
-    media: { hoverable: { hover: 'hover' } },
+    media: {
+      hoverable: { hover: 'hover' },
+      reduceMotion: { prefersReducedMotion: 'reduce' },
+    },
     settings: { defaultFont: 'body' },
   });
 }

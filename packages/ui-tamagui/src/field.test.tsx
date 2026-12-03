@@ -58,8 +58,25 @@ it('marks the input invalid and announces the error', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Enter an email address');
 });
 
-it('marks a required input', () => {
+it('marks a required input and says so in words, not with a bare asterisk', () => {
   renderField({ required: true });
 
   expect(screen.getByRole('textbox', { name: 'Email' })).toBeRequired();
+  expect(screen.getByText('(required)', { exact: false })).toBeVisible();
+});
+
+it('takes a translated word for required', () => {
+  renderField({ required: true, requiredText: 'riachtanach' });
+
+  expect(screen.getByText('(riachtanach)', { exact: false })).toBeVisible();
+});
+
+it('does not take input while disabled', async () => {
+  const onChangeText = vi.fn();
+  const { user } = renderField({ disabled: true, onChangeText });
+
+  await user.type(screen.getByRole('textbox', { name: 'Email' }), 'a');
+
+  expect(screen.getByRole('textbox', { name: 'Email' })).toBeDisabled();
+  expect(onChangeText).not.toHaveBeenCalled();
 });
