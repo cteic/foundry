@@ -450,6 +450,31 @@
   font-weight: 600;
 }
 
+/* Disclosure */
+.cteic-disclosure {
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-disclosure__summary {
+  display: list-item;
+  min-height: 2.75rem;
+  padding: var(--cteic-space-sm) 0;
+  box-sizing: border-box;
+  font-weight: 600;
+  line-height: 1.75;
+  cursor: pointer;
+}
+
+.cteic-disclosure__summary:focus-visible {
+  outline: 2px solid var(--cteic-color-focus);
+  outline-offset: 2px;
+}
+
+.cteic-disclosure__panel {
+  padding-block-end: var(--cteic-space-sm);
+}
+
 /* Field */
 .cteic-field {
   display: flex;

@@ -3,6 +3,7 @@ export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
 export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
+export { Disclosure, type DisclosureProps } from './disclosure.js';
 export { Field, type FieldProps } from './field.js';
 export { type FieldBaseProps } from './field-frame.js';
 export { Heading, type HeadingLevel, type HeadingProps, type HeadingSize } from './heading.js';

@@ -17,6 +17,7 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `Notice`        | A message block in four tones, announced as a status or an alert                             |
 | `Spinner`       | An indeterminate loading indicator, labelled or decorative                                   |
 | `Skeleton`      | A placeholder that holds the space of content still loading                                  |
+| `Disclosure`    | A summary that shows and hides a panel, on native `<details>`                                |
 | `Text`          | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -196,6 +197,27 @@ import { Card } from '@cteic/ui';
 ```
 
 With a `title`, the card renders `<section aria-label={title}>` and the title as a heading, so it shows up in a screen reader's landmark list. Set `headingLevel` (2 to 6, default 2) to fit the page outline. Without a `title`, it renders a plain `<section>` with no heading.
+
+## Disclosure
+
+```tsx
+import { Disclosure } from '@cteic/ui';
+
+<Disclosure summary="Technical details">
+  <pre>{rawError}</pre>
+</Disclosure>;
+```
+
+`Disclosure` renders the native `<details>` and `<summary>` elements. The browser supplies the rest: the summary is a tab stop, Enter and Space toggle it, a screen reader hears "collapsed" or "expanded", and find-in-page opens a closed panel that holds a match. Pass a native `name` to several disclosures to make an exclusive group, where opening one closes the others.
+
+It works uncontrolled or controlled:
+
+| Mode         | Props                             | Use it for                                                                   |
+| ------------ | --------------------------------- | ---------------------------------------------------------------------------- |
+| Uncontrolled | `isInitiallyOpen` (default false) | Most cases. The browser keeps the state                                      |
+| Controlled   | `isOpen` and `onOpenChange`       | Opening it from outside, such as an "Expand all" button, or saving the state |
+
+In controlled mode the browser opens and closes the panel first, then `onOpenChange` reports the new state. Store that value in `isOpen`. If you ignore it, the panel and your state disagree until `isOpen` next changes.
 
 ## Field
 
@@ -411,4 +433,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
