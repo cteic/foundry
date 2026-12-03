@@ -100,13 +100,31 @@ import { Button } from '@cteic/ui';
 <Button variant="danger" type="submit">Delete account</Button>
 ```
 
-| Prop      | Values                                            | Default     |
-| --------- | ------------------------------------------------- | ----------- |
-| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'danger'` | `'primary'` |
-| `size`    | `'sm'`, `'md'`                                    | `'md'`      |
-| `type`    | `'button'`, `'submit'`, `'reset'`                 | `'button'`  |
+| Prop        | Values                                            | Default     |
+| ----------- | ------------------------------------------------- | ----------- |
+| `variant`   | `'primary'`, `'secondary'`, `'ghost'`, `'danger'` | `'primary'` |
+| `size`      | `'sm'`, `'md'`                                    | `'md'`      |
+| `type`      | `'button'`, `'submit'`, `'reset'`                 | `'button'`  |
+| `isLoading` | `true` while the action runs                      | `false`     |
 
 It takes every native `<button>` prop, including `ref` and `disabled`. The `md` size is 44px high, the `sm` size 32px.
+
+### Loading
+
+```tsx
+<Button type="submit" isLoading={isSaving}>
+  Save
+</Button>
+```
+
+While `isLoading` is true the button:
+
+- shows a spinner over its label. The label turns transparent but stays in the layout, so the width does not change, and stays in the accessibility tree, so the name stays "Save";
+- sets `aria-busy="true"` and `aria-disabled="true"`, so a screen reader says it is unavailable;
+- ignores clicks, Enter and Space, and does not submit its form, even from Enter in a text field;
+- stays focusable. `disabled` would drop focus to the page body, and a keyboard user would lose their place.
+
+Screen readers do not reliably announce `aria-busy` on a button. If the wait is long or the result matters, announce it: `announce('Saving')` from `useAnnouncer`, then a `Notice` or `announce('Saved')` when it ends. `isLoading` attaches a click handler, so a button that uses it must render in a client component.
 
 ## Badge
 
@@ -243,6 +261,11 @@ The button text and accessible name stay the same after a click, so focus and th
 | `failedMessage` | Status text when the browser refuses                          | `'Could not copy'` |
 | `resetAfterMs`  | How long the status stays                                     | `2000`             |
 | `copy`          | Replaces `navigator.clipboard.writeText`, for a native bridge | Clipboard API      |
+| `size`          | The button size, `'sm'` or `'md'`                             | `'sm'`             |
+| `onCopied`      | Runs with the value after a successful copy                   | None               |
+| `onCopyError`   | Runs with the reason when the browser refuses                 | None               |
+
+`onCopied` and `onCopyError` run after the status message is set. Use them for work the page owns, such as clearing a secret from the clipboard after a delay or logging a refusal. Never log the copied value itself if it is a secret.
 
 ### Many copy buttons on one page
 

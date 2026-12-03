@@ -77,3 +77,69 @@ it('leaves the visible results unchanged when clicked while disabled', async () 
   expect(screen.getByText('Exports: 0')).toBeVisible();
   expect(screen.getByText('Form not submitted')).toBeVisible();
 });
+
+function SaveForm() {
+  const [saveCount, setSaveCount] = useState(0);
+  const [submitCount, setSubmitCount] = useState(0);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitCount((count) => count + 1);
+      }}
+    >
+      <label>
+        Name <input name="name" />
+      </label>
+      <Button
+        type="submit"
+        isLoading={saveCount > 0}
+        onClick={() => {
+          setSaveCount((count) => count + 1);
+        }}
+      >
+        Save
+      </Button>
+      <p>Saves: {saveCount}</p>
+      <p>Submits: {submitCount}</p>
+    </form>
+  );
+}
+
+it('keeps focus, its name and a busy state while loading, and ignores further presses', async () => {
+  const user = userEvent.setup();
+  render(<SaveForm />);
+  const button = screen.getByRole('button', { name: 'Save' });
+  await user.click(button);
+  expect(screen.getByText('Submits: 1')).toBeVisible();
+
+  await user.keyboard('{Enter}');
+  await user.click(button);
+
+  expect(button).toHaveFocus();
+  expect(button).toBeEnabled();
+  expect(button).toHaveAttribute('aria-busy', 'true');
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  expect(button).toHaveAccessibleName('Save');
+  expect(screen.getByText('Saves: 1')).toBeVisible();
+  expect(screen.getByText('Submits: 1')).toBeVisible();
+});
+
+it('does not submit its form from the Enter key in a field while loading', async () => {
+  const user = userEvent.setup();
+  render(<SaveForm />);
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Pat{Enter}');
+
+  expect(screen.getByText('Saves: 1')).toBeVisible();
+  expect(screen.getByText('Submits: 1')).toBeVisible();
+});
+
+it('shows no status of its own while loading, so only the page decides what is announced', () => {
+  render(<Button isLoading>Save</Button>);
+
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-busy', 'true');
+});

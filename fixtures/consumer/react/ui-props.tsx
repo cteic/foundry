@@ -26,7 +26,7 @@ export interface PassThroughProps {
 export function PassThrough({ text, count, flag }: PassThroughProps) {
   return (
     <Stack direction={undefined} gap={undefined} align={undefined} shouldWrap={flag}>
-      <Button variant={undefined} size={undefined}>
+      <Button variant={undefined} size={undefined} isLoading={flag}>
         Save
       </Button>
       <Badge tone={undefined}>Healthy</Badge>
@@ -47,6 +47,9 @@ export function PassThrough({ text, count, flag }: PassThroughProps) {
           failedMessage={text}
           resetAfterMs={count}
           copy={undefined}
+          size={undefined}
+          onCopied={undefined}
+          onCopyError={undefined}
         />
       </AnnouncerProvider>
       <Table caption="Outputs">

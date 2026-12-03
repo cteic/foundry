@@ -3,6 +3,7 @@ import './test-setup.js';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
 import { AnnouncerProvider } from './announcer.js';
@@ -146,5 +147,45 @@ it('announces a failure through the shared live region', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Copy' }));
 
+  expect(screen.getByRole('status')).toHaveTextContent('Could not copy');
+});
+
+function CopyWithCallbacks({ copy }: Pick<CopyButtonProps, 'copy'>) {
+  const [log, setLog] = useState('Nothing yet');
+  return (
+    <>
+      <CopyButton
+        value={HASH}
+        label="Copy hash"
+        size="md"
+        copy={copy}
+        onCopied={(value) => {
+          setLog(`Copied ${value.slice(0, 6)}`);
+        }}
+        onCopyError={(error) => {
+          setLog(error instanceof Error ? `Failed: ${error.message}` : 'Failed');
+        }}
+      />
+      <p>{log}</p>
+    </>
+  );
+}
+
+it('tells the page when the value reached the clipboard', async () => {
+  const user = userEvent.setup();
+  render(<CopyWithCallbacks copy={undefined} />);
+
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+
+  expect(screen.getByText('Copied 0x71c7')).toBeVisible();
+});
+
+it('passes the reason to the page when the browser refuses the copy', async () => {
+  const user = userEvent.setup();
+  render(<CopyWithCallbacks copy={() => Promise.reject(new Error('Permission denied'))} />);
+
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+
+  expect(screen.getByText('Failed: Permission denied')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Could not copy');
 });

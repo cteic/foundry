@@ -3,7 +3,7 @@
 import { useRef, useState, type ComponentPropsWithRef } from 'react';
 
 import { useAnnouncer } from './announcer.js';
-import { Button } from './button.js';
+import { Button, type ButtonSize } from './button.js';
 import { joinDefined } from './lib/join-defined.js';
 import { writeToClipboard } from './lib/write-to-clipboard.js';
 
@@ -30,6 +30,11 @@ export interface CopyButtonProps extends Omit<
   resetAfterMs?: number | undefined;
   /** Replaces the Clipboard API call, for a native bridge or a test. */
   copy?: ((text: string) => Promise<void>) | undefined;
+  size?: ButtonSize | undefined;
+  /** Runs after the value reaches the clipboard, for example to schedule clearing it. */
+  onCopied?: ((value: string) => void) | undefined;
+  /** Runs with the reason when the browser refuses the copy, for example to log it. */
+  onCopyError?: ((error: unknown) => void) | undefined;
 }
 
 export function CopyButton({
@@ -40,6 +45,9 @@ export function CopyButton({
   failedMessage = 'Could not copy',
   resetAfterMs = DEFAULT_RESET_MS,
   copy = writeToClipboard,
+  size = 'sm',
+  onCopied,
+  onCopyError,
   className,
   ...rest
 }: CopyButtonProps) {
@@ -54,19 +62,21 @@ export function CopyButton({
 
   async function handleCopy() {
     const result = await copyValue(copy, value);
-    setStatus(result);
-    announce?.(messages[result]);
+    setStatus(result.status);
+    announce?.(messages[result.status]);
     clearTimeout(resetTimer.current);
     resetTimer.current = setTimeout(() => {
       setStatus('idle');
     }, resetAfterMs);
+    if (result.status === 'copied') onCopied?.(value);
+    else onCopyError?.(result.error);
   }
 
   return (
     <span className={joinDefined(['cteic-copy', className])} data-status={status}>
       <Button
         variant="secondary"
-        size="sm"
+        size={size}
         onClick={() => {
           void handleCopy();
         }}
@@ -110,14 +120,16 @@ function CopyStatusText({ message, isLive }: CopyStatusTextProps) {
   );
 }
 
+type CopyResult = { status: 'copied' } | { status: 'failed'; error: unknown };
+
 async function copyValue(
   copy: (text: string) => Promise<void>,
   value: string
-): Promise<'copied' | 'failed'> {
+): Promise<CopyResult> {
   try {
     await copy(value);
-    return 'copied';
-  } catch {
-    return 'failed';
+    return { status: 'copied' };
+  } catch (error) {
+    return { status: 'failed', error };
   }
 }

@@ -16,3 +16,4 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - `Heading` sets its visual size apart from its outline level. `Text` renders body text in five variants, with a typed `as` for the element. New font size tokens `xl` (24px) and `xxl` (32px).
 - `Notice` shows a message in four tones. It is a `status` region, or an `alert` for `danger`, with an optional title, heading level and actions.
 - `Spinner` is a labelled `status`, or hidden from screen readers when decorative. `Skeleton` holds the space of loading content and announces nothing. Both stop under reduced motion. New duration token `spin` (800ms).
+- `Button` takes `isLoading`: it shows a spinner, keeps its width and name, sets `aria-busy`, and ignores activation while staying focusable. `CopyButton` takes `size`, `onCopied` and `onCopyError`.
