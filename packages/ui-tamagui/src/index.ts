@@ -1,6 +1,7 @@
 export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
+export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
 export { createUiConfig, type UiConfig, type UiConfigOptions } from './config.js';
 export {
   FieldShell,
@@ -21,6 +22,14 @@ export {
   type EasingName,
   type MotionDurationName,
 } from './motion.js';
+export {
+  PlatformProvider,
+  useAnnouncer,
+  useCopyText,
+  type Announce,
+  type CopyText,
+  type PlatformProviderProps,
+} from './platform.js';
 export {
   Stack,
   StackItem,
