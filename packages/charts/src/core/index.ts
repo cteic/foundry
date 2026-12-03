@@ -7,6 +7,10 @@ export type {
   AxisConfig,
   DepthChartConfig,
   DepthOrder,
+  Candle,
+  IndicatorSeries,
+  BollingerBands,
+  MacdResult,
 } from './types.js';
 
 export {
@@ -25,3 +29,22 @@ export { generateBidPath, generateAskPath, generateDepthLinePath } from './depth
 export { computeAxisTicks, type TickData } from './axis.js';
 export { computeGridLines, type GridLineData } from './grid.js';
 export { bisectNearest } from './tooltip-math.js';
+export {
+  toHeikinAshi,
+  computeCandleGeometry,
+  computeCandleWidth,
+  type CandleGeometry,
+  type CandleScales,
+} from './candles.js';
+export {
+  sma,
+  ema,
+  bollingerBands,
+  rsi,
+  macd,
+  seriesToPoints,
+  generateBandPath,
+  type MacdOptions,
+  type Band,
+  type XYScales,
+} from './indicators.js';
