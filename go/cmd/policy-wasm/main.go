@@ -58,7 +58,7 @@ func serve(args []string) error {
 	})
 	shutdown := js.FuncOf(func(js.Value, []js.Value) any {
 		once.Do(func() { close(done) })
-		return nil
+		return map[string]any{"ok": true, "value": nil}
 	})
 	namespace.Set("checkGolangci", check)
 	namespace.Set("shutdown", shutdown)

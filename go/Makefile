@@ -51,5 +51,10 @@ tidy-check:
 policy:
 	go run ./cmd/go-policy -C .. -module go
 
+# The Go entry point layer does not depend on the later TypeScript loader.
+WASM_OUTPUT ?= dist
+
 wasm:
-	node ../packages/go-wasm/scripts/build-wasm.mjs
+	mkdir -p "$(WASM_OUTPUT)"
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags='-s -w' -o "$(WASM_OUTPUT)/policy.wasm" ./cmd/policy-wasm
+	GOOS=wasip1 GOARCH=wasm go build -trimpath -ldflags='-s -w' -buildmode=c-shared -o "$(WASM_OUTPUT)/policy-wasi.wasm" ./cmd/policy-wasi
