@@ -39,3 +39,16 @@ it('marks the select invalid and reads out the error', () => {
   expect(select).toBeInvalid();
   expect(select).toHaveAccessibleDescription('Choose a network.');
 });
+
+it('exposes an error even when the caller sets aria-invalid to false', () => {
+  const { select } = renderSelect({ error: 'Choose a network.', 'aria-invalid': false });
+
+  expect(select).toBeInvalid();
+});
+
+it('preserves the caller’s aria-invalid value without an error message', () => {
+  const { select } = renderSelect({ 'aria-invalid': true });
+
+  expect(select).toBeInvalid();
+  expect(select).not.toHaveAttribute('aria-describedby');
+});
