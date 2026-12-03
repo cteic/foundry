@@ -633,6 +633,18 @@ import { Table, TableCell, TableHeaderCell } from '@cteic/ui';
 
 A wide table scrolls sideways inside its region. The region takes keyboard focus, so a keyboard user can scroll it with the arrow keys.
 
+## Hidden text inside a control
+
+When you add screen-reader-only text to a button or link, put the separating space outside the hidden span:
+
+```tsx
+<button type="button">
+  Replay <span className="cteic-visually-hidden">step 3</span>
+</button>
+```
+
+A space inside the span, as in `Replay<span className="cteic-visually-hidden"> step 3</span>`, works in browsers: Chromium names both forms "Replay step 3". jsdom does not. Its accessible name code trims each inline element's text, so Testing Library reports "Replaystep 3" and a `getByRole('button', { name: 'Replay step 3' })` query fails. The outside-space form is right in both, so tests match what users hear. Every component in this package composes hidden text that way. `src/hidden-text-name.test.tsx` shows both forms.
+
 ## React Server Components
 
 `Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `DefinitionList`, `Fact`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `SecretField`, `SecretValue`, `SegmentedControl`, `RangeField`, `CopyButton`, `Dialog`, `AnnouncerProvider`, `useAnnouncer` and the `Table` parts start with `'use client'`. `Disclosure` needs a client component only when it gets `onOpenChange`, and `Button` only when it gets `isLoading` or an event handler.
