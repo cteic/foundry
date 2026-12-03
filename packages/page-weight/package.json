@@ -1,6 +1,6 @@
 {
   "name": "@cteic/page-weight",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a budget",
   "license": "MIT",
   "type": "module",

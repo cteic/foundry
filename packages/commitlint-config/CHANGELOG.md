@@ -1,5 +1,13 @@
 # @cteic/commitlint-config
 
+## 1.1.1
+
+### Patch Changes
+
+- 6b83b57: Relicense from AGPL-3.0-only to MIT. Earlier versions keep the licence they were published with.
+- Updated dependencies [6b83b57]
+  - @cteic/pr-clean@1.1.1
+
 ## 1.1.0
 
 ### Minor Changes
