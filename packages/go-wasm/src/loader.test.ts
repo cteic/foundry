@@ -148,7 +148,7 @@ describe.runIf(hasGo())('loadGoWasm with a real Go build', () => {
     expect(module.goVersion).toMatch(/^go1\./);
   });
 
-  it('fails loudly when wasm_exec.js is from another Go release', async () => {
+  it('rejects an unexpected Go version', async () => {
     const namespace = nextNamespace();
     await expect(
       loadGoWasm({ source: wasmBytes(), namespace, expectedGoVersion: 'go1.20.0' })
