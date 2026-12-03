@@ -10,6 +10,8 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `Field`         | A label, an input, an optional hint and an optional error, wired together for screen readers |
 | `TextAreaField` | `Field` with a multi-line `<textarea>`                                                       |
 | `SelectField`   | `Field` with a native `<select>`                                                             |
+| `SecretField`   | A masked input with a reveal button, for passwords, keys and recovery words                  |
+| `SecretValue`   | A masked read-only secret with reveal and copy buttons                                       |
 | `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
 | `Stack`         | A flex layout with token-based gaps                                                          |
@@ -407,6 +409,38 @@ import { Heading, Text } from '@cteic/ui';
 | `'muted'` | Secondary text in the muted colour, still 4.5:1 contrast       |
 | `'small'` | 14px muted text, for dense tables and footnotes only           |
 | `'mono'`  | Hashes, amounts and code, with tabular figures                 |
+
+## SecretField and SecretValue
+
+```tsx
+import { SecretField, SecretValue } from '@cteic/ui';
+
+<SecretField label="Password" name="password" autoComplete="current-password" error={errors.password} />
+<SecretField label="Recovery word 3" hint="Type the word exactly as written." />
+
+<SecretValue label="API key" value={apiKey} visibleTail={4} />
+```
+
+`SecretField` is `Field` with `type="password"` and a reveal button. It takes the same label, hint, error and native input props.
+
+| Default                 | Why                                                                                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autoComplete="off"`    | Keys and recovery words should not land in autofill. Pass `current-password` or `new-password` for a real password, so a password manager can fill and save it |
+| `autoCapitalize="none"` | A phone keyboard must not capitalise the first letter of a secret                                                                                              |
+| `autoCorrect="off"`     | Safari must not replace a recovery word with a dictionary word                                                                                                 |
+| `spellCheck={false}`    | Some browsers send checked text to a spelling service                                                                                                          |
+
+The reveal button is a real `<button>` with `aria-pressed`, so a screen reader says "Show Password, toggle button, not pressed". Its name stays the same while the pressed state changes, and focus stays on it. `revealLabel` changes the visible word (default `Show`). The field label is added after it as hidden text.
+
+`SecretValue` shows a secret the user already has, such as an API key or a token. It renders a group named by `label`, the value masked as eight dots, a reveal toggle and a `CopyButton`. The mask is always eight dots, so it does not give away the length. `visibleTail` keeps the last few characters visible to tell two keys apart; it is ignored when it would show half the value or more. A screen reader hears `hiddenLabel` (default "Hidden") and the tail. The copy button copies the full value without revealing it. `isCopyable={false}` leaves the button out. `copy`, `onCopied` and `onCopyError` pass through to the `CopyButton`.
+
+### What masking does not do
+
+- Masking hides the value from people looking at the screen. It does not protect it in the page. The value is in the DOM, in React's props and in memory, where browser extensions and developer tools can read it.
+- A revealed value shows in screenshots and screen shares. Reveal is always a deliberate press and never the default.
+- A copied value sits in the clipboard, where other apps and clipboard managers can read it, and may land in clipboard history. Use `onCopied` to tell the user, or to clear the clipboard after a delay where the platform allows it.
+- Neither component logs, stores or sends the value. Your own code must not either: keep secrets out of URLs, analytics, error reports and `console` calls.
+- Send a secret to your server only over HTTPS, and never ship one in the client bundle.
 
 ## MonoValue
 

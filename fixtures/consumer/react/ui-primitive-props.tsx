@@ -1,6 +1,16 @@
 // Compiled by `pnpm typecheck` under the strict React preset, with exactOptionalPropertyTypes on.
 // Every optional prop of the later primitives must accept an explicit undefined, as in ui-props.tsx.
-import { Dialog, Disclosure, Heading, Notice, Skeleton, Spinner, Text } from '@cteic/ui';
+import {
+  Dialog,
+  Disclosure,
+  Heading,
+  Notice,
+  SecretField,
+  SecretValue,
+  Skeleton,
+  Spinner,
+  Text,
+} from '@cteic/ui';
 
 import type { PassThroughProps } from './ui-props.js';
 
@@ -69,5 +79,25 @@ export function DialogPassThrough({ text, flag }: PassThroughProps) {
     >
       {text}
     </Dialog>
+  );
+}
+
+export function SecretPassThrough({ text, count, flag }: PassThroughProps) {
+  return (
+    <>
+      <SecretField label="Password" hint={text} error={text} revealLabel={text} />
+      <SecretValue
+        label="API key"
+        value="sk_test_1234"
+        visibleTail={count}
+        hiddenLabel={text}
+        revealLabel={text}
+        copyLabel={text}
+        isCopyable={flag}
+        copy={undefined}
+        onCopied={undefined}
+        onCopyError={undefined}
+      />
+    </>
   );
 }

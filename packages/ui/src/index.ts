@@ -10,6 +10,8 @@ export { type FieldBaseProps } from './field-frame.js';
 export { Heading, type HeadingLevel, type HeadingProps, type HeadingSize } from './heading.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
 export { Notice, type NoticeHeadingLevel, type NoticeProps, type NoticeTone } from './notice.js';
+export { SecretField, type SecretFieldProps } from './secret-field.js';
+export { SecretValue, type SecretValueProps } from './secret-value.js';
 export { SelectField, type SelectFieldProps } from './select-field.js';
 export { Skeleton, type SkeletonProps } from './skeleton.js';
 export { Spinner, type SpinnerProps, type SpinnerSize } from './spinner.js';

@@ -641,6 +641,43 @@
   }
 }
 
+/* SecretField */
+.cteic-secret {
+  display: flex;
+  gap: var(--cteic-space-sm);
+}
+
+.cteic-secret .cteic-field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* SecretValue */
+.cteic-secret-value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-secret-value__label {
+  font-size: var(--cteic-font-size-sm);
+  font-weight: 600;
+}
+
+.cteic-secret-value__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cteic-space-sm);
+}
+
+.cteic-secret-value__value {
+  font-family: var(--cteic-font-mono);
+  overflow-wrap: anywhere;
+}
+
 /* MonoValue */
 .cteic-mono {
   font-family: var(--cteic-font-mono);

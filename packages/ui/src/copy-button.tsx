@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentPropsWithRef } from 'react';
 
 import { useAnnouncer } from './announcer.js';
 import { Button, type ButtonSize } from './button.js';
+import { HiddenSuffix } from './hidden-suffix.js';
 import { joinDefined } from './lib/join-defined.js';
 import { writeToClipboard } from './lib/write-to-clipboard.js';
 
@@ -83,25 +84,10 @@ export function CopyButton({
         {...rest}
       >
         {label}
-        <HiddenContext context={context} />
+        <HiddenSuffix text={context} />
       </Button>
       <CopyStatusText message={messages[status]} isLive={announce === undefined} />
     </span>
-  );
-}
-
-interface HiddenContextProps {
-  context: string | undefined;
-}
-
-/** Context for screen readers only. The space sits outside the span, so it survives name trimming. */
-function HiddenContext({ context }: HiddenContextProps) {
-  if (context === undefined || context === '') return null;
-  return (
-    <>
-      {' '}
-      <span className="cteic-visually-hidden">{context}</span>
-    </>
   );
 }
 
