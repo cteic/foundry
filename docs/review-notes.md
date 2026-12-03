@@ -20,7 +20,9 @@ For each entry, record the PR or thread, the failing behaviour and evidence, the
 
 ### CodeRabbit config: test exact marker names
 
-The open review on [Foundry #71](https://github.com/cteic/foundry/pull/71) flags acceptance of a suffixed closing marker. Candidate prevention: add a negative test for a mismatched full name and a round-trip test that preserves repo-specific overrides before rolling the shared configuration out. Do not copy an unverified suggestion into a shared rule as if it were policy.
+Reproduced [Foundry #71’s marker finding](https://github.com/cteic/foundry/pull/71#discussion_r4783775473) at `220b24e`. A named `path_filters` region accepts `# END repo-specific path_filters2`, an anonymous end, and `# END repo-specificpath_filters`. A synthetic `reviews2` pair is read as `reviews`, so sync can move its override into that canonical region. Fix not yet verified.
+
+Prevention: require full marker names and matching opens and closes. Test the malformed cases in both drift checking and sync, keep a positive fixture for the genuine legacy anonymous pair, and round-trip repository overrides before rolling the shared configuration out.
 
 ## Candidates for scoped review instructions
 
