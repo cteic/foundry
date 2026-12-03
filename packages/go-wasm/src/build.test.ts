@@ -4,13 +4,13 @@ import { writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 import { buildGoWasm, type GoRunner } from './build.ts';
 import { isString } from './guards.ts';
 import { loadGoWasm } from './loader.ts';
 import { integrityOf, isWasmManifest } from './manifest.ts';
-import { loadWasmExec } from './node.ts';
 
 const WASM = new TextEncoder().encode('\0asm-stub');
 const GLUE = 'globalThis.Go = class {};\n';
@@ -103,7 +103,8 @@ describe.runIf(hasGo())('buildGoWasm with the real toolchain', () => {
     const goModule = resolve(import.meta.dirname, '..', '..', '..', 'go');
 
     const manifest = await buildGoWasm({ package: './cmd/policy-wasm', dir: goModule, out });
-    loadWasmExec();
+    const wasmExec = join(out, manifest.wasmExec.name);
+    runInThisContext(await readFile(wasmExec, 'utf8'), { filename: wasmExec });
     const module = await loadGoWasm({
       source: new Uint8Array(await readFile(join(out, manifest.wasm.name))),
       namespace: 'goWasmBuildTest',
