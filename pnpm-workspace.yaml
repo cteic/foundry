@@ -43,3 +43,8 @@ packageExtensions:
     peerDependenciesMeta:
       react-native-web:
         optional: true
+
+# Native fixtures use injected workspace copies to resolve their own peers.
+# Keep generated runtime files and declarations in sync after each build.
+syncInjectedDepsAfterScripts:
+  - build
