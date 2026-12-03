@@ -66,7 +66,7 @@ jobs:
 
 5. Adapt the portable targets in `go/Makefile` for your module. Replace the `policy` invocation with the pinned `go run` command below. Point `wasm` and `wasm-vet` at your module’s own WebAssembly packages, or omit those targets if your module does not build WebAssembly.
 
-A repo may enable more linters and add settings. It may not drop a linter, a formatter or a setting the baseline sets. A list setting, such as the `revive` rules, may gain entries.
+A repo may enable more linters and add settings. It may not drop a linter, a formatter or a setting the baseline sets. The `revive` rules list may gain entries. Every other baseline setting must match exactly, because an extra entry in a list such as `govet.disable` turns a check off.
 
 ## The workflow
 
@@ -125,6 +125,8 @@ Exit code 0 means the repo matches the baseline. 1 means drift, with one line pe
 | `formatter-missing`       | A baseline formatter is not enabled                                                   |
 | `setting-changed`         | A setting the baseline sets has another value                                         |
 | `modules-download-mode`   | `run.modules-download-mode` is not `readonly`                                         |
-| `ci-gate`                 | No workflow in `.github/workflows` calls `go-checks.yml`                              |
+| `issues-exit-code`        | `run.issues-exit-code` differs from the baseline. Unset means 1                       |
+| `exclusion-added`         | A `linters.exclusions.rules` entry the baseline lacks covers a baseline linter        |
+| `ci-gate`                 | No job in `.github/workflows` calls `go-checks.yml` through `uses`                    |
 
-The check does not read `linters.exclusions`. A repo can still exclude a linter for a path there, and review catches that.
+The check reads `linters.exclusions.rules` only. A repo can still exclude code through `linters.exclusions.paths` or `presets`, and review catches that.
