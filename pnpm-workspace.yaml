@@ -31,3 +31,15 @@ allowBuilds:
   core-js: false
 
 engineStrict: true
+
+# @tamagui/core reaches react-native-web through this peer. A web build never loads it, and
+# installing it pulls ua-parser-js@1.0.41, which trustPolicy refuses.
+packageExtensions:
+  '@tamagui/react-native-media-driver@3':
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
+  '@tamagui/animations-react-native@3':
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
