@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/core';
+import { isWeb, styled, Text, View } from '@tamagui/core';
 import { useId, type ReactNode } from 'react';
 
 import {
@@ -73,6 +73,14 @@ export interface FieldBaseProps {
   disabled?: boolean | undefined;
   id?: string | undefined;
   'aria-describedby'?: string | undefined;
+}
+
+/**
+ * The browser's `required` attribute, on the web only. It stops a form submitting while the
+ * control is empty. Native has no forms, and `aria-required` already tells its screen reader.
+ */
+export function webRequired(required: boolean): { required?: boolean } {
+  return isWeb ? { required } : {};
 }
 
 /** What a field variant spreads onto its control, so the label, hint and error point at it. */
