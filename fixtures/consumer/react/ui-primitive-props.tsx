@@ -14,6 +14,8 @@ import {
   Skeleton,
   Spinner,
   Text,
+  useAnnouncer,
+  type Announce,
 } from '@cteic/ui';
 
 import type { PassThroughProps } from './ui-props.js';
@@ -143,4 +145,8 @@ export function FactsPassThrough({ text, flag }: PassThroughProps) {
       </Fact>
     </DefinitionList>
   );
+}
+
+export function useOptionalAnnouncer(): Announce | undefined {
+  return useAnnouncer();
 }

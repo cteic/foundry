@@ -2,7 +2,8 @@
 
 import { createContext, use, useState, type ReactNode } from 'react';
 
-type Announce = (message: string) => void;
+/** Reads a message aloud through the shared live region. */
+export type Announce = (message: string) => void;
 
 const AnnouncerContext = createContext<Announce | undefined>(undefined);
 
@@ -37,7 +38,10 @@ export function AnnouncerProvider({ children }: AnnouncerProviderProps) {
   );
 }
 
-/** The shared announcer from the nearest `AnnouncerProvider`, or undefined outside one. */
+/**
+ * The shared announcer from the nearest `AnnouncerProvider`, or undefined outside one. Call it from
+ * an event handler with a short message, such as `announce('Saved')`.
+ */
 export function useAnnouncer(): Announce | undefined {
   return use(AnnouncerContext);
 }

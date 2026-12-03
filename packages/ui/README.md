@@ -368,6 +368,35 @@ import { AnnouncerProvider } from '@cteic/ui';
 </AnnouncerProvider>;
 ```
 
+### Announce your own status changes
+
+`useAnnouncer` gives any component inside an `AnnouncerProvider` the same shared live region. It returns `announce(message)`, or `undefined` outside a provider, so a component can fall back to its own region or skip the message.
+
+```tsx
+import { useAnnouncer } from '@cteic/ui';
+
+function SaveButton({ onSave }: SaveButtonProps) {
+  const announce = useAnnouncer();
+  async function save() {
+    announce?.('Saving');
+    await onSave();
+    announce?.('Saved');
+  }
+  return <Button onClick={() => void save()}>Save</Button>;
+}
+```
+
+The region is polite: the screen reader finishes what it is saying first. The same message twice is read twice.
+
+| Use it for                                                            | Do not use it for                                                                 |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| A result with no visible focus change: "Saved", "Copied", "3 results" | A form error. Show it on the field and move focus to the first invalid field      |
+| The start and end of a long wait, such as a `Button` with `isLoading` | Text that is already in a live region, such as a `Notice` or a labelled `Spinner` |
+| A change in another part of the page, such as "Balance updated"       | Every keystroke or every tick of a timer. Announce the settled result once        |
+| A message a sighted user sees only as a brief visual change           | A route change. Move focus to the new page's heading (`Heading isFocusTarget`)    |
+
+Keep messages short and in plain words. An announcement is gone once read, so anything the user must act on also belongs on screen.
+
 The Clipboard API needs a secure context. On plain HTTP the copy fails and the button says so, instead of failing silently.
 
 ## Spinner and Skeleton
@@ -606,4 +635,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `DefinitionList`, `Fact`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `DefinitionList`, `Fact`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `SecretField`, `SecretValue`, `SegmentedControl`, `RangeField`, `CopyButton`, `Dialog`, `AnnouncerProvider`, `useAnnouncer` and the `Table` parts start with `'use client'`. `Disclosure` needs a client component only when it gets `onOpenChange`, and `Button` only when it gets `isLoading` or an event handler.

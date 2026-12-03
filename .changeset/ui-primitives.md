@@ -22,3 +22,4 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - `SecretField` is a masked input with a pressed-state reveal button and secret-safe defaults for `autoComplete`, `autoCapitalize`, `autoCorrect` and `spellCheck`. `SecretValue` shows a read-only secret masked, with reveal and copy.
 - `SegmentedControl` is a native radio group styled as joined buttons: one tab stop, arrow keys, typed values. `RangeField` is a labelled native range input with a visible `<output>`, `min`, `max`, `step` and a `formatValue` that also sets `aria-valuetext`. Both use the shared field hint and error wiring.
 - `DefinitionList` and `Fact` lay out term and description pairs in a responsive grid, with an optional secondary line and a monospace option.
+- `useAnnouncer` and the `Announce` type are exported, so an app can read its own status messages through the shared live region of `AnnouncerProvider`.

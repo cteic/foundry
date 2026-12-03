@@ -1,4 +1,9 @@
-export { AnnouncerProvider, type AnnouncerProviderProps } from './announcer.js';
+export {
+  AnnouncerProvider,
+  useAnnouncer,
+  type Announce,
+  type AnnouncerProviderProps,
+} from './announcer.js';
 export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
