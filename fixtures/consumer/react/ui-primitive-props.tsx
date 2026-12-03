@@ -1,8 +1,10 @@
 // Compiled by `pnpm typecheck` under the strict React preset, with exactOptionalPropertyTypes on.
 // Every optional prop of the later primitives must accept an explicit undefined, as in ui-props.tsx.
 import {
+  DefinitionList,
   Dialog,
   Disclosure,
+  Fact,
   Heading,
   Notice,
   RangeField,
@@ -130,5 +132,15 @@ export function ChoicePassThrough({ text, count, flag }: PassThroughProps) {
         formatValue={undefined}
       />
     </>
+  );
+}
+
+export function FactsPassThrough({ text, flag }: PassThroughProps) {
+  return (
+    <DefinitionList>
+      <Fact term="Amount" detail={text} isMono={flag}>
+        250,000 sats
+      </Fact>
+    </DefinitionList>
   );
 }

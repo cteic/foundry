@@ -785,6 +785,47 @@
   overflow-wrap: anywhere;
 }
 
+/* DefinitionList and Fact */
+.cteic-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: var(--cteic-space-md) var(--cteic-space-lg);
+  margin: 0;
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  min-width: 0;
+}
+
+.cteic-fact__term {
+  color: var(--cteic-color-text-muted);
+  font-size: var(--cteic-font-size-sm);
+  font-weight: 600;
+}
+
+.cteic-fact__value {
+  margin: 0;
+  font-size: var(--cteic-font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.cteic-fact__value--mono {
+  font-family: var(--cteic-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cteic-fact__detail {
+  display: block;
+  color: var(--cteic-color-text-muted);
+  font-family: var(--cteic-font-sans);
+  font-size: var(--cteic-font-size-sm);
+}
+
 /* MonoValue */
 .cteic-mono {
   font-family: var(--cteic-font-mono);

@@ -3,6 +3,12 @@ export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
 export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
+export {
+  DefinitionList,
+  Fact,
+  type DefinitionListProps,
+  type FactProps,
+} from './definition-list.js';
 export { Dialog, type DialogPresentation, type DialogProps } from './dialog.js';
 export { Disclosure, type DisclosureProps } from './disclosure.js';
 export { Field, type FieldProps } from './field.js';

@@ -16,6 +16,7 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `SecretValue`      | A masked read-only secret with reveal and copy buttons                                       |
 | `CopyButton`       | A button that copies a value and announces "Copied" or "Could not copy"                      |
 | `MonoValue`        | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `DefinitionList`   | Term and description pairs (`Fact`) in a responsive grid                                     |
 | `Stack`            | A flex layout with token-based gaps                                                          |
 | `Heading`          | An `h1` to `h6` whose visual size is set apart from its level                                |
 | `Notice`           | A message block in four tones, announced as a status or an alert                             |
@@ -517,6 +518,28 @@ This shows `0x71c7…976f`. The full value is in the `title` tooltip and in visu
 
 The shortening is also exported as a pure function, for places that need a string: `truncateMiddle(value, { head: 6, tail: 4 })`.
 
+## DefinitionList and Fact
+
+```tsx
+import { DefinitionList, Fact } from '@cteic/ui';
+
+<DefinitionList>
+  <Fact term="Amount" detail="0.0025 BTC">
+    250,000 sats
+  </Fact>
+  <Fact term="Payment hash" isMono>
+    <MonoValue value={paymentHash} />
+  </Fact>
+  <Fact term="Expires">In 59 minutes</Fact>
+</DefinitionList>;
+```
+
+`DefinitionList` renders a `<dl>` laid out as a grid: as many columns as fit, each at least 12rem, down to one column on a phone. Each `Fact` renders a `<div>` holding a `<dt>` for `term` and a `<dd>` for its children, which HTML allows inside a `<dl>`. A screen reader reads each term with its value.
+
+`detail` adds a secondary line in muted text under the value, inside the same `<dd>`, such as the amount in another unit. `isMono` sets the value in the monospace font with tabular figures. The term and the detail are 14px muted text, which keeps 4.5:1 contrast in both themes.
+
+Use it for facts about one thing, such as an invoice or a transaction. For rows of many things with the same columns, use `Table`.
+
 ## Stack
 
 ```tsx
@@ -573,6 +596,7 @@ import { Table, TableCell, TableHeaderCell } from '@cteic/ui';
 
 | Part              | What it does                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `DefinitionList`  | Term and description pairs (`Fact`) in a responsive grid                                                        |
 | `Table`           | Requires a `caption`, which names the table and its scroll region. Write the `thead`, `tbody` and `tr` yourself |
 | `TableHeaderCell` | A `<th>` with `scope="col"` by default. Use `scope="row"` for the first cell of a body row                      |
 | `TableCell`       | A `<td>`                                                                                                        |
@@ -582,4 +606,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `Spinner`, `Skeleton`, `Disclosure`, `DefinitionList`, `Fact`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
