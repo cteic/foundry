@@ -25,6 +25,11 @@ export function sync(baseText, repoText) {
   const baseRegions = parseRegions(baseLines);
   if (baseRegions.length === 0) throw new Error(`base has no "${BEGIN}" and "${END}" markers`);
   const repoRegions = repoText === null ? new Map() : extractRegions(repoText);
+  if (repoText !== null && repoRegions.size === 0) {
+    throw new Error(
+      'Existing config has no repo-specific markers; create a separate starter config and move the local rules into it before replacing this file.'
+    );
+  }
   const lines = [];
   const defaulted = [];
   let keptLines = 0;
@@ -68,16 +73,19 @@ function main() {
   }
   if (current === null) {
     console.log(`created: ${target} from the base`);
-  } else if (result.keptRegion) {
+  } else {
     console.log(`updated: ${target} from the base, kept ${result.keptLines} repo-specific lines`);
     if (result.defaulted.length > 0) {
       console.log(`  new regions filled from the base: ${result.defaulted.join(', ')}`);
     }
-  } else {
-    console.log(
-      `replaced: ${target} had no repo-specific markers, review the diff for rules to move inside them`
-    );
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`sync-coderabbit: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

@@ -23,16 +23,17 @@ Run this from foundry, pointing at a product repo's config:
 node scripts/sync-coderabbit.mjs ../tonnta/.coderabbit.yaml
 ```
 
-It rewrites the file from `base.yaml` and keeps what the repo put inside each named region (next section). It prints one of four results:
+It rewrites the file from `base.yaml` and keeps what the repo put inside each named region (next section). It prints one of three results:
 
-| Result      | Meaning                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| `created`   | The repo had no config. It now has the base                                                  |
-| `updated`   | The base changed. Each region's repo lines are kept                                          |
-| `unchanged` | The file already matches the base                                                            |
-| `replaced`  | The old file had no markers. Check the diff and move any repo-only settings into the regions |
+| Result      | Meaning                                             |
+| ----------- | --------------------------------------------------- |
+| `created`   | The repo had no config. It now has the base         |
+| `updated`   | The base changed. Each region's repo lines are kept |
+| `unchanged` | The file already matches the base                   |
 
 `updated` also names any region the repo did not have yet, which it fills from the base, and any region the base no longer has, which it drops.
+
+If the existing config has no markers, sync exits without modifying it. Run the command with a separate, nonexistent filename to create a starter config. Copy the local review settings into the appropriate regions, compare the effective settings and run the drift check before replacing the original. When converting the old anonymous region, compare `base_branches` too: add an explicit override if the repo should keep reviewing only `dev` and `main`.
 
 Commit the result in the product repo with `chore(coderabbit): sync review config from foundry`.
 

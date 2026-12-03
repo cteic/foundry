@@ -20,12 +20,15 @@ function isAnnotation(text) {
   return false;
 }
 
-function markerName(rest, line, unnamed = LEGACY_REGION) {
+function markerName(rest, line) {
+  if (rest !== '' && !/^\s/.test(rest)) {
+    throw new Error(`invalid region marker at line ${line}: expected a space after the marker`);
+  }
   const text = rest.trim();
-  if (text === '') return unnamed;
+  if (text === '') return '';
   const name = text.match(NAME)?.[0] ?? '';
   const annotation = text.slice(name.length).trimStart();
-  if ((name && annotation === '') || isAnnotation(annotation)) return name || LEGACY_REGION;
+  if ((name && annotation === '') || isAnnotation(annotation)) return name;
   throw new Error(`invalid region marker at line ${line}: ${text}`);
 }
 
@@ -40,15 +43,18 @@ export function parseRegions(lines) {
           `"${BEGIN} ${open.name}" at line ${open.begin + 1} has no matching "${END}"`
         );
       }
-      open = { name: markerName(trimmed.slice(BEGIN.length), index + 1), begin: index };
+      const explicitName = markerName(trimmed.slice(BEGIN.length), index + 1);
+      open = { name: explicitName || LEGACY_REGION, explicitName, begin: index };
       return;
     }
     if (!trimmed.startsWith(END)) return;
     if (!open) throw new Error(`"${END}" at line ${index + 1} has no matching "${BEGIN}"`);
-    const name = markerName(trimmed.slice(END.length), index + 1, open.name);
-    if (name !== open.name) {
-      throw new Error(`"${END} ${name}" at line ${index + 1} closes region "${open.name}"`);
+    const explicitName = markerName(trimmed.slice(END.length), index + 1);
+    if (explicitName !== open.explicitName) {
+      const marker = explicitName ? `${END} ${explicitName}` : END;
+      throw new Error(`"${marker}" at line ${index + 1} closes region "${open.name}"`);
     }
+    const name = open.name;
     if (regions.some((region) => region.name === name)) {
       throw new Error(`region "${name}" appears twice`);
     }

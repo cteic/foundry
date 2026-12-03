@@ -100,10 +100,21 @@ test('malformed marker suffixes fail', () => {
     ['# END repo-specific reviews', '# END repo-specific reviews (unfinished'],
     ['# END repo-specific reviews', '# END repo-specific reviews (details) extra (more)'],
     ['# END repo-specific path_instructions', '# END repo-specific 123'],
+    ['# END repo-specific path_filters', '# END repo-specificpath_filters'],
+    ['# BEGIN repo-specific reviews', '# BEGIN repo-specificreviews'],
   ]) {
     const result = check(base, base.replace(marker, replacement));
     assert.equal(result.ok, false, replacement);
     assert.match(result.message, /invalid region marker at line \d+/);
+  }
+});
+
+test('a named region cannot be closed by an anonymous legacy marker', () => {
+  for (const name of ['path_filters', 'path_instructions']) {
+    const crossed = base.replace(`# END repo-specific ${name}`, '# END repo-specific');
+    const result = check(base, crossed);
+    assert.equal(result.ok, false);
+    assert.match(result.message, /closes region/);
   }
 });
 

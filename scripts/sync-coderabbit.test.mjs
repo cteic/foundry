@@ -42,11 +42,25 @@ test('an outdated copy is updated and keeps its repo-specific rules', () => {
   assert.equal(check(base, result.text).ok, true);
 });
 
-test('a copy without markers is replaced and reported', () => {
-  const legacy = base.replace(/^ *# (BEGIN|END) repo-specific.*\n/gm, '');
-  const result = sync(base, legacy);
-  assert.equal(result.keptRegion, false);
-  assert.equal(result.text, base);
+test('a copy without markers cannot be overwritten by the sync', () => {
+  const unmarked = base.replace(/^ *# (BEGIN|END) repo-specific.*\n/gm, '');
+  assert.throws(() => sync(base, unmarked), /no repo-specific markers/);
+});
+
+test('CLI leaves an unmarked config intact and can make a separate starter', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sync-migrate-'));
+  const existing = join(dir, '.coderabbit.yaml');
+  const starter = join(dir, '.coderabbit.starter.yaml');
+  const unmarked = 'reviews:\n  auto_review:\n    base_branches: [main]\n';
+  writeFileSync(existing, unmarked);
+  const rejected = spawnSync('node', [script, existing, basePath], { encoding: 'utf8' });
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /create a separate starter config/);
+  assert.equal(readFileSync(existing, 'utf8'), unmarked);
+
+  const created = spawnSync('node', [script, starter, basePath], { encoding: 'utf8' });
+  assert.equal(created.status, 0);
+  assert.equal(readFileSync(starter, 'utf8'), base);
 });
 
 test('a copy with the old single marker keeps its rules and gains the new regions', () => {
