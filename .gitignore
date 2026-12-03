@@ -9,3 +9,7 @@ playwright-report/
 fixtures/ui-native/ios/
 fixtures/ui-native/android/
 .expo/
+
+# Storybook builds and logs for fixtures/storybook.
+storybook-static/
+*storybook.log

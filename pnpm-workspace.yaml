@@ -29,6 +29,7 @@ blockExoticSubdeps: true
 
 allowBuilds:
   core-js: false
+  esbuild: false
 
 engineStrict: true
 

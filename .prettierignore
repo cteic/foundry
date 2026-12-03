@@ -9,3 +9,4 @@ benchmarks/results/
 fixtures/ui-native/ios/
 fixtures/ui-native/android/
 .expo/
+storybook-static/

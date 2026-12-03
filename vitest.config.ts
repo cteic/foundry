@@ -32,6 +32,8 @@ export default {
           testTimeout: 20_000,
         },
       },
+      // Every Storybook story as a browser test: render, play function and accessibility check.
+      'fixtures/storybook/vitest.config.ts',
     ],
   },
 };
