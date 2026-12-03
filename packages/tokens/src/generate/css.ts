@@ -1,3 +1,4 @@
+import { parseHex } from '../contrast.ts';
 import { fontFamily, fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -56,13 +57,18 @@ function escapeThemeName(name: string): string {
   }).join('');
 }
 
+function cssColorScheme(value: unknown): 'light' | 'dark' {
+  if (value !== 'light' && value !== 'dark') throw new Error('Invalid CSS colour scheme');
+  return value;
+}
+
 function themeDeclarations(theme: Theme, prefix: string): Declaration[] {
   return [
-    ['color-scheme', theme.mode],
-    ...Object.entries(theme.colors).map(([role, value]): Declaration => [
-      `--${prefix}-color-${kebabCase(role)}`,
-      value,
-    ]),
+    ['color-scheme', cssColorScheme(theme.mode)],
+    ...Object.entries(theme.colors).map(([role, value]): Declaration => {
+      parseHex(value);
+      return [`--${prefix}-color-${kebabCase(role)}`, value];
+    }),
   ];
 }
 
@@ -75,6 +81,7 @@ export function toCss(
   themes: readonly [Theme, ...Theme[]],
   { prefix = 'cteic' }: CssOptions = {}
 ): string {
+  if (!/^[a-zA-Z0-9_-]+$/.test(prefix)) throw new Error('Invalid CSS custom property prefix');
   const [first] = themes;
   const systemDark =
     first.mode === 'light' ? themes.find((theme) => theme.mode === 'dark') : undefined;

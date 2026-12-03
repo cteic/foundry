@@ -34,6 +34,7 @@ function rgba(hex: string): string {
 
 /** Writes the tokens as a Go file that uses only the standard library. */
 export function toGo(themes: readonly Theme[], { packageName = 'tokens' }: GoOptions = {}): string {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(packageName)) throw new Error('Invalid Go package name');
   const numbers = aligned([
     ...constants('Space', space, float),
     ...constants('Radius', radius, float),

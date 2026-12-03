@@ -23,6 +23,9 @@ export function toKotlin(
   themes: readonly Theme[],
   { packageName = 'ie.cteic.tokens' }: KotlinOptions = {}
 ): string {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(packageName)) {
+    throw new Error('Invalid Kotlin package name');
+  }
   const groups = [
     group('Space', units(space, 'dp')),
     group('Radius', units(radius, 'dp')),

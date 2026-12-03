@@ -46,6 +46,15 @@ describe('toCss', () => {
     );
   });
 
+  it('rejects invalid prefixes and colour values rather than writing them as CSS', () => {
+    expect(() => toCss(themes, { prefix: 'my app' })).toThrow('Invalid CSS custom property prefix');
+    const invalid = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, onPrimary: 'currentColor' },
+    };
+    expect(() => toCss([invalid])).toThrow('Expected a hex colour');
+  });
+
   it('uses the given prefix', () => {
     expect(toCss(themes, { prefix: 'app' })).toContain('--app-color-text-muted:');
   });
@@ -162,6 +171,13 @@ describe('code generators', () => {
       'package com.example.ui\n'
     );
     expect(toGo(themes, { packageName: 'ui' })).toContain('package ui\n');
+  });
+
+  it('rejects package names that cannot be emitted as source identifiers', () => {
+    expect(() => toGo(themes, { packageName: 'not-a-package' })).toThrow('Invalid Go package name');
+    expect(() => toKotlin(themes, { packageName: 'not a package' })).toThrow(
+      'Invalid Kotlin package name'
+    );
   });
 
   it.each(outputFormats)('%s output is the same on every run and ends with a newline', (format) => {
