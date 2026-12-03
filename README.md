@@ -152,19 +152,26 @@ Add `renovate.json` to a repo:
 }
 ```
 
-The preset rolls out foundry releases faster than other updates, and merges what passes checks so only failures and majors reach a person:
+<!-- coderabbit-ai-generated:v1 -->
 
-| Update                                | What Renovate does                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Any `@cteic/*` release                | One `foundry` PR, opened on any day, first in the queue, after 1 day                                          |
-| `@cteic/*` minor or patch from 1.0    | Merges on its own once checks pass                                                                            |
-| `@cteic/*` patch on 0.x               | Merges on its own once checks pass                                                                            |
-| `@cteic/*` minor on 0.x, or any major | Waits for review                                                                                              |
-| React or Next.js major                | One PR that moves the framework and its types or companion packages                                           |
-| Other minor and patch updates         | One weekly `non-major dependencies` PR, after the usual 3-day release age. Merges on its own once checks pass |
-| GitHub Actions digest, minor or patch | Merges on its own once checks pass                                                                            |
-| Lockfile maintenance                  | One weekly PR. Merges on its own once checks pass                                                             |
-| Any other major                       | Its own PR with the `major` label. Waits for review                                                           |
+<!-- coderabbit-ai-generated-section:v1:3ea11cf4ae78197bf58d51828c3e53143a06d7dfcea5245662c816d6351e21d4 -->
+
+The preset rolls out foundry releases faster than other updates, and merges eligible updates once checks pass:
+
+| Update                                                     | What Renovate does                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Any `@cteic/*` release                                     | One `foundry` PR, opened on any day, first in the queue, after 1 day                                          |
+| `@cteic/*` minor or patch from 1.0                         | Merges on its own once checks pass                                                                            |
+| `@cteic/*` patch on 0.x                                    | Merges on its own once checks pass                                                                            |
+| `@cteic/*` minor on 0.x, or any major                      | Waits for review                                                                                              |
+| React or Next.js major                                     | One PR that moves the framework and its types or companion packages                                           |
+| Other minor and patch updates                              | One weekly `non-major dependencies` PR, after the usual 3-day release age. Merges on its own once checks pass |
+| GitHub Actions patch, digest, digest pin or minor from 1.0 | Merges on its own once checks pass                                                                            |
+| GitHub Actions minor on 0.x                                | Waits for review                                                                                              |
+| Lockfile maintenance                                       | One weekly PR. Merges on its own once checks pass                                                             |
+| Any other major                                            | Its own PR with the `major` label. Waits for review                                                           |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Every package ships its first release as 1.0.0, so a breaking change is always a major. On 0.x, Changesets records a breaking change as a minor bump, which is why 0.x minors wait for review.
 
