@@ -1,0 +1,37 @@
+name: Deploy
+
+# A pull request deploys a Cloudflare Pages preview, then Lighthouse checks it
+# against lighthouserc.json. A push to main deploys production. Set the
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets, and change
+# project-name to your Pages project.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    uses: cteic/foundry/.github/workflows/pages-deploy.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    with:
+      project-name: example-site
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  lighthouse:
+    if: github.event_name == 'pull_request'
+    needs: deploy
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/lighthouse.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    with:
+      url: ${{ needs.deploy.outputs.url }}
+      paths: / /work/example/
+      config: lighthouserc.json

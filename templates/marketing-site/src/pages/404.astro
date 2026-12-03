@@ -1,0 +1,17 @@
+---
+import SiteFooter from '../components/site-footer.astro';
+import SiteHeader from '../components/site-header.astro';
+import BaseLayout from '../layouts/base-layout.astro';
+---
+
+<BaseLayout title="Not found">
+  <SiteHeader />
+  <main id="main" class="not-found">
+    <h1>404</h1>
+    <p>Page not found.</p>
+    <p>
+      <a href="/">Go home</a>
+    </p>
+  </main>
+  <SiteFooter />
+</BaseLayout>

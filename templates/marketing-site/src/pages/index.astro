@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+
+import SiteFooter from '../components/site-footer.astro';
+import SiteHeader from '../components/site-header.astro';
+import WorkCard from '../components/work-card.astro';
+import { CONTACT_EMAIL_DOMAIN, CONTACT_EMAIL_USER, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import BaseLayout from '../layouts/base-layout.astro';
+import { publishedWork } from '../lib/work';
+
+const work = publishedWork(await getCollection('work'));
+---
+
+<BaseLayout>
+  <SiteHeader />
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <p class="eyebrow">{SITE_TITLE}</p>
+        <h1 id="hero-title">Replace this with the one promise your product makes.</h1>
+        <p class="lede">{SITE_DESCRIPTION}</p>
+        <p class="actions">
+          <a class="button" href="#contact">
+            Get in touch
+          </a>
+          <a class="button button--ghost" href="#work">
+            See the work
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <section id="work" aria-labelledby="work-title">
+      <div class="container">
+        <h2 id="work-title" class="section-title">
+          Work
+        </h2>
+        <div class="work-grid">
+          {work.map((entry) => (
+            <WorkCard id={entry.id} data={entry.data} />
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <h2 id="contact-title" class="section-title">
+          Contact
+        </h2>
+        <p>Tell us what you are building.</p>
+        <p>
+          <a
+            class="button email-link"
+            href="/#contact"
+            data-u={CONTACT_EMAIL_USER}
+            data-d={CONTACT_EMAIL_DOMAIN}
+          >
+            Email us
+          </a>
+        </p>
+      </div>
+    </section>
+  </main>
+  <SiteFooter />
+</BaseLayout>
+
+<script>
+  // The address is assembled on click, so it never sits in the HTML for scrapers.
+  document.querySelectorAll<HTMLAnchorElement>('.email-link').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const { u, d } = link.dataset;
+      if (u !== undefined && d !== undefined) {
+        event.preventDefault();
+        window.location.href = `mailto:${u}@${d}`;
+      }
+    });
+  });
+</script>

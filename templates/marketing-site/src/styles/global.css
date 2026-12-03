@@ -1,0 +1,301 @@
+@import './tokens.css';
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  background-color: #fff;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--color-heading);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-heading);
+  line-height: 1.2;
+}
+
+ul {
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  background-color: #fff;
+  color: var(--color-heading);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+section {
+  padding: 5rem 1.5rem;
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  min-height: var(--header-height);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--color-brand);
+}
+
+.site-header a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.site-header .logo {
+  font-weight: 700;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.site-header nav a {
+  color: var(--color-on-brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.site-header nav a:hover {
+  color: #fff;
+}
+
+/* Hero */
+.hero {
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.hero h1 {
+  max-width: 16em;
+  margin-bottom: 1.25rem;
+  color: #fff;
+  font-size: clamp(2.1rem, 5.5vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow {
+  margin-bottom: 0.75rem;
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.eyebrow--dark {
+  color: var(--color-link);
+}
+
+.lede {
+  max-width: 36em;
+  font-size: 1.15rem;
+}
+
+.lede--dark {
+  color: var(--color-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border: 2px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-brand);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:hover {
+  color: var(--color-brand);
+  background-color: #7dd3fc;
+  border-color: #7dd3fc;
+}
+
+.button--ghost {
+  background-color: transparent;
+  color: #fff;
+}
+
+/* Sections */
+.section-title {
+  margin-bottom: 2.5rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 800;
+}
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+}
+
+.work-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-brand);
+}
+
+.work-card-meta {
+  color: var(--color-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.work-card h3 a {
+  color: var(--color-heading);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tags li {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--color-surface);
+  color: var(--color-heading);
+  font-size: 0.75rem;
+}
+
+.contact {
+  background-color: var(--color-surface);
+}
+
+.contact p {
+  margin-bottom: 1rem;
+}
+
+.contact .button {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand);
+  color: #fff;
+}
+
+/* Case study */
+.case-study {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.case-study header {
+  margin: 1.5rem 0 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.case-study h1 {
+  margin-bottom: 1rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.case-study h2 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.case-study-body p {
+  margin-bottom: 1.1rem;
+}
+
+/* Footer */
+.site-footer {
+  padding: 2.5rem 1.5rem;
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+  text-align: center;
+}
+
+.site-footer a {
+  color: #fff;
+}
+
+.not-found {
+  padding: 6rem 1.5rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

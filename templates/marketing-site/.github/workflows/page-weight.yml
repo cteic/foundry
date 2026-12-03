@@ -1,0 +1,22 @@
+name: Page weight
+
+# Posts each page's gzipped HTML, CSS and JS, compared with the base commit.
+# The budget is the --budget flag in the size script in package.json.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  page-weight:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/bundle-size.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    with:
+      build-dir: dist
+      measure-script: node_modules/@cteic/page-weight/dist/cli.js
+      report-name: page-weight

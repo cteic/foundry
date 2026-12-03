@@ -1,0 +1,15 @@
+/* Every text colour lists its contrast ratio against the background it sits on.
+   WCAG 2.2 AA needs 4.5:1 for body text. Measure again when you change one. */
+:root {
+  --color-brand: #0f2238; /* white text on it: 16.1:1 */
+  --color-accent: #38bdf8; /* on --color-brand: 7.5:1. Never as text on white */
+  --color-on-brand: #d6dee6; /* on --color-brand: 11.8:1 */
+  --color-text: #4b5563; /* on white: 7.6:1, on --color-surface: 7.0:1 */
+  --color-heading: #0f2238;
+  --color-link: #075985; /* on white: 7.6:1, on --color-surface: 7.0:1 */
+  --color-surface: #f3f6f9;
+  --color-border: #dfe5eb;
+  --font-sans: 'Open Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --header-height: 4rem;
+  color-scheme: light;
+}
