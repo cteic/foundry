@@ -63,15 +63,16 @@ test('a copy with the old single marker keeps its rules and gains the new region
   assert.equal(result.keptLines, 3);
   assert.deepEqual(result.defaulted, ['auto_review', 'path_filters', 'reviews', 'knowledge_base']);
   assert.match(result.text, /Flag unquoted variable expansions/);
-  assert.match(result.text, /base_branches: \[dev, main\]/);
+  assert.match(result.text, /base_branches: \['\.\*'\]/);
   assert.equal(check(base, result.text).ok, true);
 });
 
 test('a repo base branch override survives a sync', () => {
-  const overridden = base.replace('base_branches: [dev, main]', "base_branches: ['.*']");
+  const overridden = base.replace("base_branches: ['.*']", 'base_branches: [dev, main]');
+  assert.notEqual(overridden, base);
   const result = sync(base, overridden);
-  assert.match(result.text, /base_branches: \['\.\*'\]/);
-  assert.doesNotMatch(result.text, /base_branches: \[dev, main\]/);
+  assert.match(result.text, /base_branches: \[dev, main\]/);
+  assert.doesNotMatch(result.text, /base_branches: \['\.\*'\]/);
 });
 
 test('a region the base no longer has is dropped and reported', () => {

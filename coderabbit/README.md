@@ -1,6 +1,6 @@
 # Shared CodeRabbit config
 
-`base.yaml` is the review config every cteic repo uses. It reviews PRs to `dev` and `main` and keeps the convention and security path instructions.
+`base.yaml` is the review config every cteic repo uses. It reviews every PR once, stacked PRs included, and keeps the convention and security path instructions.
 
 To save review quota, CodeRabbit reviews each PR once: when it opens, or when it leaves draft. A later push does not start another review, because `auto_incremental_review` is `false`. Comment `@coderabbitai review` on the PR to ask for one. Open agent PRs as drafts and mark them ready once the branch is final.
 
@@ -40,13 +40,13 @@ Commit the result in the product repo with `chore(coderabbit): sync review confi
 
 Each region sits between `# BEGIN repo-specific <name>` and `# END repo-specific <name>`. A repo may put anything inside a region. Everything outside must match the base.
 
-| Region              | Where                             | Base content                 | Example repo content                          |
-| ------------------- | --------------------------------- | ---------------------------- | --------------------------------------------- |
-| `auto_review`       | Keys under `reviews.auto_review`  | `base_branches: [dev, main]` | `base_branches: ['.*']` to review stacked PRs |
-| `path_filters`      | Extra `reviews.path_filters` rows | Empty                        | `- '!apps/mobile/ios/**'`                     |
-| `path_instructions` | Extra `path_instructions` items   | Empty                        | A `- path: 'apps/worker/**'` rule             |
-| `reviews`           | Extra keys under `reviews`        | Empty                        | `pre_merge_checks:` with title rules          |
-| `knowledge_base`    | Extra keys under `knowledge_base` | Empty                        | `code_guidelines:` pointing at `AGENTS.md`    |
+| Region              | Where                             | Base content            | Example repo content                             |
+| ------------------- | --------------------------------- | ----------------------- | ------------------------------------------------ |
+| `auto_review`       | Keys under `reviews.auto_review`  | `base_branches: ['.*']` | `base_branches: [dev, main]` to skip stacked PRs |
+| `path_filters`      | Extra `reviews.path_filters` rows | Empty                   | `- '!apps/mobile/ios/**'`                        |
+| `path_instructions` | Extra `path_instructions` items   | Empty                   | A `- path: 'apps/worker/**'` rule                |
+| `reviews`           | Extra keys under `reviews`        | Empty                   | `pre_merge_checks:` with title rules             |
+| `knowledge_base`    | Extra keys under `knowledge_base` | Empty                   | `code_guidelines:` pointing at `AGENTS.md`       |
 
 Rules for a region:
 

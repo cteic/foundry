@@ -41,7 +41,8 @@ test('a changed base setting fails', () => {
 });
 
 test('a base branch override inside the auto_review region passes', () => {
-  const overridden = base.replace('base_branches: [dev, main]', "base_branches: ['.*']");
+  const overridden = base.replace("base_branches: ['.*']", 'base_branches: [dev, main]');
+  assert.notEqual(overridden, base);
   assert.equal(check(base, overridden).ok, true);
 });
 
