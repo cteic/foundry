@@ -2,7 +2,7 @@
   "name": "@cteic/pr-clean",
   "version": "1.1.0",
   "description": "CLI that checks a branch for wrong authorship, tool credit lines and em dashes before review",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
