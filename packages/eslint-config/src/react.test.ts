@@ -42,6 +42,9 @@ describe('@cteic/eslint-config/react bans', () => {
     ['react/click-events-have-key-events.tsx', 'jsx-a11y-x/click-events-have-key-events'],
     ['react/no-static-element-interactions.tsx', 'jsx-a11y-x/no-static-element-interactions'],
     ['react/no-autofocus.tsx', 'jsx-a11y-x/no-autofocus'],
+    ['react/no-aria-hidden-on-focusable.tsx', 'jsx-a11y-x/no-aria-hidden-on-focusable'],
+    ['react/html-has-lang.tsx', 'jsx-a11y-x/html-has-lang'],
+    ['react/media-has-caption.tsx', 'jsx-a11y-x/media-has-caption'],
     ['react/prefer-tag-over-role.tsx', 'jsx-a11y-x/prefer-tag-over-role'],
   ])('%s reports only %s, as an error', async (file, rule) => {
     const messages = await lintFixture(file);
