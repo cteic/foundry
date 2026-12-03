@@ -2,7 +2,7 @@
   "name": "@cteic/charts",
   "version": "1.0.1",
   "description": "Dependency-free SVG charts for cteic products: pure path maths plus optional React components",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
@@ -18,6 +18,10 @@
     "./core": {
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
+    },
+    "./diagram": {
+      "types": "./dist/diagram/index.d.ts",
+      "default": "./dist/diagram/index.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
