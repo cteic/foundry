@@ -25,7 +25,7 @@ export type StackElement =
   | 'fieldset';
 
 export interface StackLayoutProps<Element extends StackElement> {
-  /** The element to render. Defaults to `div`. */
+  /** Omit to render a `div`. Required for other element specialisations. */
   as?: Element | undefined;
   direction?: StackDirection | undefined;
   gap?: StackGap | undefined;
@@ -34,6 +34,7 @@ export interface StackLayoutProps<Element extends StackElement> {
 }
 
 export type StackProps<Element extends StackElement = 'div'> = StackLayoutProps<Element> &
+  (Element extends 'div' ? unknown : { as: Element }) &
   Omit<ComponentPropsWithRef<Element>, keyof StackLayoutProps<Element>>;
 
 export function Stack<Element extends StackElement = 'div'>({
@@ -43,6 +44,7 @@ export function Stack<Element extends StackElement = 'div'>({
   align = 'stretch',
   shouldWrap = false,
   className,
+  role,
   ...rest
 }: StackProps<Element>) {
   const Tag = as ?? 'div';
@@ -50,5 +52,5 @@ export function Stack<Element extends StackElement = 'div'>({
   // Safari drops list semantics from a list with list-style: none unless it has an explicit role.
   const listRole = Tag === 'ul' || Tag === 'ol' ? 'list' : undefined;
   // createElement takes a tag chosen at runtime without a cast, where JSX needs one.
-  return createElement(Tag, { role: listRole, className: classes, ...rest });
+  return createElement(Tag, { ...rest, role: role ?? listRole, className: classes });
 }

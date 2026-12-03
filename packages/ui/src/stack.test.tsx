@@ -48,3 +48,19 @@ it('renders as a navigation landmark when given as="nav"', () => {
     screen.getByRole('link', { name: 'Inputs' })
   );
 });
+
+it('keeps the explicit Safari list role when the caller passes undefined', () => {
+  render(
+    <Stack as="ul" role={undefined} aria-label="Outputs">
+      <li>First</li>
+    </Stack>
+  );
+
+  expect(screen.getByRole('list', { name: 'Outputs' })).toHaveAttribute('role', 'list');
+});
+
+it('preserves an explicit role override', () => {
+  render(<Stack as="ul" role="group" aria-label="Outputs" />);
+
+  expect(screen.getByRole('group', { name: 'Outputs' })).toBeVisible();
+});
