@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runInThisContext } from 'node:vm';
 import { WASI } from 'node:wasi';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -11,7 +12,6 @@ import { GoCallError, GoRuntimeMissingError, GoVersionMismatchError } from './er
 import { isArrayOf, isBoolean, isCallable, isRecord, isString } from './guards.ts';
 import { assertImportsProvided } from './instantiate.ts';
 import { loadGoWasm, type GoWasmModule } from './loader.ts';
-import { findGoVersion, loadWasmExec } from './node.ts';
 
 const packageDir = resolve(import.meta.dirname, '..');
 const testdata = join(packageDir, 'testdata');
@@ -60,12 +60,13 @@ function nextNamespace(): string {
 
 describe.runIf(hasGo())('loadGoWasm with a real Go build', () => {
   const open: GoWasmModule[] = [];
+  let goVersion: string;
 
   async function load(source: Parameters<typeof loadGoWasm>[0]['source']): Promise<GoWasmModule> {
     const module = await loadGoWasm({
       source,
       namespace: nextNamespace(),
-      expectedGoVersion: findGoVersion(),
+      expectedGoVersion: goVersion,
     });
     open.push(module);
     return module;
@@ -73,7 +74,9 @@ describe.runIf(hasGo())('loadGoWasm with a real Go build', () => {
 
   beforeAll(() => {
     execFileSync('node', [join(packageDir, 'scripts', 'build-wasm.mjs')], { stdio: 'inherit' });
-    loadWasmExec();
+    const wasmExec = join(testdata, 'wasm_exec.js');
+    runInThisContext(readFileSync(wasmExec, 'utf8'), { filename: wasmExec });
+    goVersion = readFileSync(join(testdata, 'go-version.txt'), 'utf8').trim();
   }, 120_000);
 
   afterEach(async () => {
@@ -82,7 +85,7 @@ describe.runIf(hasGo())('loadGoWasm with a real Go build', () => {
 
   it('resolves once Go is ready and reports the Go version', async () => {
     const module = await load(wasmBytes());
-    expect(module.goVersion).toBe(findGoVersion());
+    expect(module.goVersion).toBe(goVersion);
   });
 
   it('passes the baseline itself', async () => {
