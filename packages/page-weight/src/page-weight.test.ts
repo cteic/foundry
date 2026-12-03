@@ -112,6 +112,15 @@ describe('measure', () => {
     expect(rows.find((row) => row.name === '/work/local/')?.size).toBe(gz(html) + gz(script));
   });
 
+  it('skips references it cannot parse or decode and ignores an invalid HTML base', () => {
+    const html =
+      '<base href="http://"><script src="/%zz.js"></script><script src="http://"></script><script src="/_astro/app.js"></script>';
+    write('dist/work/broken/index.html', html);
+
+    const rows = measure(join(root, 'dist'), { budget: 16 * 1024, ignore: [] });
+    expect(rows.find((row) => row.name === '/work/broken/')?.size).toBe(gz(html) + gz(script));
+  });
+
   it('marks a page over budget as FAIL', () => {
     const rows = measure(join(root, 'dist'), { budget: 40, ignore: [] });
     expect(rows.find((row) => row.name === '/')?.status).toBe('FAIL');

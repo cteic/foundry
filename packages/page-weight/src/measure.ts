@@ -53,16 +53,31 @@ interface AssetContext {
   seen: Set<string>;
 }
 
+function parseUrl(ref: string, base: URL): URL | undefined {
+  return URL.canParse(ref, base.href) ? new URL(ref, base) : undefined;
+}
+
+function decodePath(pathname: string): string | undefined {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return undefined;
+  }
+}
+
 function resolveAsset(root: string, url: URL): string | undefined {
   if (url.origin !== buildOrigin) return undefined;
-  const candidate = resolve(root, `.${decodeURIComponent(url.pathname)}`);
+  const pathname = decodePath(url.pathname);
+  if (pathname === undefined) return undefined;
+  const candidate = resolve(root, `.${pathname}`);
   if (!inside(root, candidate) || !existsSync(candidate)) return undefined;
   const file = realpathSync(candidate);
   return inside(root, file) ? file : undefined;
 }
 
 function assetSize(context: AssetContext, ref: AssetReference, base: URL): number {
-  const url = new URL(ref.url, base);
+  const url = parseUrl(ref.url, base);
+  if (url === undefined) return 0;
   const file = resolveAsset(context.root, url);
   if (file === undefined || context.seen.has(file)) return 0;
   context.seen.add(file);
@@ -81,7 +96,7 @@ export function pageSize(buildDir: string, file: string): number {
   const html = readFileSync(file);
   const { base, assets } = htmlReferences(html.toString('utf8'));
   const pageUrl = new URL(pageName(buildDir, file), buildOrigin);
-  const baseUrl = base === undefined ? pageUrl : new URL(base, pageUrl);
+  const baseUrl = base === undefined ? pageUrl : (parseUrl(base, pageUrl) ?? pageUrl);
   const context: AssetContext = { root: realpathSync(buildDir), seen: new Set<string>() };
   return (
     gzipSync(html).byteLength +
