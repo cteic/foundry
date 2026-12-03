@@ -1,7 +1,13 @@
 import { styled } from '@tamagui/core';
 import { Input, type InputProps } from '@tamagui/input';
 
-import { controlStyle, controlVariants, FieldShell, type FieldBaseProps } from './field-frame.js';
+import {
+  controlStyle,
+  controlVariants,
+  FieldShell,
+  webRequired,
+  type FieldBaseProps,
+} from './field-frame.js';
 
 const FieldInput = styled(Input, {
   name: 'FieldInput',
@@ -35,7 +41,9 @@ export function Field({
       id={id}
       aria-describedby={describedBy}
     >
-      {(control) => <FieldInput {...control} {...rest} />}
+      {(control) => (
+        <FieldInput {...control} {...webRequired(control['aria-required'])} {...rest} />
+      )}
     </FieldShell>
   );
 }

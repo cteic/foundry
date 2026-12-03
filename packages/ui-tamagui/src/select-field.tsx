@@ -5,6 +5,7 @@ import {
   controlStyle,
   controlVariants,
   FieldShell,
+  webRequired,
   type FieldBaseProps,
   type FieldControlProps,
 } from './field-frame.js';
@@ -118,7 +119,7 @@ function WebSelectControl({
       {...rest}
       {...definedOnly({ name, 'aria-describedby': describedBy })}
       // The browser then refuses to submit a form while the placeholder is still showing.
-      required={control['aria-required']}
+      {...webRequired(control['aria-required'])}
       value={value ?? ''}
       onChange={(event) => {
         const { target } = event;
