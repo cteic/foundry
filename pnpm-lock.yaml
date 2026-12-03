@@ -109,18 +109,9 @@ importers:
 
   fixtures/ui-demo:
     dependencies:
-      '@cteic/ui-tamagui':
-        specifier: workspace:*
-        version: link:../../packages/ui-tamagui
       '@tamagui/animations-css':
         specifier: 3.3.3
         version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      '@tamagui/core':
-        specifier: 3.3.3
-        version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
@@ -128,12 +119,21 @@ importers:
       '@cteic/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      '@cteic/ui-tamagui':
+        specifier: workspace:*
+        version: link:../../packages/ui-tamagui
+      '@tamagui/core':
+        specifier: 3.3.3
+        version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -145,7 +145,7 @@ importers:
     dependencies:
       '@cteic/fixture-ui-demo':
         specifier: workspace:*
-        version: file:fixtures/ui-demo(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
+        version: file:fixtures/ui-demo(1f8e652be49907029211878d8c0e3ab3)
       '@cteic/ui-tamagui':
         specifier: workspace:*
         version: file:packages/ui-tamagui(@tamagui/core@3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -1174,6 +1174,10 @@ packages:
 
   '@cteic/fixture-ui-demo@file:fixtures/ui-demo':
     resolution: {directory: fixtures/ui-demo, type: directory}
+    peerDependencies:
+      '@cteic/ui-tamagui': workspace:*
+      '@tamagui/core': 3.3.3
+      react: 19.3.1
 
   '@cteic/ui-tamagui@file:packages/ui-tamagui':
     resolution: {directory: packages/ui-tamagui, type: directory}
@@ -4971,9 +4975,9 @@ snapshots:
 
   '@conventional-changelog/template@1.4.1': {}
 
-  '@cteic/fixture-ui-demo@file:fixtures/ui-demo(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))':
+  '@cteic/fixture-ui-demo@file:fixtures/ui-demo(1f8e652be49907029211878d8c0e3ab3)':
     dependencies:
-      '@cteic/ui-tamagui': link:packages/ui-tamagui
+      '@cteic/ui-tamagui': file:packages/ui-tamagui(@tamagui/core@3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@tamagui/animations-css': 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@tamagui/core': 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react: 19.3.1

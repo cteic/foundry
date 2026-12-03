@@ -26,10 +26,15 @@ export {
   PlatformProvider,
   useAnnouncer,
   useCopyText,
+  usePickOption,
   type Announce,
   type CopyText,
+  type PickOption,
+  type PickOptionRequest,
   type PlatformProviderProps,
+  type SelectOption,
 } from './platform.js';
+export { SelectField, type SelectFieldProps } from './select-field.js';
 export {
   Stack,
   StackItem,
