@@ -34,10 +34,19 @@ function fontStack(stack: string): Token {
   return { $type: 'fontFamily', $value: families };
 }
 
+function groupName(name: string): string {
+  if (name === '' || name.startsWith('$') || /[.{}]/.test(name)) {
+    throw new Error(`Theme "${name}" cannot be used as a design-token group name`);
+  }
+  return name;
+}
+
 /** Builds the tokens in the W3C Design Tokens format, version 2025.10, for design tools. */
 export function toDesignTokens(themes: readonly Theme[]) {
   return {
-    color: Object.fromEntries(themes.map((theme) => [theme.name, mapValues(theme.colors, color)])),
+    color: Object.fromEntries(
+      themes.map((theme) => [groupName(theme.name), mapValues(theme.colors, color)])
+    ),
     space: mapValues(space, dimension),
     radius: mapValues(radius, dimension),
     fontSize: mapValues(fontSize, dimension),

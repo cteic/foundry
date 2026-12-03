@@ -86,6 +86,15 @@ describe('toDesignTokens', () => {
     });
   });
 
+  it.each(['', '$schema', 'brand.light', 'brand{light}'])(
+    'rejects the theme name "%s", which design tools cannot read as a group',
+    (name) => {
+      expect(() => toDesignTokens([{ ...defaultLightTheme, name }])).toThrow(
+        'cannot be used as a design-token group name'
+      );
+    }
+  );
+
   it('writes sizes, durations, curves and font stacks in the W3C shapes', () => {
     expect(tokens.space.md).toEqual({ $type: 'dimension', $value: { value: 16, unit: 'px' } });
     expect(tokens.duration.press).toEqual({
@@ -140,6 +149,18 @@ describe('code generators', () => {
     expect(output).toContain('EasingOut');
   });
 
+  it('rejects Go theme names that collide or cannot start an exported identifier', () => {
+    expect(() =>
+      toGo([
+        { ...defaultLightTheme, name: 'user-accent' },
+        { ...defaultDarkTheme, name: 'user_accent' },
+      ])
+    ).toThrow('duplicate generated identifier');
+    expect(() => toGo([{ ...defaultLightTheme, name: '2024-light' }])).toThrow(
+      'cannot be written as an exported Go identifier'
+    );
+  });
+
   it('expands shorthand Kotlin colours into opaque eight-digit ARGB', () => {
     const shorthand = {
       ...defaultLightTheme,
@@ -179,6 +200,17 @@ describe('code generators', () => {
       'Invalid Kotlin package name'
     );
   });
+
+  it.each(['func', 'type', '_'])('rejects the Go keyword "%s" as a package name', (name) => {
+    expect(() => toGo(themes, { packageName: name })).toThrow('Invalid Go package name');
+  });
+
+  it.each(['com.example.object', 'fun', 'when.ui'])(
+    'rejects the Kotlin package name "%s", which contains a hard keyword',
+    (name) => {
+      expect(() => toKotlin(themes, { packageName: name })).toThrow('Invalid Kotlin package name');
+    }
+  );
 
   it.each(outputFormats)('%s output is the same on every run and ends with a newline', (format) => {
     const output = generate(format, themes);

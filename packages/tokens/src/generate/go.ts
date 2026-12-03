@@ -2,13 +2,53 @@ import { parseHex } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { float, hexByte, pascalCase } from './naming.ts';
+import { float, hexByte, pascalCase, themeNames } from './naming.ts';
 
 export interface GoOptions {
   packageName?: string | undefined;
 }
 
 type Assignment = readonly [name: string, value: string];
+
+const KEYWORDS = new Set([
+  'break',
+  'case',
+  'chan',
+  'const',
+  'continue',
+  'default',
+  'defer',
+  'else',
+  'fallthrough',
+  'for',
+  'func',
+  'go',
+  'goto',
+  'if',
+  'import',
+  'interface',
+  'map',
+  'package',
+  'range',
+  'return',
+  'select',
+  'struct',
+  'switch',
+  'type',
+  'var',
+]);
+
+function isPackageName(name: string): boolean {
+  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name) && name !== '_' && !KEYWORDS.has(name);
+}
+
+function themeIdentifier(name: string): string {
+  const identifier = pascalCase(name);
+  if (!/^[A-Z]/.test(identifier)) {
+    throw new Error(`Theme "${name}" cannot be written as an exported Go identifier`);
+  }
+  return identifier;
+}
 
 /** gofmt lines up the `=` signs in a block, so each name is padded to the longest one. */
 function aligned(assignments: readonly Assignment[]): string[] {
@@ -34,7 +74,7 @@ function rgba(hex: string): string {
 
 /** Writes the tokens as a Go file that uses only the standard library. */
 export function toGo(themes: readonly Theme[], { packageName = 'tokens' }: GoOptions = {}): string {
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(packageName)) throw new Error('Invalid Go package name');
+  if (!isPackageName(packageName)) throw new Error('Invalid Go package name');
   const numbers = aligned([
     ...constants('Space', space, float),
     ...constants('Radius', radius, float),
@@ -46,9 +86,9 @@ export function toGo(themes: readonly Theme[], { packageName = 'tokens' }: GoOpt
       `Easing${pascalCase(name)}`,
       `[4]float64{${value.map(String).join(', ')}}`,
     ]),
-    ...themes.flatMap((theme) =>
+    ...themeNames(themes, themeIdentifier).flatMap(({ theme, identifier }) =>
       Object.entries(theme.colors).map(([role, hex]): Assignment => [
-        `${pascalCase(theme.name)}${pascalCase(role)}`,
+        `${identifier}${pascalCase(role)}`,
         rgba(hex),
       ])
     ),

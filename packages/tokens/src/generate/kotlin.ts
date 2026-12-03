@@ -8,6 +8,43 @@ export interface KotlinOptions {
   packageName?: string | undefined;
 }
 
+const HARD_KEYWORDS = new Set([
+  'as',
+  'break',
+  'class',
+  'continue',
+  'do',
+  'else',
+  'false',
+  'for',
+  'fun',
+  'if',
+  'in',
+  'interface',
+  'is',
+  'null',
+  'object',
+  'package',
+  'return',
+  'super',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'typealias',
+  'typeof',
+  'val',
+  'var',
+  'when',
+  'while',
+]);
+
+function isPackageName(name: string): boolean {
+  return name
+    .split('.')
+    .every((part) => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(part) && !HARD_KEYWORDS.has(part));
+}
+
 function group(name: string, lines: readonly string[]): string {
   return [`    object ${name} {`, ...lines.map((line) => `        ${line}`), '    }'].join('\n');
 }
@@ -23,7 +60,7 @@ export function toKotlin(
   themes: readonly Theme[],
   { packageName = 'ie.cteic.tokens' }: KotlinOptions = {}
 ): string {
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(packageName)) {
+  if (!isPackageName(packageName)) {
     throw new Error('Invalid Kotlin package name');
   }
   const groups = [
