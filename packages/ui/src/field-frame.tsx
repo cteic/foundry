@@ -27,6 +27,8 @@ export interface FieldFrameProps extends FieldBaseProps {
   className: string | undefined;
   describedBy: string | undefined;
   invalid: AriaAttributes['aria-invalid'];
+  /** Shown at the end of the label row, such as a range field's current value. */
+  labelAside?: ReactNode;
   children: (control: FieldControlProps) => ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function FieldFrame({
   className,
   describedBy: describedByProp,
   invalid = false,
+  labelAside,
   children,
 }: FieldFrameProps) {
   const generatedId = useId();
@@ -55,14 +58,7 @@ export function FieldFrame({
 
   return (
     <div className={joinDefined(['cteic-field', className])}>
-      <label className="cteic-field__label" htmlFor={controlId}>
-        {label}
-        {required === true && (
-          <span className="cteic-field__required" aria-hidden="true">
-            {' *'}
-          </span>
-        )}
-      </label>
+      <FieldLabelRow label={label} controlId={controlId} required={required} aside={labelAside} />
       {hasHint && (
         <p id={hintId} className="cteic-field__hint">
           {hint}
@@ -80,6 +76,33 @@ export function FieldFrame({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+interface FieldLabelRowProps {
+  label: string;
+  controlId: string;
+  required: boolean | undefined;
+  aside: ReactNode;
+}
+
+function FieldLabelRow({ label, controlId, required, aside }: FieldLabelRowProps) {
+  const fieldLabel = (
+    <label className="cteic-field__label" htmlFor={controlId}>
+      {label}
+      {required === true && (
+        <span className="cteic-field__required" aria-hidden="true">
+          {' *'}
+        </span>
+      )}
+    </label>
+  );
+  if (aside === undefined) return fieldLabel;
+  return (
+    <div className="cteic-field__label-row">
+      {fieldLabel}
+      {aside}
     </div>
   );
 }

@@ -5,8 +5,10 @@ import {
   Disclosure,
   Heading,
   Notice,
+  RangeField,
   SecretField,
   SecretValue,
+  SegmentedControl,
   Skeleton,
   Spinner,
   Text,
@@ -97,6 +99,35 @@ export function SecretPassThrough({ text, count, flag }: PassThroughProps) {
         copy={undefined}
         onCopied={undefined}
         onCopyError={undefined}
+      />
+    </>
+  );
+}
+
+export function ChoicePassThrough({ text, count, flag }: PassThroughProps) {
+  return (
+    <>
+      <SegmentedControl
+        label="Theme"
+        hint={text}
+        error={text}
+        options={[{ value: 'light', label: 'Light', isDisabled: flag }]}
+        value="light"
+        onChange={(theme: 'light') => theme}
+        name={text}
+        isLabelHidden={flag}
+        size={undefined}
+      />
+      <RangeField
+        label="Cap"
+        hint={text}
+        error={text}
+        min={0}
+        max={10}
+        step={count}
+        value={5}
+        onChange={() => undefined}
+        formatValue={undefined}
       />
     </>
   );

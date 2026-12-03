@@ -60,6 +60,9 @@ const nonTextPairs: [ColorRole, ColorRole][] = [
   ['focus', 'successBg'],
   ['focus', 'warningBg'],
   ['focus', 'dangerBg'],
+  // A RangeField's track and thumb, and a checked SegmentedControl option against the page.
+  ['primary', 'bg'],
+  ['primary', 'surface'],
 ];
 
 it.each(

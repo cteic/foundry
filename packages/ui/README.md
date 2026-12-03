@@ -2,26 +2,28 @@
 
 Accessible React primitives for cteic web apps. The package has no runtime dependencies beyond React 19. Styles ship as one plain CSS file driven by CSS custom properties, so it works next to Tailwind, CSS modules or no styling system at all.
 
-| Component       | What it renders                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| `Button`        | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
-| `Badge`         | A short status label in five tones                                                           |
-| `Card`          | A surface. With a `title`, it renders a named region with a heading                          |
-| `Field`         | A label, an input, an optional hint and an optional error, wired together for screen readers |
-| `TextAreaField` | `Field` with a multi-line `<textarea>`                                                       |
-| `SelectField`   | `Field` with a native `<select>`                                                             |
-| `SecretField`   | A masked input with a reveal button, for passwords, keys and recovery words                  |
-| `SecretValue`   | A masked read-only secret with reveal and copy buttons                                       |
-| `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
-| `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
-| `Stack`         | A flex layout with token-based gaps                                                          |
-| `Heading`       | An `h1` to `h6` whose visual size is set apart from its level                                |
-| `Notice`        | A message block in four tones, announced as a status or an alert                             |
-| `Spinner`       | An indeterminate loading indicator, labelled or decorative                                   |
-| `Skeleton`      | A placeholder that holds the space of content still loading                                  |
-| `Disclosure`    | A summary that shows and hides a panel, on native `<details>`                                |
-| `Dialog`        | A modal on native `<dialog>`, with initial focus control and a bottom-sheet option           |
-| `Text`          | Body text in five variants, on the element you choose                                        |
+| Component          | What it renders                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `Button`           | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
+| `Badge`            | A short status label in five tones                                                           |
+| `Card`             | A surface. With a `title`, it renders a named region with a heading                          |
+| `Field`            | A label, an input, an optional hint and an optional error, wired together for screen readers |
+| `TextAreaField`    | `Field` with a multi-line `<textarea>`                                                       |
+| `SelectField`      | `Field` with a native `<select>`                                                             |
+| `SegmentedControl` | Joined buttons for one choice of a few, on a native radio group                              |
+| `RangeField`       | A labelled native range input with its value shown in an `<output>`                          |
+| `SecretField`      | A masked input with a reveal button, for passwords, keys and recovery words                  |
+| `SecretValue`      | A masked read-only secret with reveal and copy buttons                                       |
+| `CopyButton`       | A button that copies a value and announces "Copied" or "Could not copy"                      |
+| `MonoValue`        | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `Stack`            | A flex layout with token-based gaps                                                          |
+| `Heading`          | An `h1` to `h6` whose visual size is set apart from its level                                |
+| `Notice`           | A message block in four tones, announced as a status or an alert                             |
+| `Spinner`          | An indeterminate loading indicator, labelled or decorative                                   |
+| `Skeleton`         | A placeholder that holds the space of content still loading                                  |
+| `Disclosure`       | A summary that shows and hides a panel, on native `<details>`                                |
+| `Dialog`           | A modal on native `<dialog>`, with initial focus control and a bottom-sheet option           |
+| `Text`             | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
 
@@ -409,6 +411,64 @@ import { Heading, Text } from '@cteic/ui';
 | `'muted'` | Secondary text in the muted colour, still 4.5:1 contrast       |
 | `'small'` | 14px muted text, for dense tables and footnotes only           |
 | `'mono'`  | Hashes, amounts and code, with tabular figures                 |
+
+## SegmentedControl
+
+```tsx
+import { SegmentedControl, type SegmentedOption } from '@cteic/ui';
+
+type Theme = 'system' | 'light' | 'dark';
+
+const themes: readonly SegmentedOption<Theme>[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+<SegmentedControl
+  label="Colour theme"
+  isLabelHidden
+  options={themes}
+  value={theme}
+  onChange={setTheme}
+/>;
+```
+
+It looks like a row of joined buttons, and it is a native radio group in a `<fieldset>`, with the `label` as its `<legend>`. The browser supplies the keyboard model: the group is one tab stop, the arrow keys move to the next choice and select it, and a screen reader says "Light, radio button, 2 of 3". `onChange` gets the option's value with its literal type, so `setTheme` needs no cast.
+
+Use it for two to five short choices that take effect at once, such as a theme or a playback speed. For more choices, or for a value inside a form that is submitted later, use `SelectField`.
+
+| Prop            | What it does                                              | Default   |
+| --------------- | --------------------------------------------------------- | --------- |
+| `options`       | `{ value, label, isDisabled? }` in display order          | Required  |
+| `value`         | The selected value. The control is always controlled      | Required  |
+| `hint`, `error` | Wired to the group with `aria-describedby`, as on `Field` | None      |
+| `isLabelHidden` | Hides the legend on screen. It still names the group      | `false`   |
+| `name`          | The radios' name. Set it to submit the value with a form  | Generated |
+| `size`          | `'sm'` (32px) or `'md'` (44px)                            | `'md'`    |
+
+The selected segment takes the primary colour, a disabled one is struck through, and the focus ring sits inside the focused segment.
+
+## RangeField
+
+```tsx
+import { RangeField } from '@cteic/ui';
+
+<RangeField
+  label="Spending cap"
+  hint="The agent refuses any invoice above this."
+  min={100}
+  max={10_000}
+  step={100}
+  value={cap}
+  onChange={setCap}
+  formatValue={(sats) => `${sats.toLocaleString()} sats`}
+/>;
+```
+
+A native `<input type="range">` with the label, hint and error wiring of `Field`. The current value shows at the end of the label row in an `<output>`. `formatValue` (default `String`) turns the number into the text shown there. The same text becomes the slider's `aria-valuetext`, so a screen reader reads "2,500 sats", not "2500". The `<output>` has `aria-live="off"`, because the slider already reads its value and every step would otherwise be read twice.
+
+`onChange` receives a number. The field is always controlled. The arrow keys, Page Up, Page Down, Home and End move it, as with any native range input.
 
 ## SecretField and SecretValue
 

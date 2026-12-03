@@ -537,6 +537,113 @@
   border-width: 2px;
 }
 
+.cteic-field__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cteic-space-sm);
+}
+
+/* RangeField */
+.cteic-range__output {
+  font-family: var(--cteic-font-mono);
+  font-size: var(--cteic-font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.cteic-range .cteic-field__input {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--cteic-color-primary);
+  cursor: pointer;
+}
+
+/* SegmentedControl */
+.cteic-segmented {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-segmented legend.cteic-field__label {
+  padding: 0;
+  margin-bottom: var(--cteic-space-xs);
+}
+
+.cteic-segmented__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  border: 1px solid var(--cteic-color-border-strong);
+  border-radius: var(--cteic-radius-sm);
+  overflow: hidden;
+}
+
+.cteic-segmented__option {
+  position: relative;
+  display: flex;
+}
+
+/* The radio covers its segment, so a click anywhere on it selects, and stays in the a11y tree. */
+.cteic-segmented__input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cteic-segmented__text {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--cteic-space-sm) var(--cteic-space-md);
+  box-sizing: border-box;
+  background: var(--cteic-color-bg);
+  color: var(--cteic-color-text);
+  font-size: var(--cteic-font-size-md);
+  font-weight: 600;
+}
+
+.cteic-segmented--sm .cteic-segmented__text {
+  min-height: 2rem;
+  padding: var(--cteic-space-xs) var(--cteic-space-sm);
+  font-size: var(--cteic-font-size-sm);
+}
+
+.cteic-segmented__option + .cteic-segmented__option .cteic-segmented__text {
+  border-inline-start: 1px solid var(--cteic-color-border-strong);
+}
+
+.cteic-segmented__input:checked + .cteic-segmented__text {
+  background: var(--cteic-color-primary);
+  color: var(--cteic-color-on-primary);
+}
+
+.cteic-segmented__input:focus-visible + .cteic-segmented__text {
+  outline: 2px solid var(--cteic-color-focus);
+  outline-offset: -4px;
+}
+
+.cteic-segmented__input:checked:focus-visible + .cteic-segmented__text {
+  outline-color: var(--cteic-color-on-primary);
+}
+
+.cteic-segmented__input:disabled + .cteic-segmented__text {
+  color: var(--cteic-color-text-muted);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
 /* CopyButton */
 .cteic-copy {
   display: inline-flex;
