@@ -1,10 +1,9 @@
 name: Pages deploy
 
 # Builds the repo and deploys it to Cloudflare Pages, then outputs the
-# deploy's origin. The branch decides what kind of deploy it is: a pull
-# request deploys a preview for its head branch, and a push to the Pages
-# project's production branch deploys production. Chain lighthouse.yml after
-# a preview:
+# deploy's origin. Pull requests use preview branches named pr-<number>.
+# Pushes must target the project's actual Cloudflare production branch.
+# Chain lighthouse.yml after a preview:
 #
 #   lighthouse:
 #     needs: deploy
@@ -67,8 +66,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-deploy-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages-deploy-${{ inputs.project-name }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
+  # Do not cancel a running deployment that may already have published.
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -83,10 +83,15 @@ jobs:
       PROJECT: ${{ inputs.project-name }}
       BUILD_DIR: ${{ inputs.build-dir }}
       WRANGLER_VERSION: ${{ inputs.wrangler-version }}
-      BRANCH: ${{ github.head_ref || github.ref_name }}
+      EVENT_NAME: ${{ github.event_name }}
     steps:
-      - name: Check the inputs
+      - name: Check the inputs and select the target
+        id: target
         env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PR_NUMBER: ${{ github.event.number }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HAS_TOKEN: ${{ secrets.cloudflare-api-token != '' }}
           HAS_ACCOUNT: ${{ secrets.cloudflare-account-id != '' }}
         run: |
@@ -100,6 +105,19 @@ jobs:
           [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{0,57}$ ]] || fail "project-name must be lower-case letters, digits and hyphens."
           [[ "$BUILD_DIR" != /* && "$BUILD_DIR" != *..* ]] || fail "build-dir must be a path inside the repo."
           [[ "$WRANGLER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "wrangler-version must be an exact version, such as 4.169.1"
+          case "$EVENT_NAME" in
+            pull_request)
+              [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || fail "Only same-repository pull requests can deploy previews."
+              [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail "A preview requires a pull request number."
+              branch="pr-$PR_NUMBER"
+              ;;
+            push)
+              [[ "$REF_TYPE" == branch && -n "$REF_NAME" ]] || fail "Production deployment requires a branch push."
+              branch="$REF_NAME"
+              ;;
+            *) fail "Deployments require a pull request or branch push." ;;
+          esac
+          printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -117,16 +135,38 @@ jobs:
       - name: Deploy
         id: deploy
         env:
+          BRANCH: ${{ steps.target.outputs.branch }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare-api-token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.cloudflare-account-id }}
         run: |
           set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || fail "Cloudflare account ID is not a valid account identifier."
+          # Check the live Pages setting immediately before making any change.
+          production_branch=$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" |
+            jq -er 'select(.success == true) | .result.production_branch | select(type == "string" and length > 0)') ||
+            fail "Unable to verify the Pages production branch. No deployment was attempted."
+          case "$EVENT_NAME" in
+            pull_request)
+              [[ "${BRANCH,,}" != "${production_branch,,}" ]] || fail "A preview cannot target the Pages production branch."
+              ;;
+            push)
+              [[ "$BRANCH" == "$production_branch" ]] || fail "The pushed branch does not match the Pages production branch."
+              ;;
+            *) fail "Unsupported deployment event." ;;
+          esac
+          printf 'Deployment target: %s (%s), commit %s. Verify Cloudflare state before retrying an interrupted run.\n' \
+            "$PROJECT" "$BRANCH" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           npx --yes "wrangler@$WRANGLER_VERSION" pages deploy "$BUILD_DIR" \
             --project-name="$PROJECT" --branch="$BRANCH" --commit-dirty=true | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -Eo 'https://[A-Za-z0-9-]+\.[A-Za-z0-9-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)
           if [ -z "$url" ]; then
-            echo "::error::No deploy URL in the wrangler output."
-            exit 1
+            fail "The deploy command returned without a URL. Check Cloudflare deployment history before retrying."
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed $BRANCH: $url" >> "$GITHUB_STEP_SUMMARY"
