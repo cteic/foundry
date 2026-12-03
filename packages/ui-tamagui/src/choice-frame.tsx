@@ -59,7 +59,7 @@ export const choiceBoxStyle = {
   outlineOffset: { 'focus-visible': 2 },
 } as const;
 
-/** Order matters: `disabled` comes last so it wins over `isChecked`. */
+/** Pass `disabled` after `isChecked` and `invalid`: the last variant prop wins. */
 export const choiceBoxVariants = {
   isChecked: {
     true: { borderColor: 'primary' },
