@@ -24,7 +24,6 @@ func TestCheck(t *testing.T) {
 		{file: "language-only.mod", wantRules: []report.Rule{RuleToolchainPinned}},
 		{file: "no-go.mod", wantRules: []report.Rule{RuleGoDirective}},
 		{file: "old-toolchain.mod", wantRules: []report.Rule{RuleToolchainOlder}},
-		{file: "toolchain-default.mod", wantRules: nil},
 		{file: "local-replace.mod", wantRules: []report.Rule{RuleLocalReplace}, wantRequirement: true},
 	}
 	for _, test := range tests {
@@ -46,6 +45,17 @@ func TestCheck(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestCheckRejectsUnknownToolchain(t *testing.T) {
+	t.Parallel()
+	_, findings, err := Check("go.mod", []byte("module example.com/mod\ngo 1.27.4\ntoolchain go1.bogus\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rules(findings); !slices.Equal(got, []report.Rule{RuleToolchainPinned}) {
+		t.Errorf("unexpected rules: %v", got)
 	}
 }
 

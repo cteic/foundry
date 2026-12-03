@@ -74,8 +74,14 @@ func checkToolchain(name string, file *modfile.File) []report.Finding {
 		}
 		return nil
 	}
-	// "toolchain default" is valid and names no release.
-	if version.IsValid(file.Toolchain.Name) && version.Compare(file.Toolchain.Name, goVersion) < 0 {
+	if !version.IsValid(file.Toolchain.Name) {
+		return []report.Finding{{
+			Rule:    RuleToolchainPinned,
+			File:    name,
+			Message: fmt.Sprintf("toolchain %q is not a valid Go version", file.Toolchain.Name),
+		}}
+	}
+	if version.Compare(file.Toolchain.Name, goVersion) < 0 {
 		return []report.Finding{{
 			Rule:    RuleToolchainOlder,
 			File:    name,
