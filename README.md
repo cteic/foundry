@@ -15,6 +15,12 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 
 [docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
 
+A new marketing site starts from the template, which already meets the bar:
+
+```sh
+pnpm dlx degit cteic/foundry/templates/marketing-site my-site
+```
+
 ## Config packages
 
 Each package is published to npm under `@cteic`.
@@ -115,6 +121,17 @@ export default createPlaywrightConfig({
 });
 ```
 
+`@cteic/playwright-config/a11y` fails a test on any axe violation of WCAG 2.2 AA or axe's best practices, with one line per rule and its first failing element. It needs `@axe-core/playwright` installed.
+
+```ts
+import { expectNoA11yViolations } from '@cteic/playwright-config/a11y';
+
+test('home has no accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await expectNoA11yViolations(page);
+});
+```
+
 ### `@cteic/commitlint-config`
 
 ```js
@@ -130,6 +147,10 @@ Both forms also reject a commit message that credits a coding tool, through the 
 ### `@cteic/charts`
 
 Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path strings with no React and no DOM. `@cteic/charts/react` wraps them in components: price, line, area, depth and sparkline charts. See [packages/charts/README.md](packages/charts/README.md).
+
+### `@cteic/page-weight`
+
+CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
 
 ### `@cteic/posthog`
 
@@ -230,6 +251,33 @@ jobs:
       rust: true
       rust-working-directory: apps/desktop/src-tauri
 ```
+
+### Pages deploy
+
+`.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview for its branch, and a push to the Pages project's production branch deploys production. Chain `lighthouse.yml` after a preview:
+
+```yaml
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: cteic/foundry/.github/workflows/pages-deploy.yml@<commit sha>
+    with:
+      project-name: my-site
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  lighthouse:
+    if: github.event_name == 'pull_request'
+    needs: deploy
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/lighthouse.yml@<commit sha>
+    with:
+      url: ${{ needs.deploy.outputs.url }}
+```
+
+A pull request from a fork has no secrets, so the `if` skips it.
 
 ### PR clean
 
