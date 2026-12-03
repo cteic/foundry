@@ -125,11 +125,37 @@ test('a Next.js major moves next and its companions together', () => {
   }
 });
 
-test('other non-major updates stay in the weekly batch', () => {
+test('other non-major updates share one weekly batch that merges once checks pass', () => {
   const result = settle({ name: 'zod', updateType: 'minor', currentVersion: '4.1.0' });
   assert.equal(result.groupName, 'non-major dependencies');
-  assert.notEqual(result.automerge, true);
+  assert.equal(result.automerge, true);
+  assert.equal(result.platformAutomerge, false);
   assert.equal(result.minimumReleaseAge, undefined);
+});
+
+test('a major of any other package waits for review', () => {
+  const result = settle({ name: 'zod', updateType: 'major', currentVersion: '4.1.0' });
+  assert.notEqual(result.automerge, true);
+  assert.deepEqual(result.addLabels, ['major']);
+});
+
+test('a minor on 0.x stays out of the auto-merged batch', () => {
+  const result = settle({ name: 'some-lib', updateType: 'minor', currentVersion: '0.4.0' });
+  assert.notEqual(result.groupName, 'non-major dependencies');
+  assert.notEqual(result.automerge, true);
+});
+
+test('GitHub Actions majors are never auto-merged', () => {
+  const actions = preset.packageRules.filter(
+    (rule) => rule.automerge === true && rule.matchManagers?.includes('github-actions')
+  );
+  assert.equal(actions.length, 1);
+  assert.ok(!actions[0].matchUpdateTypes.includes('major'));
+});
+
+test('lockfile maintenance merges once checks pass', () => {
+  assert.equal(preset.lockFileMaintenance.automerge, true);
+  assert.equal(preset.lockFileMaintenance.platformAutomerge, false);
 });
 
 test('a package that has never been released ships its first version as 1.0.0', () => {

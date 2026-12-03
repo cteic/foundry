@@ -19,7 +19,9 @@
   "labels": ["dependencies"],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 9am on monday"]
+    "schedule": ["before 9am on monday"],
+    "automerge": true,
+    "platformAutomerge": false
   },
   "vulnerabilityAlerts": {
     "enabled": true,
@@ -30,15 +32,24 @@
   "osvVulnerabilityAlerts": true,
   "packageRules": [
     {
-      "description": "One weekly PR for all non-major updates of stable packages.",
+      "description": "One weekly PR for all non-major updates of stable packages. It merges on its own once checks pass, so only a failing batch needs review.",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchCurrentVersion": "!/^v?0\\./",
-      "groupName": "non-major dependencies"
+      "groupName": "non-major dependencies",
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Group GitHub Actions digest and version bumps.",
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
+    },
+    {
+      "description": "GitHub Actions digest, minor and patch bumps merge on their own once checks pass. Majors wait for review.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Major updates get their own PR and the major label so they are reviewed on purpose.",
