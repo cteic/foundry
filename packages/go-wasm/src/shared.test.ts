@@ -197,14 +197,55 @@ describe('createSharedGoWasm', () => {
     }
     const shared = createSharedGoWasm({ load });
 
-    await shared.acquire({ source: EMPTY_MODULE, namespace: 'a' });
-    await shared.acquire({ source: EMPTY_MODULE, namespace: 'a' });
-    await shared.acquire({ source: EMPTY_MODULE, namespace: 'b' });
+    const first = await shared.acquire({ source: EMPTY_MODULE, namespace: 'a' });
+    const second = await shared.acquire({ source: EMPTY_MODULE, namespace: 'a' });
+    const other = await shared.acquire({ source: EMPTY_MODULE, namespace: 'b' });
     shared.release('unknown');
 
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
     expect(loads).toEqual(['a', 'b']);
     expect(shared.holders('a')).toBe(2);
     expect(shared.holders('unknown')).toBe(0);
+  });
+
+  it('loads again from the source of the latest acquire', async () => {
+    const sources: LoadGoWasmOptions['source'][] = [];
+    let closes = 0;
+    function load(options: LoadGoWasmOptions): Promise<GoWasmModule> {
+      sources.push(options.source);
+      if (sources.length === 1) return Promise.reject(new Error('network down'));
+      return Promise.resolve({
+        goVersion: 'go1.27.4',
+        timing: { compileMs: 0, readyMs: 0, totalMs: 0 },
+        call: () => {
+          throw new Error('not used');
+        },
+        close() {
+          closes += 1;
+          return Promise.resolve();
+        },
+      });
+    }
+    const shared = createSharedGoWasm({ load });
+    const failed = new Uint8Array([1]);
+    const opened = new Uint8Array([2]);
+    const reopened = new Uint8Array([3]);
+
+    await expect(shared.acquire({ source: failed, namespace: 'fresh' })).rejects.toThrow();
+    const retried = await shared.acquire({ source: opened, namespace: 'fresh' });
+    const ignored = await shared.acquire({ source: new Uint8Array([9]), namespace: 'fresh' });
+    expect(ignored).toBe(retried);
+    shared.release('fresh');
+    shared.release('fresh');
+    shared.release('fresh');
+    await vi.waitFor(() => {
+      expect(closes).toBe(1);
+    });
+    const again = await shared.acquire({ source: reopened, namespace: 'fresh' });
+
+    expect(again).not.toBe(retried);
+    expect(sources).toEqual([failed, opened, reopened]);
   });
 
   it('lets a failed load be retried under the same namespace', async () => {

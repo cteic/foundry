@@ -90,8 +90,9 @@ export interface SharedGoWasmOptions {
  */
 export interface SharedGoWasm {
   /**
-   * Loads the module for `options.namespace`, or returns the loaded one. Later calls with
-   * the same namespace reuse the first call's options.
+   * Loads the module for `options.namespace`, or returns the loaded one, whatever options
+   * the later call passes. Each new load, after a close or a failed load, uses the options
+   * of the latest call, so pass a fresh `source` every time: a `Response` reads only once.
    */
   acquire: (options: LoadGoWasmOptions) => Promise<GoWasmModule>;
   /** Gives up one hold on a namespace. Unknown namespaces are ignored. */
@@ -116,12 +117,14 @@ export interface SharedGoWasm {
 export function createSharedGoWasm(options: SharedGoWasmOptions = {}): SharedGoWasm {
   const load = options.load ?? loadGoWasm;
   const resources = new Map<string, SharedResource<GoWasmModule>>();
+  const latestOptions = new Map<string, LoadGoWasmOptions>();
 
   function resourceFor(loadOptions: LoadGoWasmOptions): SharedResource<GoWasmModule> {
+    latestOptions.set(loadOptions.namespace, loadOptions);
     const existing = resources.get(loadOptions.namespace);
     if (existing !== undefined) return existing;
     const created = createSharedResource({
-      open: () => load(loadOptions),
+      open: () => load(latestOptions.get(loadOptions.namespace) ?? loadOptions),
       close: (module) => module.close(),
       ...(options.closeDelayMs === undefined ? {} : { closeDelayMs: options.closeDelayMs }),
     });
