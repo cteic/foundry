@@ -274,9 +274,9 @@ function WebRadio({ value, label, isChecked, isDisabled, group }: RadioControlPr
           value={value}
           checked={isChecked}
           required={group.required}
-          disabled={isDisabled}
           isChecked={isChecked}
           invalid={group.invalid}
+          disabled={isDisabled}
           onChange={(event) => {
             const { target } = event;
             if (target instanceof HTMLInputElement && target.checked) {

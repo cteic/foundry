@@ -57,7 +57,7 @@ const THUMB_INSET = (TRACK_HEIGHT - 2 * TRACK_BORDER - THUMB_SIZE) / 2;
 /** How far the thumb slides: the inner width less the thumb and its inset on both sides. */
 const THUMB_TRAVEL = TRACK_WIDTH - 2 * TRACK_BORDER - THUMB_SIZE - 2 * THUMB_INSET;
 
-/** Order matters: `disabled` comes last so it wins over `isChecked`. */
+/** Pass `disabled` after `isChecked`: the last variant prop wins. */
 const SwitchTrack = styled(View, {
   name: 'SwitchTrack',
   position: 'relative',

@@ -37,17 +37,21 @@ const NativeCheckboxBox = styled(View, {
   variants: checkboxBoxVariants,
 });
 
-/** The tick. A shape as well as a fill, so the state never rests on colour alone. */
-const CheckMark = styled(Text, {
-  name: 'CheckMark',
+/** Centres the tick over the box. Clicks pass through to the input underneath. */
+const CheckMarkFrame = styled(View, {
+  name: 'CheckMarkFrame',
   position: 'absolute',
   top: 0,
   left: 0,
   width: CHOICE_BOX_SIZE,
   height: CHOICE_BOX_SIZE,
-  lineHeight: CHOICE_BOX_SIZE,
-  textAlign: 'center',
+  alignItems: 'center',
+  justifyContent: 'center',
   pointerEvents: 'none',
+});
+
+const CheckMarkGlyph = styled(Text, {
+  name: 'CheckMark',
   fontFamily: 'body',
   fontSize: 'md',
   fontWeight: '700',
@@ -59,6 +63,19 @@ const CheckMark = styled(Text, {
     },
   } as const,
 });
+
+interface CheckMarkProps {
+  disabled: boolean;
+}
+
+/** The tick. A shape as well as a fill, so the state never rests on colour alone. */
+function CheckMark({ disabled }: CheckMarkProps) {
+  return (
+    <CheckMarkFrame aria-hidden>
+      <CheckMarkGlyph disabled={disabled}>✓</CheckMarkGlyph>
+    </CheckMarkFrame>
+  );
+}
 
 export interface CheckboxProps {
   label: string;
@@ -140,11 +157,11 @@ function WebCheckboxControl({
           id={id}
           checked={checked}
           required={required}
-          disabled={disabled}
           aria-invalid={invalid}
           {...definedOnly({ name, value, 'aria-describedby': describedBy })}
           isChecked={checked}
           invalid={invalid}
+          disabled={disabled}
           onChange={(event) => {
             const { target } = event;
             if (target instanceof HTMLInputElement) {
@@ -152,11 +169,7 @@ function WebCheckboxControl({
             }
           }}
         />
-        {checked && (
-          <CheckMark aria-hidden disabled={disabled}>
-            ✓
-          </CheckMark>
-        )}
+        {checked && <CheckMark disabled={disabled} />}
       </ChoiceBoxSlot>
       <LabelText
         label={label}
@@ -198,11 +211,7 @@ function NativeCheckboxControl({
       }}
     >
       <NativeCheckboxBox isChecked={checked} invalid={invalid} disabled={disabled}>
-        {checked && (
-          <CheckMark aria-hidden disabled={disabled}>
-            ✓
-          </CheckMark>
-        )}
+        {checked && <CheckMark disabled={disabled} />}
       </NativeCheckboxBox>
       <LabelText
         label={label}
