@@ -8,3 +8,10 @@ export { Axis, type AxisProps } from './axis.js';
 export { Grid, type GridProps } from './grid.js';
 export { ChartTooltip, type TooltipProps } from './tooltip.js';
 export { Crosshair, type CrosshairProps } from './crosshair.js';
+export {
+  CandlestickChart,
+  type CandlestickChartProps,
+  type BollingerOptions,
+  type MovingAverageOptions,
+  type RsiOptions,
+} from './candlestick-chart.js';
