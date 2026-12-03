@@ -51,6 +51,7 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export { Switch, type SwitchProps } from './switch.js';
 export { VisuallyHidden } from './visually-hidden.js';
 export {
   Table,

@@ -13,6 +13,7 @@ import {
   RadioGroupItem,
   SelectField,
   Stack,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -80,6 +81,21 @@ function DeliveryGroup() {
         <RadioGroupItem value="express" label="Express" />
         <RadioGroupItem value="collect" label="Collect in store" disabled />
       </RadioGroup>
+    </View>
+  );
+}
+
+function SettingsSwitches() {
+  const [isNotifying, setIsNotifying] = useState(true);
+  return (
+    <View maxWidth={360}>
+      <Switch
+        label="Notifications"
+        hint="Sends a push message for each transfer"
+        checked={isNotifying}
+        onCheckedChange={setIsNotifying}
+      />
+      <Switch label="Beta features" disabled />
     </View>
   );
 }
@@ -194,6 +210,7 @@ export function Demo() {
         <CountryField />
         <UpdatesCheckbox />
         <DeliveryGroup />
+        <SettingsSwitches />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>
