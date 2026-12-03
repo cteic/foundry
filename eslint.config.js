@@ -4,7 +4,7 @@ import { react } from '@cteic/eslint-config/react';
 export default [
   ...createConfig({
     tsconfigRootDir: import.meta.dirname,
-    ignores: ['packages/eslint-config/src/fixtures/**'],
+    ignores: ['packages/eslint-config/src/fixtures/**', 'templates/**'],
     // Files over a size limit when the limits landed. Split one, then delete its line.
     oversized: [
       'packages/charts/src/core/area.ts',
