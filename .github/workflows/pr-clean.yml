@@ -28,7 +28,10 @@ jobs:
     # Bot PRs (Dependabot, Renovate, release bots) name tools in their bodies by
     # design. A dev to main release PR only carries commits this job already
     # checked on their way into dev.
+    # A workflow_dispatch run (a bot PR's required checks started by hand) has
+    # no PR to read, so it reports skipped like any other bot PR.
     if: >-
+      github.event_name == 'pull_request' &&
       github.event.pull_request.user.type != 'Bot' &&
       !(github.event.pull_request.head.ref == 'dev' && github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
