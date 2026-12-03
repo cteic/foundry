@@ -77,6 +77,9 @@ importers:
       '@playwright/test':
         specifier: 1.65.0
         version: 1.65.0
+      '@tamagui/web':
+        specifier: 3.3.3
+        version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
@@ -792,6 +795,9 @@ packages:
   '@radix-ui/colors@3.0.0':
     resolution: {integrity: sha512-FUOsGBkHrYJwCSEtWRCIfQbZG7q1e6DgxCIOe1SUQzDe/7rXXeA47s8yCn6fuTNQAj1Zq4oTFi9Yjp3wzElcxg==}
 
+  '@react-native/normalize-color@2.1.0':
+    resolution: {integrity: sha512-Z1jQI2NpdFJCVgpY+8Dq/Bt3d+YUi1928Q+/CZm/oh66fzM0RUl54vvuXlPJKybH4pdCZey1eDTPaLHkMPNgWA==}
+
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -899,6 +905,111 @@ packages:
   '@simple-libs/stream-utils@2.0.0':
     resolution: {integrity: sha512-fCTuZK4QBa+39Oz9l4OGfJfz+GpwCp3AqO7Zch3to99xHPgstVsRFpeQ8LNd2o1Gv8raL2mCFwiaHh7bFSp5DQ==}
     engines: {node: '>=22'}
+
+  '@tamagui/animation-helpers@3.3.3':
+    resolution: {integrity: sha512-5FA3mfG/mDXXl2vbuvUVVretg6dHfEZ2oCxPyDTq5PWblt5ne9LAKwF23U2yf+en3eb1mvJ7j15wa3WVsqY5ZQ==}
+
+  '@tamagui/compose-refs@3.3.3':
+    resolution: {integrity: sha512-y99kxyvER/e1cPb3fCaYjqFMGKns1qDJMiSkaQwH4o3qM+88squdLcJP7J/S0TSsVjrlWZrXs6QWvxZ99LQaBw==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/constants@3.3.3':
+    resolution: {integrity: sha512-tYNXg7dbt2hFUKPJe5YM2RfKURmlywmbZyGUT+UZq4yHVpl31Swf9GvPmpdNTwv5pk/dX9XIyl2zUD+BrhmeTg==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/dom@3.3.3':
+    resolution: {integrity: sha512-Xm62lfSLtmFlptT/M8HubyEmrKex43joFXhqURogvrshwkkrj7B/UVr/E0NzAmylRQbAgQu+kwzNYeUZkIa1WA==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/helpers@3.3.3':
+    resolution: {integrity: sha512-fZ/uRugt4NToiB7cDLeQ4Mxp7OE7zf+szlw0s6Ven2UCBoNBLaVMAm36KlK0s+LbzZQGacmA1EncpefMqoM2Vw==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/is-equal-shallow@3.3.3':
+    resolution: {integrity: sha512-hVbEgP6wE2QUEULz4Y6lL6u5qiQDAeXfQWONFDdz3UdVS9auoPNrJarr6ENE4DTP6gJiIPxaqe86hK1jkgTUHw==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/native@3.3.3':
+    resolution: {integrity: sha512-tO8b+XnDApGfPf69sfCyYVViIeJDjT1HAl9St4mPgD7GjwGFdPopd4mxDwQTBbuDjwLBFa0VOsuM0xTrsIYMyg==}
+    peerDependencies:
+      '@expo/ui': '*'
+      burnt: '*'
+      one: '*'
+      react: '*'
+      react-native: '*'
+      react-native-gesture-handler: '*'
+      react-native-keyboard-controller: '*'
+      react-native-safe-area-context: '*'
+      react-native-teleport: '*'
+      react-native-web: '*'
+      react-native-worklets-core: '*'
+      zeego: '*'
+    peerDependenciesMeta:
+      '@expo/ui':
+        optional: true
+      burnt:
+        optional: true
+      one:
+        optional: true
+      react-native:
+        optional: true
+      react-native-gesture-handler:
+        optional: true
+      react-native-keyboard-controller:
+        optional: true
+      react-native-safe-area-context:
+        optional: true
+      react-native-teleport:
+        optional: true
+      react-native-web:
+        optional: true
+      react-native-worklets-core:
+        optional: true
+      zeego:
+        optional: true
+
+  '@tamagui/normalize-css-color@3.3.3':
+    resolution: {integrity: sha512-DGqzXEl/FrudWDFNmGtZFxAs06FXIRM4Y1N949TNgtzHNe2DvzQlrfknYuNnrjksVkWxWCNP2IfoE7jqnTi65Q==}
+
+  '@tamagui/react-native-types@3.3.3':
+    resolution: {integrity: sha512-eg0CUIsLEAmpUAmSY48MSySihfxUqFurGpzJaF/sADKTAcJBxgJVJFkG0dYfMH/DPD5jAvxzycYOPPf6E9TP1Q==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/simple-hash@3.3.3':
+    resolution: {integrity: sha512-D5BRqwRf6m1leTBsIetYSJZjHvNty/w9DHe+LvidFYGtsfdecTss9Wo/J9+28rl9MZ3jz7MXzOLXTaPkZcz3fQ==}
+
+  '@tamagui/style-grammar@3.3.3':
+    resolution: {integrity: sha512-Cksu1Kz0EPQLZ3CxKsD+mD/Yy7ClqV4xSca/R1m/wqHMLlg8JPDob6v474UYJDX/KijY2Eqy9XA33mG6gsdegA==}
+
+  '@tamagui/types@3.3.3':
+    resolution: {integrity: sha512-hYhbMlAjrBFPJyr7vjvYUvdEPtl+yPHGpokpwFHKOlRG9v/45fI57VYGuWNj/kEUf4UZv/EKZjJXfM5P9ji1Eg==}
+
+  '@tamagui/use-did-finish-ssr@3.3.3':
+    resolution: {integrity: sha512-Kr10cGljpAxEdqFzXPLZpvKNGn/xsDNd+Eomrne+TaysERLouJJP2Lf7W9ZhCscF68vz2SjUGc8Zs46Mo6I6xA==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/use-event@3.3.3':
+    resolution: {integrity: sha512-hhvRys6WfZtPGM4DqblGg7FB1zRW494u1I51SZ0vNxHK9FbyqLijgKXF432AwI5GzpF/zwJFsLOzhemU5pJ9Ng==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/use-force-update@3.3.3':
+    resolution: {integrity: sha512-5b/dRy3uv2P2YzU0dnhWVXy9JlhW/9nlrcPSBQqIORqzFBDuMXIDprYo4Wk4qT0aSp9F8jTR+4vP1mengkybZQ==}
+    peerDependencies:
+      react: '>=19'
+
+  '@tamagui/web@3.3.3':
+    resolution: {integrity: sha512-ajUCISdGcVRHtc9zGDpbHHPWMclGSwcSGHU5zn0vbBZdHNRIFwaoKKMsVg+tyEMwXjS9UnepPOJFeq29x+1ZFw==}
+    peerDependencies:
+      react: '>=19'
+      react-dom: '*'
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2551,6 +2662,8 @@ snapshots:
 
   '@radix-ui/colors@3.0.0': {}
 
+  '@react-native/normalize-color@2.1.0': {}
+
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
 
@@ -2606,6 +2719,97 @@ snapshots:
   '@rolldown/pluginutils@1.1.0': {}
 
   '@simple-libs/stream-utils@2.0.0': {}
+
+  '@tamagui/animation-helpers@3.3.3':
+    dependencies:
+      '@tamagui/style-grammar': 3.3.3
+
+  '@tamagui/compose-refs@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/constants@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/dom@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/helpers@3.3.3(react@19.3.1)':
+    dependencies:
+      '@tamagui/constants': 3.3.3(react@19.3.1)
+      '@tamagui/simple-hash': 3.3.3
+      '@tamagui/style-grammar': 3.3.3
+      react: 19.3.1
+
+  '@tamagui/is-equal-shallow@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/native@3.3.3(react@19.3.1)':
+    dependencies:
+      '@tamagui/compose-refs': 3.3.3(react@19.3.1)
+      '@tamagui/react-native-types': 3.3.3(react@19.3.1)
+      react: 19.3.1
+
+  '@tamagui/normalize-css-color@3.3.3':
+    dependencies:
+      '@react-native/normalize-color': 2.1.0
+
+  '@tamagui/react-native-types@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/simple-hash@3.3.3': {}
+
+  '@tamagui/style-grammar@3.3.3': {}
+
+  '@tamagui/types@3.3.3': {}
+
+  '@tamagui/use-did-finish-ssr@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/use-event@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/use-force-update@3.3.3(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@tamagui/web@3.3.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tamagui/animation-helpers': 3.3.3
+      '@tamagui/compose-refs': 3.3.3(react@19.3.1)
+      '@tamagui/constants': 3.3.3(react@19.3.1)
+      '@tamagui/dom': 3.3.3(react@19.3.1)
+      '@tamagui/helpers': 3.3.3(react@19.3.1)
+      '@tamagui/is-equal-shallow': 3.3.3(react@19.3.1)
+      '@tamagui/native': 3.3.3(react@19.3.1)
+      '@tamagui/normalize-css-color': 3.3.3
+      '@tamagui/react-native-types': 3.3.3(react@19.3.1)
+      '@tamagui/style-grammar': 3.3.3
+      '@tamagui/types': 3.3.3
+      '@tamagui/use-did-finish-ssr': 3.3.3(react@19.3.1)
+      '@tamagui/use-event': 3.3.3(react@19.3.1)
+      '@tamagui/use-force-update': 3.3.3(react@19.3.1)
+      csstype: 3.2.4
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    transitivePeerDependencies:
+      - '@expo/ui'
+      - burnt
+      - one
+      - react-native
+      - react-native-gesture-handler
+      - react-native-keyboard-controller
+      - react-native-safe-area-context
+      - react-native-teleport
+      - react-native-web
+      - react-native-worklets-core
+      - zeego
 
   '@testing-library/dom@10.4.2':
     dependencies:
