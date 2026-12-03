@@ -12,4 +12,7 @@ export const chartColors = {
   crosshair: 'rgba(255, 255, 255, 0.3)',
   text: 'rgba(255, 255, 255, 0.5)',
   tooltipBg: 'rgba(13, 13, 13, 0.95)',
+  band: '#f5a623',
+  movingAverage: ['#f5a623', '#ab47bc', '#26c6da'],
+  oscillator: '#ab47bc',
 } as const;
