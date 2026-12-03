@@ -1,4 +1,12 @@
-import { isMap, isScalar, isSeq, parseDocument, type Document, type Node } from 'yaml';
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  parseAllDocuments,
+  parseDocument,
+  type Document,
+  type Node,
+} from 'yaml';
 
 export interface Finding {
   setting: string;
@@ -198,9 +206,16 @@ export function checkPackageManager(manifest: unknown): Finding[] {
 }
 
 export const dependabotCooldownDays = 3;
+const maximumDependabotCooldownDays = 90;
+const cooldownKeys = [
+  'default-days',
+  'semver-major-days',
+  'semver-minor-days',
+  'semver-patch-days',
+] as const;
 
 export function checkLockfile(text: string): Finding[] {
-  const documents = text.split(/^---[ \t]*$/m).filter((part) => part.trim() !== '');
+  const documents = parseAllDocuments(text);
   if (documents.length <= 1) {
     return [];
   }
@@ -220,6 +235,14 @@ function describeUpdate(update: unknown, index: number): string {
     typeof update['package-ecosystem'] === 'string' ? update['package-ecosystem'] : '?';
   const where = update.directory ?? update.directories;
   return `${ecosystem} ${JSON.stringify(where ?? null)}`;
+}
+
+function isValidCooldown(days: unknown): boolean {
+  return (
+    typeof days === 'number' &&
+    days >= dependabotCooldownDays &&
+    days <= maximumDependabotCooldownDays
+  );
 }
 
 export function checkDependabot(text: string | undefined): Finding[] {
@@ -244,12 +267,17 @@ export function checkDependabot(text: string | undefined): Finding[] {
   const findings: Finding[] = [];
   updates.forEach((update: unknown, index) => {
     const cooldown = isRecord(update) ? update.cooldown : undefined;
-    const days = isRecord(cooldown) ? cooldown['default-days'] : undefined;
-    if (typeof days !== 'number' || days < dependabotCooldownDays) {
-      findings.push({
-        setting,
-        message: `${describeUpdate(update, index)} must set cooldown.default-days to ${String(dependabotCooldownDays)} or more, to match minimumReleaseAge. Got ${JSON.stringify(days ?? null)}.`,
-      });
+    for (const key of cooldownKeys) {
+      const days = isRecord(cooldown) ? cooldown[key] : undefined;
+      if (key !== 'default-days' && days === undefined) {
+        continue;
+      }
+      if (!isValidCooldown(days)) {
+        findings.push({
+          setting,
+          message: `${describeUpdate(update, index)} must set cooldown.${key} to a number from ${String(dependabotCooldownDays)} to ${String(maximumDependabotCooldownDays)} days. Got ${JSON.stringify(days ?? null)}.`,
+        });
+      }
     }
   });
   return findings;

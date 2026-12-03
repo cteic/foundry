@@ -37,11 +37,11 @@ Exit codes: 0 pass, 1 drift, 2 usage error or a missing or unreadable file.
 
 It also fails:
 
-| File                     | Rule                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `package.json`           | `packageManager` is `pnpm@11` or later, because older pnpm ignores `allowBuilds` |
-| `pnpm-lock.yaml`         | One YAML document. Two hide every dependency from GitHub's dependency graph      |
-| `.github/dependabot.yml` | Present, and every `updates` entry sets `cooldown.default-days` to 3 or more     |
+| File                     | Rule                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `package.json`           | `packageManager` is `pnpm@11` or later, because older pnpm ignores `allowBuilds`                                               |
+| `pnpm-lock.yaml`         | If present, must not contain more than one YAML document. Multiple documents hide dependencies from GitHub's dependency graph. |
+| `.github/dependabot.yml` | Present, with `cooldown.default-days` and any configured semver cooldowns in the range 3–90 days for every `updates` entry.    |
 
 A comment counts when it sits on the entry's line or on the line above it.
 

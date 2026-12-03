@@ -62,7 +62,7 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
    - A recent release flagged as a trust downgrade is the case the setting exists for. Do not exclude it until you know why.
 5. Run `pnpm install --no-frozen-lockfile` once. pnpm 11 records patch hashes in a new format, so the lockfile changes without any version moving. pnpm also writes `set this to true or false` placeholders into `allowBuilds`. Replace each with a decision, as in the next section.
 6. Run the repo's own format step on `pnpm-lock.yaml` if it formats YAML.
-7. Check the first line of `pnpm-lock.yaml` is `lockfileVersion: '9.0'`, not `---`. `pmOnFail: ignore` stops pnpm adding the extra document but does not remove one that is already there. A repo already on pnpm 12 must delete it by hand: everything from the first `---` up to the second `---`, then the second `---` line. Run `pnpm install --frozen-lockfile` to confirm.
+7. Inspect the entire `pnpm-lock.yaml` and reject it if it contains more than one YAML document. The single document must contain `lockfileVersion: '9.0'`. A leading `---` can start the first document; check for additional documents later in the file. `pmOnFail: ignore` stops pnpm adding the extra document but does not remove one that is already there. If pnpm added a package manager document, remove that document and its opening marker, keeping the actual lockfile document. Run `pnpm install --frozen-lockfile` to confirm.
 8. Add `.github/dependabot.yml` as in [Dependabot](#dependabot) and delete any `renovate.json`.
 
 ## Approve a new build script
@@ -110,7 +110,7 @@ Every repo has `.github/dependabot.yml`. Each `updates` entry sets `cooldown.def
 
 [foundry's own file](../.github/dependabot.yml) is the template.
 
-Dependabot does not read `minimumReleaseAge`. A young transitive dependency inside an otherwise old release can still fail the install. Exclude it by exact version as in the next section.
+Dependabot does not read `minimumReleaseAge`. A young transitive dependency inside an otherwise old release can still fail the install. Exclude it by exact version as described in [Take a release younger than 3 days](#take-a-release-younger-than-3-days).
 
 ## Run the check
 
@@ -125,4 +125,4 @@ The check also fails:
 
 - a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
 - a `pnpm-lock.yaml` with more than one YAML document.
-- a missing `.github/dependabot.yml`, or an `updates` entry whose `cooldown.default-days` is under 3.
+- a missing `.github/dependabot.yml`, or an `updates` entry without `cooldown.default-days` or with any cooldown day value outside 3–90. Optional semver cooldowns inherit the default when omitted.
