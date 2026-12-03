@@ -1,0 +1,40 @@
+{
+  "name": "@cteic/tokens",
+  "version": "0.0.0",
+  "description": "Design tokens as plain data, built on Radix Colors, with generators for CSS, Swift, Kotlin, Rust, Go and the W3C token format",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cteic/foundry.git",
+    "directory": "packages/tokens"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@radix-ui/colors": "3.0.0"
+  },
+  "devDependencies": {
+    "@cteic/tsconfig": "workspace:*",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}
