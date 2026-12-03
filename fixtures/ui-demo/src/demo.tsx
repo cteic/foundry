@@ -9,6 +9,8 @@ import {
   CopyButton,
   Field,
   MonoValue,
+  RadioGroup,
+  RadioGroupItem,
   SelectField,
   Stack,
   Table,
@@ -58,6 +60,26 @@ function UpdatesCheckbox() {
       />
       <Checkbox label="I agree to the terms" required error="Agree to the terms to continue" />
       <Checkbox label="Archived" defaultChecked disabled />
+    </View>
+  );
+}
+
+function DeliveryGroup() {
+  const [delivery, setDelivery] = useState<string | undefined>(undefined);
+  return (
+    <View maxWidth={360}>
+      <RadioGroup
+        label="Delivery"
+        hint="Express arrives the next day"
+        value={delivery}
+        onValueChange={setDelivery}
+        error={delivery === undefined ? 'Choose a delivery option' : undefined}
+        required
+      >
+        <RadioGroupItem value="standard" label="Standard" />
+        <RadioGroupItem value="express" label="Express" />
+        <RadioGroupItem value="collect" label="Collect in store" disabled />
+      </RadioGroup>
     </View>
   );
 }
@@ -171,6 +193,7 @@ export function Demo() {
         <EmailField />
         <CountryField />
         <UpdatesCheckbox />
+        <DeliveryGroup />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>
