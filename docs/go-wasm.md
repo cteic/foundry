@@ -46,7 +46,7 @@ Raw size also sets parse and compile time and the starting memory, because the e
 | `scripts/measure-wasm-size.mjs` | Budgets per file. Meets the measure script contract, so `bundle-size.yml` runs it |
 | `go-checks.yml`, `wasm` job     | `wasm-max-raw-bytes` and `wasm-max-brotli-bytes` inputs, for a repo with no Node  |
 
-The self-test runs both against `go/`. A `.wasm` file with no budget fails, so a new module cannot skip the check.
+The reusable Go workflow checks the single build configured by `wasm-package`. The Node measurement script checks the `.wasm` files in its configured build directory. It fails on a measured file with no budget. Add each new module to the build output and configure its budget before depending on this check.
 
 ## How Go runs in the browser
 
@@ -84,7 +84,7 @@ So batch the work: one call with the whole config beats a call per field. A loop
 
 ## Load a module
 
-`@cteic/go-wasm` handles the parts that go wrong in production: the wrong MIME type, a `wasm_exec.js` from another Go release, a call before Go is ready, and values from Go typed without a check. [Its README](../packages/go-wasm/README.md) has the full API.
+`@cteic/go-wasm` handles an unexpected MIME type, waits for Go to be ready and checks the values returned by Go. It checks imports and compares the build version reported by the module with `expectedGoVersion`. It cannot identify the version of `wasm_exec.js` itself. [Its README](../packages/go-wasm/README.md) has the full API.
 
 ```ts
 import { isBoolean, isRecord, loadGoWasm, loadWasmExecScript } from '@cteic/go-wasm';
@@ -100,7 +100,15 @@ function isReport(value: unknown): value is { pass: boolean } {
   return isRecord(value) && isBoolean(value.pass);
 }
 
-const report = policy.call('checkGolangci', [configText], isReport);
+try {
+  const response = await fetch('/config/.golangci.yml');
+  if (!response.ok) throw new Error('Could not load the Go lint config.');
+  const configText = await response.text();
+  const report = policy.call('checkGolangci', [configText], isReport);
+  console.log(report);
+} finally {
+  await policy.close();
+}
 ```
 
 Ship `wasm_exec.js` from the same toolchain as the module. It sits in `$(go env GOROOT)/lib/wasm/`. Go 1.24 moved it there from `misc/wasm` ([Go 1.24 release notes](https://go.dev/doc/go1.24)), and `@cteic/go-wasm/node` looks in both places.

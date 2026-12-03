@@ -64,7 +64,7 @@ jobs:
       go-policy-ref: <the same commit sha>
 ```
 
-5. Copy the targets of `go/Makefile` for the same gate on a laptop.
+5. Adapt the portable targets in `go/Makefile` for your module. Replace the `policy` invocation with the pinned `go run` command below. Point `wasm` and `wasm-vet` at your module’s own WebAssembly packages, or omit those targets if your module does not build WebAssembly.
 
 A repo may enable more linters and add settings. It may not drop a linter, a formatter or a setting the baseline sets. A list setting, such as the `revive` rules, may gain entries.
 
