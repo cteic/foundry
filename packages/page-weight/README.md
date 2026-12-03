@@ -32,6 +32,21 @@ Exit codes: 0 every page within budget, 1 a page over budget or no pages found, 
 
 ## In CI
 
+Commit a wrapper that imports the package. The workflow checks that the wrapper exists before installing dependencies, then runs it after the build.
+
+```js
+// scripts/page-weight.mjs
+import process from 'node:process';
+
+import { run } from '@cteic/page-weight';
+
+process.exitCode = run(process.argv.slice(2), {
+  cwd: process.cwd(),
+  stdout: (text) => process.stdout.write(text),
+  stderr: (text) => process.stderr.write(text),
+});
+```
+
 ```yaml
 jobs:
   page-weight:
@@ -41,7 +56,7 @@ jobs:
     uses: cteic/foundry/.github/workflows/bundle-size.yml@<commit sha>
     with:
       build-dir: dist
-      measure-script: node_modules/@cteic/page-weight/dist/cli.js
+      measure-script: scripts/page-weight.mjs
       report-name: page-weight
 ```
 

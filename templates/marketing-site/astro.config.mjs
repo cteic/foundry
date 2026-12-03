@@ -1,6 +1,12 @@
 import AstroPWA from '@vite-pwa/astro';
 import { defineConfig } from 'astro/config';
 
+function precacheUrl(url) {
+  if (url === 'index.html') return '/';
+  if (url === '404.html') return '404';
+  return url.replace(/\/index\.html$/, '/');
+}
+
 // Change `site`, the manifest names and the colours for your product.
 export default defineConfig({
   output: 'static',
@@ -27,6 +33,17 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/404',
+        // The links use directory URLs with a trailing slash. Keep those exact
+        // cache keys and retain the template's existing /404 fallback.
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: entries.map((entry) => ({
+              ...entry,
+              url: precacheUrl(entry.url),
+            })),
+            warnings: [],
+          }),
+        ],
         // Precache the page shell and one font subset, never the media.
         globPatterns: ['**/*.{css,js,html,svg,ico}', '_astro/open-sans-latin-wght-normal.*.woff2'],
         runtimeCaching: [

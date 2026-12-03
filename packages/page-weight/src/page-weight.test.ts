@@ -69,6 +69,49 @@ describe('measure', () => {
     expect(rows.map((row) => row.name)).toEqual(['/404', '/', '/work/krang/']);
   });
 
+  it('resolves relative and query-string URLs, follows static imports and deduplicates modules', () => {
+    const html = `<script src="../../_astro/entry.js?v=3" type="module"></script>
+    <link href='../../_astro/layout.css?v=2' rel='stylesheet'>
+    <link rel='modulepreload' href='../../_astro/chunk.js'>
+    <script type='module'>import '../../_astro/inline.js'</script>
+    <script src="https://outside.example/_astro/remote.js"></script>`;
+    const entry = `import './chunk.js?version=1'; import('./dynamic.js');`;
+    const chunk = `export { x } from './recursive.js';`;
+    const recursive = `import './chunk.js'; export const x = 1;`;
+    const layout = '@import url("./part.css?version=2"); body{color:black}';
+    const part = 'a { color: blue }';
+    const inline = 'export const value = true;';
+    write('dist/work/demo/index.html', html);
+    write('dist/_astro/entry.js', entry);
+    write('dist/_astro/chunk.js', chunk);
+    write('dist/_astro/recursive.js', recursive);
+    write('dist/_astro/layout.css', layout);
+    write('dist/_astro/part.css', part);
+    write('dist/_astro/inline.js', inline);
+    write('dist/_astro/dynamic.js', 'export const delayed = true;');
+    write('dist/_astro/remote.js', 'export const external = true;');
+
+    const expected = [html, entry, chunk, recursive, layout, part, inline].reduce(
+      (size, content) => size + gz(content),
+      0
+    );
+    const rows = measure(join(root, 'dist'), { budget: expected - 1, ignore: [] });
+    expect(rows.find((row) => row.name === '/work/demo/')).toEqual({
+      name: '/work/demo/',
+      size: expected,
+      budget: expected - 1,
+      status: 'FAIL',
+    });
+  });
+
+  it('resolves links using a declared local HTML base', () => {
+    const html = '<base href="/_astro/"><script src="app.js"></script>';
+    write('dist/work/local/index.html', html);
+
+    const rows = measure(join(root, 'dist'), { budget: 16 * 1024, ignore: [] });
+    expect(rows.find((row) => row.name === '/work/local/')?.size).toBe(gz(html) + gz(script));
+  });
+
   it('marks a page over budget as FAIL', () => {
     const rows = measure(join(root, 'dist'), { budget: 40, ignore: [] });
     expect(rows.find((row) => row.name === '/')?.status).toBe('FAIL');
@@ -86,6 +129,7 @@ describe('pageName', () => {
     expect(pageName('/b', '/b/index.html')).toBe('/');
     expect(pageName('/b', '/b/a/index.html')).toBe('/a/');
     expect(pageName('/b', '/b/a.html')).toBe('/a');
+    expect(pageName('/b', '/b/reindex.html')).toBe('/reindex');
   });
 });
 
@@ -154,6 +198,13 @@ describe('run', () => {
     const result = invoke(...argv);
     expect(result.code).toBe(exitCode.error);
     expect(result.stderr).toMatch(message);
+  });
+
+  it('returns the filesystem error exit code for a failed report write', () => {
+    const result = invoke('--json', 'missing-parent/size.json');
+
+    expect(result.code).toBe(exitCode.error);
+    expect(result.stderr).toMatch(/missing-parent/);
   });
 
   it('prints help', () => {

@@ -9,10 +9,11 @@ pnpm dlx degit cteic/foundry/templates/marketing-site my-site
 cd my-site
 git init
 pnpm install
+pnpm exec playwright install chromium
 pnpm build && pnpm size && pnpm test:e2e
 ```
 
-Commit `pnpm-lock.yaml` after the first install: CI installs with `--frozen-lockfile`.
+Commit `pnpm-lock.yaml` after the first install: CI installs with `--frozen-lockfile`. The template requires the published `@cteic/page-weight` 1.x and `@cteic/playwright-config` 1.1 or later. A local tarball smoke test does not verify that those releases are available on npm.
 
 ## Make it yours
 
@@ -30,8 +31,10 @@ Commit `pnpm-lock.yaml` after the first install: CI installs with `--frozen-lock
 
 `deploy.yml` handles both kinds of deploy through Foundry's `pages-deploy.yml`:
 
-- **Pull request:** a Cloudflare Pages preview, then Lighthouse against it. The PR gets a comment with the scores.
-- **Push to `main`:** production. Set `main` as the production branch of the Pages project, and point your domain at the project in the Cloudflare dashboard.
+- **Same-repository pull request:** a Cloudflare Pages preview on `pr-<number>`, then Lighthouse against it. The PR gets a comment with the scores.
+- **Push to `main`:** production. Set `main` as the production branch of the Pages project, and point your domain at the project in the Cloudflare dashboard. The workflow checks the live Cloudflare setting before attempting either kind of deployment.
+
+If a workflow stops during deployment, check the project's deployment history in Cloudflare before retrying or rolling back. Cancelling a GitHub run does not undo a publication already accepted by Pages.
 
 ## Add a hero image
 

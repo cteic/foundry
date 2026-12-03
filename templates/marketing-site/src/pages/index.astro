@@ -66,14 +66,11 @@ const work = publishedWork(await getCollection('work'));
 </BaseLayout>
 
 <script>
-  // The address is assembled on click, so it never sits in the HTML for scrapers.
+  // Keep the address out of the initial HTML while preserving native link actions.
   document.querySelectorAll<HTMLAnchorElement>('.email-link').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const { u, d } = link.dataset;
-      if (u !== undefined && d !== undefined) {
-        event.preventDefault();
-        window.location.href = `mailto:${u}@${d}`;
-      }
-    });
+    const { u, d } = link.dataset;
+    if (u !== undefined && d !== undefined) {
+      link.href = `mailto:${u}@${d}`;
+    }
   });
 </script>

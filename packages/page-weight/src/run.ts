@@ -170,6 +170,15 @@ export function run(argv: string[], io: Io): number {
       io.stderr(`page-weight: ${error.message}\nRun page-weight --help for usage.\n`);
       return exitCode.error;
     }
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      /^E[A-Z]+$/.test(error.code)
+    ) {
+      io.stderr(`page-weight: ${error.message}\n`);
+      return exitCode.error;
+    }
     throw error;
   }
 }

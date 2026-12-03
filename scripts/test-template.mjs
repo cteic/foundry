@@ -85,6 +85,12 @@ function pointAtTarballs(site, tarballs) {
 function runChecks(site, isE2eSkipped) {
   sh('pnpm', ['install'], site);
   for (const check of CHECKS) sh('pnpm', check, site);
+  sh(
+    'node',
+    ['scripts/page-weight.mjs', '--build-dir', 'dist', '--json', 'page-weight.json'],
+    site
+  );
+  readFileSync(join(site, 'dist', 'work', 'client', 'example', 'index.html'));
   if (isE2eSkipped) return;
   sh(
     'pnpm',
@@ -105,6 +111,9 @@ function main() {
     const manifest = JSON.parse(readFileSync(join(TEMPLATE, 'package.json'), 'utf8'));
     const tarballs = pack(cteicDependencies(manifest), join(work, 'packs'));
     copyTemplate(site);
+    const nestedWork = join(site, 'src', 'content', 'work', 'client');
+    mkdirSync(nestedWork, { recursive: true });
+    cpSync(join(site, 'src', 'content', 'work', 'example.md'), join(nestedWork, 'example.md'));
     pointAtTarballs(site, tarballs);
     runChecks(site, values['skip-e2e'] === true);
     console.log('\ntemplates/marketing-site: every check passed.');

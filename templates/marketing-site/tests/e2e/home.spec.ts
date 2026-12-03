@@ -14,6 +14,14 @@ test.describe('Home page', () => {
     await expect(page.locator('h1')).toHaveCount(1);
   });
 
+  test('uses the email address as the native contact link destination', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Email us' })).toHaveAttribute(
+      'href',
+      /^mailto:[^@]+@[^@]+$/
+    );
+  });
+
   test('carries one JSON-LD graph with the organization', async ({ page }) => {
     await page.goto('/');
     const raw = await page.locator('script[type="application/ld+json"]').textContent();
