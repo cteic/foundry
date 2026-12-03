@@ -13,10 +13,20 @@ it('makes an exit faster than an enter', () => {
   expect(duration.exit).toBeLessThan(duration.enter);
 });
 
-it('never eases in: every curve starts fast or is symmetric', () => {
-  for (const [x1, y1] of Object.values(easing)) {
-    expect(y1 >= x1 || x1 > 0.5).toBe(true);
-  }
+it.each(['out', 'drawer'] as const)('keeps %s on or ahead of linear progress', (name) => {
+  const [x1, y1, x2, y2] = easing[name];
+
+  // Both control points on or above y = x keep the whole curve above the diagonal.
+  expect(y1).toBeGreaterThanOrEqual(x1);
+  expect(y2).toBeGreaterThanOrEqual(x2);
+});
+
+it('makes inOut fall behind linear progress at first and catch up near the end', () => {
+  const [x1, y1, x2, y2] = easing.inOut;
+
+  // The endpoint tangents are determined by the two control points, respectively.
+  expect(y1).toBeLessThan(x1);
+  expect(y2).toBeGreaterThan(x2);
 });
 
 it('keeps press and enter scales subtle', () => {
