@@ -1,6 +1,6 @@
 {
   "name": "@cteic/tsconfig",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Strict TypeScript base configs for cteic projects",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@cteic/tokens",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Design tokens as plain data, built on Radix Colors, with generators for CSS, Swift, Kotlin, Rust, Go and the W3C token format",
   "license": "MIT",
   "type": "module",
