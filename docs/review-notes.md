@@ -24,6 +24,20 @@ Reproduced [Foundry #71’s marker finding](https://github.com/cteic/foundry/pul
 
 Prevention: require full marker names and matching opens and closes. Test the malformed cases in both drift checking and sync, keep a positive fixture for the genuine legacy anonymous pair, and round-trip repository overrides before rolling the shared configuration out.
 
+### CodeRabbit rollout: preserve local settings on the first sync
+
+A dry run of [Foundry #71](https://github.com/cteic/foundry/pull/71) at `220b24e` with [Tonnta's unmarked config](https://github.com/cteic/tonnta/blob/dev/.coderabbit.yaml) replaced it with the base. That dropped Tonnta's title opt-outs, local file filters and review instructions, pre-merge checks and guideline discovery settings. The same sync widened [Stackr's review scope](https://github.com/cteic/stackr/blob/dev/.coderabbit.yaml) from `[dev, main]` to all branches.
+
+Before the first rollout, use Tonnta as a migration fixture: move the existing settings into their named regions, review the effective settings before and after the migration, run the drift check, then verify that another sync is byte-identical. Preserve Stackr's existing branch scope unless a wider scope is explicitly chosen. This is a rollout check, not an instruction to apply the config now.
+
+### CodeRabbit audits: distinguish check status from review delivery
+
+CodeRabbit's [rate-limit documentation](https://docs.coderabbit.ai/management/rate-limits#when-a-review-is-rate-limited) says the rate-limit check can pass even when no review ran. Record the delivered review and its commit alongside CI, or mark the current commit unreviewed. Do not request reviews in bulk to fill in missing evidence.
+
+### Async UI: time the phase that can actually fail
+
+In [Stackr #265](https://github.com/cteic/stackr/pull/265), a five-second adapter-selection deadline also ran while the selected wallet waited for the user's Phantom approval. [Fix `320d3a1`](https://github.com/cteic/stackr/commit/320d3a1cc30634d5f66ff78533bed52185877678) separates the two phases. The modal tests cover slow approval, adapter loss and a provider that never selects; they assert visible outcomes such as Disconnect rather than only checking whether a callback fired. [Code Checks passed](https://github.com/cteic/stackr/actions/runs/47099878256). Approval and cancellation with a real extension are still unverified.
+
 ## Candidates for scoped review instructions
 
 - Package manifests: check that built exports exist and that release intent is recorded.
