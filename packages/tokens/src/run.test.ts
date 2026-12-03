@@ -1,17 +1,25 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { run } from './run.ts';
 
 function runWith(args: readonly string[]) {
-  const stdout = vi.fn<(text: string) => void>();
-  const stderr = vi.fn<(text: string) => void>();
-  const exitCode = run(args, { stdout, stderr });
+  let stdout = '';
+  let stderr = '';
+  const exitCode = run(args, {
+    stdout: (text) => {
+      stdout += text;
+    },
+    stderr: (text) => {
+      stderr += text;
+    },
+  });
   return { exitCode, stdout, stderr };
 }
 
 it('prints every preset theme, with indigo light as the default', () => {
-  const { exitCode, stdout } = runWith(['css']);
-  const css = stdout.mock.calls[0]?.[0] ?? '';
+  const { exitCode, stdout: css, stderr } = runWith(['css']);
+
+  expect(stderr).toBe('');
 
   expect(exitCode).toBe(0);
   expect(css).toContain(':root {');
@@ -23,6 +31,6 @@ it.each([[[]], [['yaml']]])('prints the usage and fails for arguments %j', (args
   const { exitCode, stdout, stderr } = runWith(args);
 
   expect(exitCode).toBe(1);
-  expect(stdout).not.toHaveBeenCalled();
-  expect(stderr).toHaveBeenCalledWith('Usage: cteic-tokens <css|json|swift|kotlin|rust|go>\n');
+  expect(stdout).toBe('');
+  expect(stderr).toBe('Usage: cteic-tokens <css|json|swift|kotlin|rust|go>\n');
 });

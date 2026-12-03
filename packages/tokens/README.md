@@ -88,6 +88,8 @@ pnpm exec cteic-tokens swift > Tokens.swift
 The command prints the built-in themes. For your own themes, call a generator from a script:
 
 ```ts
+import { writeFileSync } from 'node:fs';
+
 import { createTheme, toRust } from '@cteic/tokens';
 
 const light = createTheme({
@@ -110,6 +112,8 @@ writeFileSync('src/tokens.rs', toRust([light]));
 | `go`     | `toGo`               | A file that uses only the standard library, formatted as `gofmt` formats it               |
 
 In the CSS, the first theme applies by default. The first dark theme applies when the system asks for dark and the page sets no theme. Set `data-cteic-theme="jade-dark"` on any element to force a theme there.
+
+Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. The generators reject names that produce the same identifier.
 
 A widget or a watch app cannot run React Native, so it draws its own components from these constants.
 

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { defaultDarkTheme, defaultLightTheme } from '../presets.ts';
-import { generate, outputFormats, toCss, toDesignTokens, toGo, toKotlin } from './index.ts';
+import {
+  generate,
+  outputFormats,
+  toCss,
+  toDesignTokens,
+  toGo,
+  toKotlin,
+  toRust,
+  toSwift,
+} from './index.ts';
 
 const themes = [defaultLightTheme, defaultDarkTheme] as const;
 const lightBg = defaultLightTheme.colors.bg;
@@ -29,6 +38,14 @@ describe('toCss', () => {
     expect(css).toContain("[data-cteic-theme='indigo-light'] {");
   });
 
+  it('escapes theme names within CSS attribute strings', () => {
+    const named = { ...defaultLightTheme, name: "reader's\\page\nwhite\rline\fform" };
+
+    expect(toCss([named])).toContain(
+      "[data-cteic-theme='reader\\'s\\\\page\\a white\\d line\\c form'] {"
+    );
+  });
+
   it('uses the given prefix', () => {
     expect(toCss(themes, { prefix: 'app' })).toContain('--app-color-text-muted:');
   });
@@ -43,6 +60,18 @@ describe('toDesignTokens', () => {
 
   it('writes a colour with its components and hex', () => {
     expect(tokens.color['indigo-light']?.onPrimary).toEqual({
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' },
+    });
+  });
+
+  it('expands shorthand hex values in the design-token fallback', () => {
+    const shorthand = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, onPrimary: '#fff' },
+    };
+
+    expect(toDesignTokens([shorthand]).color['indigo-light']?.onPrimary).toEqual({
       $type: 'color',
       $value: { colorSpace: 'srgb', components: [1, 1, 1], hex: '#ffffff' },
     });
@@ -69,13 +98,13 @@ describe('code generators', () => {
   it.each([
     [
       'swift',
-      'public enum IndigoLight {',
+      'public enum ThemeIndigoLight {',
       'public static let textMuted = Color(red: 0.3765, green: 0.3922, blue: 0.4235)',
     ],
     ['swift', 'public enum Duration {', 'public static let press: TimeInterval = 0.16'],
-    ['kotlin', 'object IndigoDark {', 'val onPrimary = Color(0xFF111113)'],
+    ['kotlin', 'object ThemeIndigoDark {', 'val onPrimary = Color(0xFF111113)'],
     ['kotlin', 'object Space {', 'val md = 16.dp'],
-    ['rust', 'pub mod indigo_light {', 'pub const TEXT_MUTED: Rgb = Rgb(0x60, 0x64, 0x6c);'],
+    ['rust', 'pub mod theme_indigo_light {', 'pub const TEXT_MUTED: Rgb = Rgb(0x60, 0x64, 0x6c);'],
     ['rust', 'pub mod easing {', 'pub const IN_OUT: [f32; 4] = [0.77, 0.0, 0.175, 1.0];'],
   ] as const)('%s output has "%s" and the expected value', (format, heading, line) => {
     const output = generate(format, themes);
@@ -93,6 +122,39 @@ describe('code generators', () => {
     );
     expect(output).toMatch(/\tDurationMsPress += 160\n/);
     expect(output).toContain('\tIndigoLightSecondaryHover = color.RGBA{');
+  });
+
+  it('omits the Go colour import when no themes are supplied', () => {
+    const output = toGo([]);
+
+    expect(output).not.toContain('image/color');
+    expect(output).toContain('EasingOut');
+  });
+
+  it('expands shorthand Kotlin colours into opaque eight-digit ARGB', () => {
+    const shorthand = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, onPrimary: '#fff' },
+    };
+
+    expect(toKotlin([shorthand])).toContain('val onPrimary = Color(0xFFFFFFFF)');
+  });
+
+  it.each([
+    [toSwift, 'public enum Space {', 'public enum ThemeSpace {'],
+    [toKotlin, 'object Space {', 'object ThemeSpace {'],
+    [toRust, 'pub mod space {', 'pub mod theme_space {'],
+  ] as const)('uses separate names for themes and shared tokens', (generator, shared, theme) => {
+    const output = generator([{ ...defaultLightTheme, name: 'space' }]);
+
+    expect(output).toContain(shared);
+    expect(output).toContain(theme);
+    expect(() =>
+      generator([
+        { ...defaultLightTheme, name: 'user-accent' },
+        { ...defaultDarkTheme, name: 'user_accent' },
+      ])
+    ).toThrow('duplicate generated identifier');
   });
 
   it('takes a package name for Kotlin and Go', () => {

@@ -46,6 +46,16 @@ function sharedDeclarations(prefix: string): Declaration[] {
   ];
 }
 
+/** A CSS string escape consumes its following space, so there is no ambiguity after a hex digit. */
+function escapeThemeName(name: string): string {
+  return Array.from(name, (character) => {
+    const code = character.codePointAt(0) ?? 0;
+    if (code === 0) return '\uFFFD';
+    if (code < 32 || code === 127) return `\\${code.toString(16)} `;
+    return character === "'" || character === '\\' ? `\\${character}` : character;
+  }).join('');
+}
+
 function themeDeclarations(theme: Theme, prefix: string): Declaration[] {
   return [
     ['color-scheme', theme.mode],
@@ -78,7 +88,9 @@ export function toCss(
     blocks.push(`@media (prefers-color-scheme: dark) {\n${inner}\n}`);
   }
   for (const theme of themes) {
-    blocks.push(block(`[${attribute}='${theme.name}']`, themeDeclarations(theme, prefix)));
+    blocks.push(
+      block(`[${attribute}='${escapeThemeName(theme.name)}']`, themeDeclarations(theme, prefix))
+    );
   }
   return `${blocks.join('\n\n')}\n`;
 }

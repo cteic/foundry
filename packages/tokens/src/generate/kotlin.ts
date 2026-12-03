@@ -1,7 +1,8 @@
+import { parseHex } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { camelCase, GENERATED_NOTE, pascalCase } from './naming.ts';
+import { camelCase, GENERATED_NOTE, hexByte, pascalCase, themeNames } from './naming.ts';
 
 export interface KotlinOptions {
   packageName?: string | undefined;
@@ -39,12 +40,13 @@ export function toKotlin(
           `val ${camelCase(name)} = floatArrayOf(${value.map((part) => `${String(part)}f`).join(', ')})`
       )
     ),
-    ...themes.map((theme) =>
+    ...themeNames(themes, (name) => `Theme${pascalCase(name)}`).map(({ theme, identifier }) =>
       group(
-        pascalCase(theme.name),
-        Object.entries(theme.colors).map(
-          ([role, hex]) => `val ${camelCase(role)} = Color(0xFF${hex.slice(1).toUpperCase()})`
-        )
+        identifier,
+        Object.entries(theme.colors).map(([role, hex]) => {
+          const rgb = parseHex(hex).map(hexByte).join('').toUpperCase();
+          return `val ${camelCase(role)} = Color(0xFF${rgb})`;
+        })
       )
     ),
   ];

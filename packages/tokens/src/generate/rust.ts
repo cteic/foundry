@@ -2,7 +2,7 @@ import { parseHex } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { float, GENERATED_NOTE, hexByte, snakeCase } from './naming.ts';
+import { float, GENERATED_NOTE, hexByte, snakeCase, themeNames } from './naming.ts';
 
 function constantName(name: string): string {
   return snakeCase(name).toUpperCase();
@@ -43,8 +43,8 @@ export function toRust(themes: readonly Theme[]): string {
           `pub const ${constantName(name)}: [f32; 4] = [${value.map(float).join(', ')}];`
       )
     ),
-    ...themes.map((theme) =>
-      module(theme.name, [
+    ...themeNames(themes, (name) => `theme_${snakeCase(name)}`).map(({ theme, identifier }) =>
+      module(identifier, [
         'use super::Rgb;',
         ...Object.entries(theme.colors).map(
           ([role, hex]) => `pub const ${constantName(role)}: Rgb = ${rgb(hex)};`

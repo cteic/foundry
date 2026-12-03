@@ -2,7 +2,7 @@ import { parseHex } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { camelCase, float, GENERATED_NOTE, pascalCase } from './naming.ts';
+import { camelCase, float, GENERATED_NOTE, pascalCase, themeNames } from './naming.ts';
 
 function group(name: string, lines: readonly string[]): string {
   return [
@@ -34,9 +34,9 @@ export function toSwift(themes: readonly Theme[]): string {
     group('FontSize', numbers(fontSize, 'CGFloat')),
     group('Duration', numbers(duration, 'TimeInterval', 1000)),
     group('Easing', curves),
-    ...themes.map((theme) =>
+    ...themeNames(themes, (name) => `Theme${pascalCase(name)}`).map(({ theme, identifier }) =>
       group(
-        pascalCase(theme.name),
+        identifier,
         Object.entries(theme.colors).map(([role, hex]) => `${camelCase(role)} = ${swiftColor(hex)}`)
       )
     ),
