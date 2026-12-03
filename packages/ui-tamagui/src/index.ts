@@ -2,6 +2,12 @@ export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
 export { createUiConfig, type UiConfig, type UiConfigOptions } from './config.js';
+export {
+  FieldShell,
+  type FieldBaseProps,
+  type FieldControlProps,
+  type FieldShellProps,
+} from './field-frame.js';
 export { Field, type FieldProps } from './field.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
 export {
@@ -25,3 +31,4 @@ export {
   type StackProps,
 } from './stack.js';
 export { VisuallyHidden } from './visually-hidden.js';
+export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
