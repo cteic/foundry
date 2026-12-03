@@ -38,6 +38,8 @@ export interface BuildGoWasmOptions {
  */
 const RELEASE_FLAGS = ['-trimpath', '-ldflags=-s -w'];
 
+const WASM_EXEC_NAME = 'wasm_exec.js';
+
 function runGo(args: readonly string[], cwd: string, env: Record<string, string>): string {
   return execFileSync('go', args, {
     cwd,
@@ -67,6 +69,8 @@ export async function buildGoWasm(options: BuildGoWasmOptions): Promise<WasmMani
   const dir = resolve(options.dir ?? '.');
   const out = resolve(options.out);
   const wasmName = options.name ?? defaultName(options.package);
+  const manifestName = options.manifest ?? DEFAULT_MANIFEST_NAME;
+  assertDistinctOutputs(out, [wasmName, WASM_EXEC_NAME, manifestName]);
   await mkdir(out, { recursive: true });
 
   const goVersion = go(['env', 'GOVERSION'], dir, {});
@@ -75,16 +79,23 @@ export async function buildGoWasm(options: BuildGoWasmOptions): Promise<WasmMani
     GOOS: 'js',
     GOARCH: 'wasm',
   });
-  await copyFile(findWasmExec(goRoot), join(out, 'wasm_exec.js'));
+  await copyFile(findWasmExec(goRoot), join(out, WASM_EXEC_NAME));
 
   const manifest: WasmManifest = {
     goVersion,
     wasm: await describeFile(out, wasmName),
-    wasmExec: await describeFile(out, 'wasm_exec.js'),
+    wasmExec: await describeFile(out, WASM_EXEC_NAME),
   };
-  await writeFile(
-    join(out, options.manifest ?? DEFAULT_MANIFEST_NAME),
-    `${JSON.stringify(manifest, null, 2)}\n`
-  );
+  await writeFile(join(out, manifestName), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
+}
+
+function assertDistinctOutputs(out: string, names: readonly string[]) {
+  const paths = names.map((name) => resolve(out, name));
+  const repeated = names.find((_name, index) => paths.indexOf(paths[index] ?? '') !== index);
+  if (repeated !== undefined) {
+    throw new Error(
+      `The module, wasm_exec.js and the manifest need three different file names, but ${repeated} is used twice.`
+    );
+  }
 }

@@ -86,6 +86,19 @@ describe('buildGoWasm', () => {
       true
     );
   });
+
+  it.each([
+    { name: 'the module and the manifest', options: { name: 'go-wasm.json' } },
+    { name: 'the module and wasm_exec.js', options: { name: 'wasm_exec.js' } },
+    { name: 'the manifest and wasm_exec.js', options: { manifest: './wasm_exec.js' } },
+  ])('refuses one file name for $name, before it builds', async ({ options }) => {
+    const { go, calls, root } = await stubToolchain();
+
+    const build = buildGoWasm({ package: './cmd/app', out: root, go, ...options });
+
+    await expect(build).rejects.toThrow(/three different file names/);
+    expect(calls).toEqual([]);
+  });
 });
 
 function hasGo(): boolean {
