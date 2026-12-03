@@ -28,15 +28,15 @@ Lighthouse cannot judge text drawn over a photo, and axe cannot either. Check he
 
 ## Start a new product
 
-| Step | Do this                                                                                    | Where it is explained                   |
-| ---- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
-| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint    | [README](../README.md#config-packages)  |
-| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset             | [install-policy.md](install-policy.md)  |
-| 3    | Call `checks.yml`, `pr-clean.yml`, `bundle-size.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)        |
-| 4    | Link the agent rules from the repo's `CLAUDE.md`                                           | [agents/README.md](../agents/README.md) |
-| 5    | Apply the techniques below and add the axe scan before the first feature                   | This page                               |
+| Step | Do this                                                                                                        | Where it is explained                   |
+| ---- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint                        | [README](../README.md#config-packages)  |
+| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset                                 | [install-policy.md](install-policy.md)  |
+| 3    | Call `checks.yml`, `pr-clean.yml`, `bundle-size.yml`, `pages-deploy.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)        |
+| 4    | Link the agent rules from the repo's `CLAUDE.md`                                                               | [agents/README.md](../agents/README.md) |
+| 5    | Apply the techniques below and add the axe scan before the first feature                                       | This page                               |
 
-A marketing site starts from `templates/marketing-site` once it exists (see [The starter](#the-starter)). An app starts from its framework's generator, then takes steps 1 to 5.
+A marketing site starts from `templates/marketing-site`, which has done steps 1 to 5 already (see [The starter](#the-starter)). An app starts from its framework's generator, then takes steps 1 to 5.
 
 ## Techniques
 
@@ -104,11 +104,15 @@ A label that would overflow its box fails the build and names the node. Shorten 
 
 ## The starter
 
-**Proposed, not built yet.** This section is for review before any of it is written.
-
 ### `templates/marketing-site`
 
-An Astro site that already meets the quality bar. A new marketing site copies it with `pnpm dlx degit cteic/foundry/templates/marketing-site my-site` and changes the content, the colours and the domain.
+An Astro site that already meets the quality bar. Start a new marketing site with:
+
+```sh
+pnpm dlx degit cteic/foundry/templates/marketing-site my-site
+```
+
+Then change the content, the colours and the domain: the template's README lists each file. Its own build scores Lighthouse 100 in all four categories on mobile and desktop, and its pages weigh 4 to 5 kB gzipped before the font.
 
 | Path                            | Holds                                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------- |
@@ -117,33 +121,53 @@ An Astro site that already meets the quality bar. A new marketing site copies it
 | `src/lib/work.ts`               | The case study schema, shared with every product site                           |
 | `src/styles/tokens.css`         | Colour tokens with each contrast ratio written beside it                        |
 | `astro.config.mjs`              | Inlined CSS, PWA with a named precache list and an image runtime cache          |
+| `pnpm-workspace.yaml`           | The install policy, with each exclusion and approved build script explained     |
 | `lighthouserc.json`             | The budgets from [The quality bar](#the-quality-bar)                            |
-| `tests/e2e/a11y.spec.ts`        | The axe scan of every page, plus the 375 px contrast run                        |
+| `tests/e2e/a11y.spec.ts`        | The axe scan of every page, plus a 375 px run and a skip link check             |
 | `tests/e2e/pwa.spec.ts`         | Manifest linked, service worker active                                          |
-| `.github/workflows/`            | Callers for checks, PR clean, page weight, and preview plus Lighthouse          |
+| `.github/workflows/`            | Checks, PR clean, page weight, and deploy plus Lighthouse                       |
 
-Foundry's own CI builds the template and runs its unit tests, end-to-end tests and page weight check on every pull request, so a change to a preset that breaks the template fails here first.
+Foundry's CI runs `pnpm test:template` on every pull request. It packs this commit's `@cteic` packages, copies the template out of the repo, installs it on its own and runs every check it ships with, end-to-end tests included. A preset change that would break a new site fails in Foundry before it is published.
 
 ### Shared, not copied
 
-Three pieces of cteic.ie would be copied into every product. They become Foundry packages and workflows instead, so a fix lands once.
+Three pieces that every product would otherwise copy live in Foundry, so a fix lands once.
 
-| Piece                                   | Becomes                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `scripts/check-page-weight.mjs`         | `@cteic/page-weight`, a CLI that meets the measure script contract, with the budget as a flag     |
-| The Cloudflare Pages preview deploy job | `pages-preview.yml`, a reusable workflow whose `url` output feeds `lighthouse.yml`                |
-| The axe scan loop                       | `@cteic/playwright-config/a11y`, an `expectNoA11yViolations(page)` helper with the tag list fixed |
+| Piece                                | What it does                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `@cteic/page-weight`                 | CLI that measures each page's gzipped HTML, CSS and JS against a budget, for `bundle-size.yml` |
+| `.github/workflows/pages-deploy.yml` | Builds and deploys to Cloudflare Pages, and outputs the deploy's URL for `lighthouse.yml`      |
+| `@cteic/playwright-config/a11y`      | `expectNoA11yViolations(page)`: axe with the WCAG 2.2 AA tags, one line per violated rule      |
 
-### Out of scope for the first pass
+## Deploy to production
+
+`pages-deploy.yml` handles previews and production with one workflow. The branch decides which:
+
+| Event                         | Deploy                                                    |
+| ----------------------------- | --------------------------------------------------------- |
+| Pull request                  | A preview at its own URL, then Lighthouse runs against it |
+| Push to the production branch | Production, at the Pages project's domain                 |
+
+To go live, once per product:
+
+1. Create the Pages project in the Cloudflare dashboard and set its production branch.
+2. Add `CLOUDFLARE_API_TOKEN` (with Pages edit permission) and `CLOUDFLARE_ACCOUNT_ID` as repository secrets.
+3. Point the domain at the project under the project's custom domains.
+
+After that, merging a pull request is the release. To roll back, promote an earlier deploy in the Pages dashboard.
+
+## Not built yet
 
 An app starter for Next.js or Expo. Each app framework has its own generator, and SimplyFPL, Stackr and Tonnta already show three different shapes. Write the app starter after the marketing site template has been used once for a real launch.
 
-## Decisions for Pete
+## Decisions
 
-| Decision                                                          | Recommendation                                                                    |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| How a new site starts: a template folder, or a `create-cteic` CLI | Template folder with `degit`. A CLI is worth it only once there are two templates |
-| Shared pieces as packages, or copied files                        | Packages and a workflow, as in [Shared, not copied](#shared-not-copied)           |
-| Lighthouse performance gate in CI                                 | 95, with the other three categories at 100                                        |
-| Default font                                                      | Self-hosted Open Sans variable, Latin subset, because cteic.ie already uses it    |
-| Preview host                                                      | Cloudflare Pages, because every product already deploys there                     |
+Agreed in December 2026.
+
+| Decision                          | Choice                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| How a new site starts             | A template folder copied with `degit`. A `create-cteic` CLI waits until there are two templates |
+| Shared pieces                     | Foundry packages and a workflow, as in [Shared, not copied](#shared-not-copied)                 |
+| Lighthouse performance gate in CI | 95, with the other three categories at 100                                                      |
+| Default font                      | Self-hosted Open Sans variable, Latin subset                                                    |
+| Deploy host                       | Cloudflare Pages, for previews and production                                                   |
