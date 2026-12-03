@@ -30,6 +30,7 @@
   --cteic-color-danger-text: #991b1b;
   --cteic-color-info-bg: #dbeafe;
   --cteic-color-info-text: #1e40af;
+  --cteic-color-overlay: #111827;
   --cteic-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --cteic-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --cteic-font-size-sm: 0.875rem;
@@ -79,6 +80,7 @@
     --cteic-color-danger-text: #fecaca;
     --cteic-color-info-bg: #1e3a8a;
     --cteic-color-info-text: #bfdbfe;
+    --cteic-color-overlay: #000000;
   }
 }
 
@@ -111,6 +113,7 @@
   --cteic-color-danger-text: #fecaca;
   --cteic-color-info-bg: #1e3a8a;
   --cteic-color-info-text: #bfdbfe;
+  --cteic-color-overlay: #000000;
 }
 
 /* Page base, opt in. Put the class on <body> to take the page background, text colour and font
@@ -549,6 +552,93 @@
 
 .cteic-copy[data-status='failed'] .cteic-copy__status {
   color: var(--cteic-color-error-text);
+}
+
+/* Dialog */
+.cteic-dialog {
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 2 * var(--cteic-space-md)));
+  max-width: 100%;
+  max-height: calc(100% - 2 * var(--cteic-space-md));
+  padding: 0;
+  border: 1px solid var(--cteic-color-border-strong);
+  border-radius: var(--cteic-radius-md);
+  background: var(--cteic-color-bg);
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+  overscroll-behavior: contain;
+}
+
+/* A browser before ::backdrop inherited custom properties shows no tint, which is still usable. */
+.cteic-dialog::backdrop {
+  background: color-mix(in srgb, var(--cteic-color-overlay) 60%, transparent);
+}
+
+.cteic-dialog[open] {
+  animation: cteic-dialog-in var(--cteic-duration) ease-out;
+}
+
+.cteic-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-md);
+  padding: var(--cteic-space-lg);
+}
+
+.cteic-dialog__title {
+  margin: 0;
+  font-size: var(--cteic-font-size-xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cteic-dialog__description {
+  margin: 0;
+  color: var(--cteic-color-text-muted);
+}
+
+.cteic-dialog__actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--cteic-space-sm);
+}
+
+@keyframes cteic-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--cteic-space-sm));
+  }
+}
+
+@keyframes cteic-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 40rem) {
+  .cteic-dialog--sheet {
+    width: 100%;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    border-bottom: 0;
+    border-radius: var(--cteic-radius-md) var(--cteic-radius-md) 0 0;
+  }
+
+  .cteic-dialog--sheet[open] {
+    animation-name: cteic-sheet-in;
+  }
+
+  .cteic-dialog--sheet .cteic-dialog__panel {
+    padding-bottom: max(var(--cteic-space-lg), env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cteic-dialog[open] {
+    animation: none;
+  }
 }
 
 /* MonoValue */

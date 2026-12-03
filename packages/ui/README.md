@@ -18,6 +18,7 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `Spinner`       | An indeterminate loading indicator, labelled or decorative                                   |
 | `Skeleton`      | A placeholder that holds the space of content still loading                                  |
 | `Disclosure`    | A summary that shows and hides a panel, on native `<details>`                                |
+| `Dialog`        | A modal on native `<dialog>`, with initial focus control and a bottom-sheet option           |
 | `Text`          | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -197,6 +198,60 @@ import { Card } from '@cteic/ui';
 ```
 
 With a `title`, the card renders `<section aria-label={title}>` and the title as a heading, so it shows up in a screen reader's landmark list. Set `headingLevel` (2 to 6, default 2) to fit the page outline. Without a `title`, it renders a plain `<section>` with no heading.
+
+## Dialog
+
+```tsx
+import { Button, Dialog } from '@cteic/ui';
+
+function DeleteWallet({ onDelete }: DeleteWalletProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button variant="danger" onClick={() => setIsOpen(true)}>
+        Delete wallet
+      </Button>
+      <Dialog
+        isOpen={isOpen}
+        title="Delete this wallet?"
+        description="You need the recovery phrase to restore it."
+        initialFocusRef={keepRef}
+        onClose={() => setIsOpen(false)}
+        presentation="sheet"
+        actions={
+          <>
+            <Button ref={keepRef} variant="secondary" onClick={() => setIsOpen(false)}>
+              Keep wallet
+            </Button>
+            <Button variant="danger" onClick={onDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+```
+
+`Dialog` mounts a native `<dialog>` while `isOpen` is true and opens it with `showModal()`. It unmounts when `isOpen` turns false.
+
+| Behaviour     | What happens                                                                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | `title` renders as an `h2` and names the dialog through `aria-labelledby`. `description` becomes its `aria-describedby`                                                                |
+| Opening focus | `initialFocusRef` gets focus. Without it, the browser focuses the first focusable element. In a destructive confirmation, point it at the safe choice, so a stray Enter keeps the data |
+| Focus inside  | The browser makes the page behind inert. Tab moves through the dialog and the browser's own controls, never the page                                                                   |
+| Escape        | The browser sends a cancel request. `Dialog` stops the browser closing it by itself and calls `onClose`, so your state stays the single source                                         |
+| Backdrop      | A click on the backdrop calls `onClose`. A drag that starts inside and ends on the backdrop does not. `shouldCloseOnBackdropClick={false}` turns it off, for a form with unsaved input |
+| Closing       | Focus returns to the element that had it when the dialog opened, usually the button that opened it                                                                                     |
+| Forms         | A `<form method="dialog">` inside closes the dialog on submit and calls `onClose`                                                                                                      |
+
+Escape always calls `onClose`. Never make Escape do the destructive action, and never block it: a keyboard user needs a way out.
+
+`presentation="sheet"` keeps the centred dialog on wide screens and turns it into a sheet along the bottom edge below 40rem, with CSS only. Actions wrap with the first one in the source on the bottom row, closest to the thumb. The opening animation is a short fade or slide, and none under `prefers-reduced-motion: reduce`. The backdrop uses the `overlay` colour token.
+
+A browser without `showModal()`, such as Safari before 15.4, shows the dialog without the modal layer: it works, but the page behind stays reachable. `src/dialog.test.tsx` runs in jsdom, which has no `showModal()`, no top layer and no Escape-to-cancel. It tests the naming, the initial focus, the focus return, the cancel handling and the backdrop click. The browser's own focus trap and inert page are not tested in this package.
 
 ## Disclosure
 

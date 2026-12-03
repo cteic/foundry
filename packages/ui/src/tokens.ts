@@ -32,7 +32,8 @@ export type ColorRole =
   | 'dangerBg'
   | 'dangerText'
   | 'infoBg'
-  | 'infoText';
+  | 'infoText'
+  | 'overlay';
 
 export type ColorTheme = Record<ColorRole, string>;
 export type ThemeName = 'light' | 'dark';
@@ -66,6 +67,7 @@ export const colors: Readonly<Record<ThemeName, Readonly<ColorTheme>>> = {
     dangerText: '#991b1b',
     infoBg: '#dbeafe',
     infoText: '#1e40af',
+    overlay: '#111827',
   },
   dark: {
     bg: '#0b0f17',
@@ -95,6 +97,7 @@ export const colors: Readonly<Record<ThemeName, Readonly<ColorTheme>>> = {
     dangerText: '#fecaca',
     infoBg: '#1e3a8a',
     infoText: '#bfdbfe',
+    overlay: '#000000',
   },
 };
 

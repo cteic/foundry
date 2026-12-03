@@ -1,6 +1,6 @@
 // Compiled by `pnpm typecheck` under the strict React preset, with exactOptionalPropertyTypes on.
 // Every optional prop of the later primitives must accept an explicit undefined, as in ui-props.tsx.
-import { Disclosure, Heading, Notice, Skeleton, Spinner, Text } from '@cteic/ui';
+import { Dialog, Disclosure, Heading, Notice, Skeleton, Spinner, Text } from '@cteic/ui';
 
 import type { PassThroughProps } from './ui-props.js';
 
@@ -52,5 +52,22 @@ export function DisclosurePassThrough({ flag }: PassThroughProps) {
     >
       Raw error
     </Disclosure>
+  );
+}
+
+export function DialogPassThrough({ text, flag }: PassThroughProps) {
+  return (
+    <Dialog
+      isOpen={flag === true}
+      title="Delete?"
+      onClose={() => undefined}
+      description={text}
+      actions={undefined}
+      initialFocusRef={undefined}
+      shouldCloseOnBackdropClick={flag}
+      presentation={undefined}
+    >
+      {text}
+    </Dialog>
   );
 }

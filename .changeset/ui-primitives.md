@@ -18,3 +18,4 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - `Spinner` is a labelled `status`, or hidden from screen readers when decorative. `Skeleton` holds the space of loading content and announces nothing. Both stop under reduced motion. New duration token `spin` (800ms).
 - `Button` takes `isLoading`: it shows a spinner, keeps its width and name, sets `aria-busy`, and ignores activation while staying focusable. `CopyButton` takes `size`, `onCopied` and `onCopyError`.
 - `Disclosure` shows and hides a panel on native `<details>` and `<summary>`, uncontrolled with `isInitiallyOpen` or controlled with `isOpen` and `onOpenChange`.
+- `Dialog` opens a native `<dialog>` with `showModal()`, is named by its title, focuses `initialFocusRef` so a destructive confirmation can default to the safe choice, returns focus on close, and turns into a bottom sheet below 40rem with `presentation="sheet"`. New colour token `overlay` for the backdrop.
