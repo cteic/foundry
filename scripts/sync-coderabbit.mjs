@@ -5,42 +5,55 @@ import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const BEGIN = '# BEGIN repo-specific';
-const END = '# END repo-specific';
+import { BEGIN, END, parseRegions } from './coderabbit-regions.mjs';
 
 function normalise(text) {
   return text.replace(/\r\n/g, '\n').trimEnd() + '\n';
 }
 
-function findMarkers(lines) {
-  const begin = lines.findIndex((line) => line.trim().startsWith(BEGIN));
-  const end = lines.findIndex((line, index) => index > begin && line.trim().startsWith(END));
-  if (begin === -1 || end === -1) return null;
-  return { begin, end };
-}
-
-export function extractRegion(text) {
+export function extractRegions(text) {
   const lines = normalise(text).split('\n');
-  const markers = findMarkers(lines);
-  if (!markers) return null;
-  return lines.slice(markers.begin + 1, markers.end);
+  const content = new Map();
+  for (const region of parseRegions(lines)) {
+    content.set(region.name, lines.slice(region.begin + 1, region.end));
+  }
+  return content;
 }
 
 export function sync(baseText, repoText) {
   const baseLines = normalise(baseText).split('\n');
-  const markers = findMarkers(baseLines);
-  if (!markers) throw new Error(`base has no "${BEGIN}" and "${END}" markers`);
-  const region = repoText === null ? [] : extractRegion(repoText);
-  const preserved = region ?? [];
-  const lines = [
-    ...baseLines.slice(0, markers.begin + 1),
-    ...preserved,
-    ...baseLines.slice(markers.end),
-  ];
+  const baseRegions = parseRegions(baseLines);
+  if (baseRegions.length === 0) throw new Error(`base has no "${BEGIN}" and "${END}" markers`);
+  const repoRegions = repoText === null ? new Map() : extractRegions(repoText);
+  if (repoText !== null && repoRegions.size === 0) {
+    throw new Error(
+      'Existing config has no repo-specific markers; create a separate starter config and move the local rules into it before replacing this file.'
+    );
+  }
+  const lines = [];
+  const defaulted = [];
+  let keptLines = 0;
+  let cursor = 0;
+  for (const region of baseRegions) {
+    lines.push(...baseLines.slice(cursor, region.begin + 1));
+    const kept = repoRegions.get(region.name);
+    if (kept) {
+      lines.push(...kept);
+      keptLines += kept.length;
+    } else {
+      lines.push(...baseLines.slice(region.begin + 1, region.end));
+      if (repoRegions.size > 0) defaulted.push(region.name);
+    }
+    cursor = region.end;
+  }
+  lines.push(...baseLines.slice(cursor));
+  const baseNames = new Set(baseRegions.map((region) => region.name));
   return {
     text: lines.join('\n'),
-    keptRegion: region !== null,
-    keptLines: preserved.length,
+    keptRegion: repoRegions.size > 0,
+    keptLines,
+    defaulted,
+    dropped: [...repoRegions.keys()].filter((name) => !baseNames.has(name)),
   };
 }
 
@@ -55,15 +68,24 @@ function main() {
     return;
   }
   writeFileSync(target, result.text);
+  if (result.dropped.length > 0) {
+    console.warn(`  dropped regions the base no longer has: ${result.dropped.join(', ')}`);
+  }
   if (current === null) {
     console.log(`created: ${target} from the base`);
-  } else if (result.keptRegion) {
-    console.log(`updated: ${target} from the base, kept ${result.keptLines} repo-specific lines`);
   } else {
-    console.log(
-      `replaced: ${target} had no repo-specific markers, review the diff for rules to move inside them`
-    );
+    console.log(`updated: ${target} from the base, kept ${result.keptLines} repo-specific lines`);
+    if (result.defaulted.length > 0) {
+      console.log(`  new regions filled from the base: ${result.defaulted.join(', ')}`);
+    }
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`sync-coderabbit: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
