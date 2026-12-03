@@ -21,10 +21,12 @@ reviews:
     # not trigger another: comment `@coderabbitai review` to ask for one. This
     # keeps the review quota for new PRs.
     auto_incremental_review: false
+    # BEGIN repo-specific auto_review (keys under auto_review; a repo without this region gets the lines below)
     # Both, deliberately. `dev` is the integration branch, but `hotfix/*`
     # branches off `main` and those PRs go straight to production, the
     # last place to skip a review.
     base_branches: [dev, main]
+    # END repo-specific auto_review
   path_filters:
     - '!**/pnpm-lock.yaml'
     - '!**/package-lock.json'
@@ -32,6 +34,8 @@ reviews:
     - '!**/.next/**'
     - '!**/.turbo/**'
     - '!**/*.snap'
+    # BEGIN repo-specific path_filters (extra path_filters entries)
+    # END repo-specific path_filters
   path_instructions:
     - path: '**/*.{ts,tsx}'
       instructions: >-
@@ -78,7 +82,7 @@ reviews:
         For CI workflows, flag actions pinned to a mutable tag rather than a
         commit SHA, secrets echoed into logs or step outputs, and
         `pull_request_target` used with a checkout of untrusted head code.
-    # BEGIN repo-specific (extra path_instructions items only; the drift check ignores this region)
+    # BEGIN repo-specific path_instructions (extra path_instructions items)
     - path: 'packages/eslint-config/src/**'
       instructions: >-
         Every rule must be set to `error`, never `warn`. A new ban needs a
@@ -88,7 +92,9 @@ reviews:
       instructions: >-
         Flag a change to a published package with no changeset in
         `.changeset/`. Flag a `license` other than `MIT`.
-    # END repo-specific
+    # END repo-specific path_instructions
+  # BEGIN repo-specific reviews (extra keys under reviews, such as pre_merge_checks)
+  # END repo-specific reviews
   tools:
     gitleaks:
       enabled: true
@@ -99,3 +105,5 @@ chat:
 knowledge_base:
   learnings:
     scope: local
+  # BEGIN repo-specific knowledge_base (extra keys under knowledge_base, such as code_guidelines)
+  # END repo-specific knowledge_base

@@ -19,7 +19,10 @@ const extra = `    - path: '**/*.sh'
 `;
 
 function withExtra(text) {
-  return text.replace('    # END repo-specific', `${extra}    # END repo-specific`);
+  return text.replace(
+    '    # END repo-specific path_instructions',
+    `${extra}    # END repo-specific path_instructions`
+  );
 }
 
 test('identical copy passes', () => {
@@ -30,11 +33,43 @@ test('additions inside the marked region pass', () => {
   assert.equal(check(base, withExtra(base)).ok, true);
 });
 
-test('a changed base branch fails', () => {
-  const drifted = base.replace('base_branches: [dev, main]', 'base_branches: [main]');
+test('a changed base setting fails', () => {
+  const drifted = base.replace('    drafts: false', '    drafts: true');
   const result = check(base, drifted);
   assert.equal(result.ok, false);
-  assert.match(result.message, /base_branches/);
+  assert.match(result.message, /drafts/);
+});
+
+test('a base branch override inside the auto_review region passes', () => {
+  const overridden = base.replace('base_branches: [dev, main]', "base_branches: ['.*']");
+  assert.equal(check(base, overridden).ok, true);
+});
+
+test('extra keys inside the reviews and knowledge_base regions pass', () => {
+  const extended = base
+    .replace(
+      '  # END repo-specific reviews',
+      "  pre_merge_checks:\n    docstrings:\n      mode: 'off'\n  # END repo-specific reviews"
+    )
+    .replace(
+      '  # END repo-specific knowledge_base',
+      '  code_guidelines:\n    enabled: true\n  # END repo-specific knowledge_base'
+    );
+  assert.equal(check(base, extended).ok, true);
+});
+
+test('a missing region fails and names the regions', () => {
+  const missing = base.replace(/^ *# (BEGIN|END) repo-specific reviews.*\n/gm, '');
+  const result = check(base, missing);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /regions differ/);
+});
+
+test('an END marker that closes the wrong region fails', () => {
+  const crossed = base.replace('# END repo-specific path_filters', '# END repo-specific reviews');
+  const result = check(base, crossed);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /closes region "path_filters"/);
 });
 
 test('an addition outside the marked region fails', () => {
@@ -52,7 +87,7 @@ test('CLI exits 0 on a clean copy and 1 on drift', () => {
   const good = join(dir, 'good.yaml');
   const bad = join(dir, 'bad.yaml');
   writeFileSync(good, withExtra(base));
-  writeFileSync(bad, base.replace('[dev, main]', '[main]'));
+  writeFileSync(bad, base.replace('drafts: false', 'drafts: true'));
   assert.equal(spawnSync('node', [script, good, basePath]).status, 0);
   assert.equal(spawnSync('node', [script, bad, basePath]).status, 1);
 });
