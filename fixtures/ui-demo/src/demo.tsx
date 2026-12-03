@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   CopyButton,
   Field,
   MonoValue,
@@ -41,6 +42,22 @@ function CountryField() {
         onValueChange={setCountry}
         required
       />
+    </View>
+  );
+}
+
+function UpdatesCheckbox() {
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  return (
+    <View maxWidth={360} gap="sm">
+      <Checkbox
+        label="Email me updates"
+        hint="About once a month"
+        checked={isSubscribed}
+        onCheckedChange={setIsSubscribed}
+      />
+      <Checkbox label="I agree to the terms" required error="Agree to the terms to continue" />
+      <Checkbox label="Archived" defaultChecked disabled />
     </View>
   );
 }
@@ -153,6 +170,7 @@ export function Demo() {
         <ButtonRow />
         <EmailField />
         <CountryField />
+        <UpdatesCheckbox />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>

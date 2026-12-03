@@ -90,25 +90,25 @@ export interface FieldShellProps extends FieldBaseProps {
   children: (control: FieldControlProps) => ReactNode;
 }
 
-function isPresent(text: string | undefined): text is string {
+export function isPresent(text: string | undefined): text is string {
   return text !== undefined && text !== '';
 }
 
-function joinIds(ids: readonly (string | false | undefined)[]): string | undefined {
+export function joinIds(ids: readonly (string | false | undefined)[]): string | undefined {
   const present = ids.filter((id) => typeof id === 'string' && id !== '');
   return present.length > 0 ? present.join(' ') : undefined;
 }
 
-interface FieldMessageProps {
+export interface FieldMessageProps {
   id: string;
   text: string | undefined;
 }
 
-function Hint({ id, text }: FieldMessageProps) {
+export function Hint({ id, text }: FieldMessageProps) {
   return isPresent(text) ? <FieldHint id={id}>{text}</FieldHint> : null;
 }
 
-function ErrorMessage({ id, text }: FieldMessageProps) {
+export function ErrorMessage({ id, text }: FieldMessageProps) {
   if (!isPresent(text)) {
     return null;
   }
