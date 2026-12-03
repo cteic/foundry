@@ -1,7 +1,7 @@
 {
   "name": "@cteic/playwright-config",
   "version": "1.0.1",
-  "description": "Shared Playwright config for cteic projects, with visual regression defaults",
+  "description": "Shared Playwright config for cteic projects, with visual regression defaults and an axe accessibility check",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -13,6 +13,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./a11y": {
+      "types": "./dist/a11y.d.ts",
+      "default": "./dist/a11y.js"
     },
     "./package.json": "./package.json"
   },
@@ -29,13 +33,20 @@
     "provenance": true
   },
   "peerDependencies": {
+    "@axe-core/playwright": "^4.10.0",
     "@playwright/test": "^1.50.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cteic/tsconfig": "workspace:*",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@axe-core/playwright": {
+      "optional": true
+    }
   }
 }
