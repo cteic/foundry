@@ -45,13 +45,13 @@ export function CopyButton({
   };
 
   async function handleCopy() {
-    clearTimeout(resetTimer.current);
     try {
       await copy(value);
       setStatus('copied');
     } catch {
       setStatus('failed');
     }
+    clearTimeout(resetTimer.current);
     resetTimer.current = setTimeout(() => {
       setStatus('idle');
     }, resetAfterMs);

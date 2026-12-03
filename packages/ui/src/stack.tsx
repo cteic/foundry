@@ -1,10 +1,13 @@
 import type { ComponentPropsWithRef } from 'react';
 
-import { joinDefined } from './lib/join-defined.js';
+import {
+  stackClasses,
+  type StackAlign,
+  type StackDirection,
+  type StackGap,
+} from './lib/stack-classes.js';
 
-export type StackDirection = 'vertical' | 'horizontal';
-export type StackGap = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-export type StackAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
+export type { StackDirection, StackGap, StackAlign } from './lib/stack-classes.js';
 
 export interface StackProps extends ComponentPropsWithRef<'div'> {
   direction?: StackDirection;
@@ -21,13 +24,6 @@ export function Stack({
   className,
   ...rest
 }: StackProps) {
-  const classes = joinDefined([
-    'cteic-stack',
-    `cteic-stack--${direction}`,
-    `cteic-stack--gap-${gap}`,
-    `cteic-stack--align-${align}`,
-    shouldWrap && 'cteic-stack--wrap',
-    className,
-  ]);
+  const classes = stackClasses({ direction, gap, align, shouldWrap, className });
   return <div className={classes} {...rest} />;
 }

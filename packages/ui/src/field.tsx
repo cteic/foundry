@@ -2,6 +2,7 @@
 
 import { useId, type ComponentPropsWithRef } from 'react';
 
+import { fieldDescription } from './lib/field-description.js';
 import { joinDefined } from './lib/join-defined.js';
 
 export interface FieldProps extends ComponentPropsWithRef<'input'> {
@@ -18,15 +19,16 @@ export function Field({
   required,
   className,
   'aria-describedby': describedByProp,
+  'aria-invalid': invalidProp = false,
   ...rest
 }: FieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const hintId = `${inputId}-hint`;
-  const errorId = `${inputId}-error`;
-  const hasHint = hint !== undefined && hint !== '';
-  const hasError = error !== undefined && error !== '';
-  const describedBy = joinDefined([hasHint && hintId, hasError && errorId, describedByProp]);
+  const { hintId, errorId, hasHint, hasError, describedBy } = fieldDescription(inputId, {
+    hint,
+    error,
+    describedByProp,
+  });
 
   return (
     <div className={joinDefined(['cteic-field', className])}>
@@ -47,7 +49,7 @@ export function Field({
         id={inputId}
         className="cteic-field__input"
         required={required}
-        aria-invalid={hasError}
+        aria-invalid={hasError ? true : invalidProp}
         aria-describedby={describedBy}
         {...rest}
       />
