@@ -45,9 +45,17 @@
       "groupName": "github actions"
     },
     {
-      "description": "GitHub Actions digest, minor and patch bumps merge on their own once checks pass. Majors wait for review.",
+      "description": "GitHub Actions patch and digest updates merge on their own once checks pass.",
       "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "matchUpdateTypes": ["patch", "digest", "pinDigest"],
+      "automerge": true,
+      "platformAutomerge": false
+    },
+    {
+      "description": "GitHub Actions minor updates merge on their own once checks pass when the current version is outside 0.x.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "!/^v?0\\./",
       "automerge": true,
       "platformAutomerge": false
     },
