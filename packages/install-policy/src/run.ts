@@ -3,11 +3,13 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import {
-  checkDependabot,
   checkLockfile,
   checkPackageManager,
+  checkRenovate,
   checkWorkspace,
+  renovateFiles,
   type Finding,
+  type RenovateFile,
 } from './policy.ts';
 
 export interface Io {
@@ -24,7 +26,7 @@ export interface Report {
 
 export const exitCode = { pass: 0, drift: 1, error: 2 } as const;
 
-const help = `install-policy: fail when pnpm install or Dependabot settings drift from the cteic baseline
+const help = `install-policy: fail when pnpm install or Renovate settings drift from the cteic baseline
 
 Usage: install-policy [options]
 
@@ -77,6 +79,16 @@ function readRequired(path: string, name: string): string {
   return readFileSync(path, 'utf8');
 }
 
+function readRenovate(root: string): RenovateFile | undefined {
+  for (const path of renovateFiles) {
+    const text = readOptional(join(root, path));
+    if (text !== undefined) {
+      return { path, text };
+    }
+  }
+  return undefined;
+}
+
 export function buildReport(root: string): Report {
   const workspace = readRequired(join(root, 'pnpm-workspace.yaml'), 'pnpm-workspace.yaml');
   const manifestText = readRequired(join(root, 'package.json'), 'package.json');
@@ -87,21 +99,19 @@ export function buildReport(root: string): Report {
     throw new UsageError('package.json is not valid JSON.');
   }
   const lockfile = readOptional(join(root, 'pnpm-lock.yaml'));
-  const dependabot =
-    readOptional(join(root, '.github', 'dependabot.yml')) ??
-    readOptional(join(root, '.github', 'dependabot.yaml'));
+  const renovate = readRenovate(root);
   const findings = [
     ...checkWorkspace(workspace),
     ...checkPackageManager(manifest),
     ...(lockfile === undefined ? [] : checkLockfile(lockfile)),
-    ...checkDependabot(dependabot),
+    ...checkRenovate(renovate),
   ];
   return { root, pass: findings.length === 0, findings };
 }
 
 export function formatReport(report: Report): string {
   if (report.pass) {
-    return 'install-policy: pass. pnpm install and Dependabot settings match the baseline.\n';
+    return 'install-policy: pass. pnpm install and Renovate settings match the baseline.\n';
   }
   const lines = report.findings.map((finding) => `  ${finding.setting}: ${finding.message}`);
   return `install-policy: ${String(report.findings.length)} setting(s) drift from the baseline\n${lines.join('\n')}\nSee https://github.com/cteic/foundry/blob/dev/docs/install-policy.md\n`;

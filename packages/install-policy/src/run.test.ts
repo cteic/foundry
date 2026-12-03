@@ -20,15 +20,7 @@ blockExoticSubdeps: true
 trustPolicy: no-downgrade
 `;
 
-const dependabot = `version: 2
-updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 3
-`;
+const renovate = JSON.stringify({ extends: ['github>cteic/foundry'] });
 
 let repo = '';
 
@@ -56,7 +48,7 @@ beforeEach(() => {
   write('package.json', JSON.stringify({ packageManager: 'pnpm@11.5.2' }));
   write('pnpm-workspace.yaml', workspace);
   mkdirSync(join(repo, '.github'));
-  write('.github/dependabot.yml', dependabot);
+  write('renovate.json', renovate);
 });
 
 afterEach(() => {
@@ -97,17 +89,24 @@ describe('run', () => {
     expect(result.stderr).toContain('pnpm-workspace.yaml not found');
   });
 
-  it('exits 1 when .github/dependabot.yml is missing', () => {
-    rmSync(join(repo, '.github', 'dependabot.yml'));
+  it('exits 1 when renovate.json is missing', () => {
+    rmSync(join(repo, 'renovate.json'));
     const result = invoke();
     expect(result.code).toBe(exitCode.drift);
-    expect(result.stdout).toContain('.github/dependabot.yml: is missing');
+    expect(result.stdout).toContain('renovate.json: is missing');
   });
 
-  it('reads .github/dependabot.yaml too', () => {
-    rmSync(join(repo, '.github', 'dependabot.yml'));
-    write('.github/dependabot.yaml', dependabot);
+  it('reads .github/renovate.json too', () => {
+    rmSync(join(repo, 'renovate.json'));
+    write('.github/renovate.json', renovate);
     expect(invoke().code).toBe(exitCode.pass);
+  });
+
+  it('exits 1 when renovate.json does not extend the shared preset', () => {
+    write('renovate.json', JSON.stringify({ extends: ['config:recommended'] }));
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('must extend "github>cteic/foundry"');
   });
 
   it('exits 1 on a two-document pnpm-lock.yaml', () => {

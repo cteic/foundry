@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkDependabot, checkLockfile, checkPackageManager, checkWorkspace } from './policy.ts';
+import { checkLockfile, checkPackageManager, checkRenovate, checkWorkspace } from './policy.ts';
 
 const baseline = `packages:
   - packages/*
@@ -202,81 +202,42 @@ describe('checkLockfile', () => {
   });
 });
 
-const dependabot = `version: 2
-updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 3
-      exclude:
-        - '@cteic/*'
-  - package-ecosystem: github-actions
-    directories:
-      - /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-`;
+const renovate = (config: unknown) => ({ path: 'renovate.json', text: JSON.stringify(config) });
 
-describe('checkDependabot', () => {
-  it('passes a 3-day or longer cooldown on every update', () => {
-    expect(checkDependabot(dependabot)).toEqual([]);
+describe('checkRenovate', () => {
+  it('passes a config that extends the shared preset', () => {
+    expect(checkRenovate(renovate({ extends: ['github>cteic/foundry'] }))).toEqual([]);
+  });
+
+  it('passes the canary preset after the shared one', () => {
+    expect(
+      checkRenovate(renovate({ extends: ['github>cteic/foundry', 'github>cteic/foundry:canary'] }))
+    ).toEqual([]);
   });
 
   it('fails a missing file', () => {
-    const findings = checkDependabot(undefined);
-    expect(findings.map((finding) => finding.setting)).toEqual(['.github/dependabot.yml']);
+    const findings = checkRenovate(undefined);
+    expect(findings.map((finding) => finding.setting)).toEqual(['renovate.json']);
     expect(findings[0]?.message).toContain('missing');
   });
 
-  it('names each update with no cooldown or a short one', () => {
-    const text = dependabot
-      .replace('default-days: 3', 'default-days: 1')
-      .replace('    cooldown:\n      default-days: 7\n', '');
-    const messages = checkDependabot(text).map((finding) => finding.message);
-    expect(messages).toHaveLength(2);
-    expect(messages[0]).toContain(
-      'npm "/" must set cooldown.default-days to a whole number from 3 to 90 days'
-    );
-    expect(messages[1]).toContain(
-      'github-actions ["/"] must set cooldown.default-days to a whole number from 3 to 90 days'
+  it('names the file it read', () => {
+    const findings = checkRenovate({ path: '.github/renovate.json', text: '{}' });
+    expect(findings.map((finding) => finding.setting)).toEqual(['.github/renovate.json']);
+  });
+
+  it.each([
+    [{}],
+    [{ extends: ['config:recommended'] }],
+    [{ extends: 'github>cteic/foundry' }],
+    [[]],
+  ])('fails %j, which does not extend the shared preset', (config) => {
+    expect(checkRenovate(renovate(config))[0]?.message).toContain(
+      'must extend "github>cteic/foundry"'
     );
   });
 
-  it('accepts configured overrides at both cooldown limits', () => {
-    const text = dependabot.replace(
-      'default-days: 3',
-      'default-days: 90\n      semver-major-days: 90\n      semver-minor-days: 3\n      semver-patch-days: 3'
-    );
-    expect(checkDependabot(text)).toEqual([]);
+  it('fails invalid JSON', () => {
+    expect(checkRenovate({ path: 'renovate.json', text: '{' })).toHaveLength(1);
   });
-
-  it.each(['default-days', 'semver-major-days', 'semver-minor-days', 'semver-patch-days'])(
-    'rejects out-of-range, fractional and nonnumeric %s values',
-    (key) => {
-      for (const value of ['2', '91', '3.5', '"3"', 'null', '.nan']) {
-        const cooldown =
-          key === 'default-days' ? `${key}: ${value}` : `default-days: 3\n      ${key}: ${value}`;
-        const findings = checkDependabot(dependabot.replace('default-days: 3', cooldown));
-        expect(findings).toHaveLength(1);
-        expect(findings[0]?.message).toContain(`cooldown.${key}`);
-      }
-    }
-  );
-
-  it('returns a finding for an alias with no anchor', () => {
-    const findings = checkDependabot('version: 2\nupdates: *missing\n');
-    expect(findings.map((finding) => finding.setting)).toEqual(['.github/dependabot.yml']);
-    expect(findings[0]?.message).toContain('Unresolved alias');
-  });
-
-  it.each([['version: 2\n'], ['version: 2\nupdates: []\n'], ['updates: [\n']])(
-    'fails %j',
-    (text) => {
-      expect(checkDependabot(text)).not.toEqual([]);
-    }
-  );
 });

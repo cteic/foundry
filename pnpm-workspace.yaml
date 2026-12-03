@@ -5,7 +5,7 @@ packages:
 # Supply-chain baseline. docs/install-policy.md explains each setting.
 # install-policy (packages/install-policy) fails CI when these drift.
 
-# Refuse releases younger than 3 days, the same cooldown Dependabot uses.
+# Refuse releases younger than 3 days, the same wait Renovate uses.
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - '@cteic/*'
@@ -26,6 +26,6 @@ allowBuilds:
 engineStrict: true
 
 # pnpm 12 otherwise writes a second YAML document into pnpm-lock.yaml when
-# packageManager pins it. GitHub's dependency graph and Dependabot read that
-# file as zero dependencies, so security alerts stop.
+# packageManager pins it. GitHub's dependency graph reads that file as
+# zero dependencies, so security alerts stop.
 pmOnFail: ignore

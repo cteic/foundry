@@ -1,6 +1,6 @@
 # Install policy
 
-Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml` and the same Dependabot cooldown in `.github/dependabot.yml`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. Dependabot waits 3 days before it proposes a release. The pnpm settings cover installs Dependabot does not make: a developer or a coding agent running `pnpm add` by hand.
+Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml` and extends the shared Renovate preset in `renovate.json`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. Renovate waits 3 days before it proposes a release. The pnpm settings cover installs Renovate does not make: a developer or a coding agent running `pnpm add` by hand.
 
 pnpm cannot inherit workspace settings from a package. So foundry ships the baseline as a documented block plus a check, `@cteic/install-policy`, that fails CI when a repo drifts from it.
 
@@ -26,7 +26,7 @@ allowBuilds:
 
 | Setting                                | What it blocks                                                                                                                                                                 |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `minimumReleaseAge: 4320`              | Any version, direct or transitive, published less than 3 days (4320 minutes) ago. This matches the Dependabot cooldown. pnpm also checks the lockfile                          |
+| `minimumReleaseAge: 4320`              | Any version, direct or transitive, published less than 3 days (4320 minutes) ago. This matches Renovate's `minimumReleaseAge` in `default.json`. pnpm also checks the lockfile |
 | `minimumReleaseAgeExclude: '@cteic/*'` | Nothing. It lets our own packages install the day they are released                                                                                                            |
 | `minimumReleaseAgeStrict: true`        | An install where no version in range is old enough. pnpm fails rather than quietly picking an older version                                                                    |
 | `strictDepBuilds: true`                | An install where any dependency has a `preinstall`, `install` or `postinstall` script that `allowBuilds` does not list. pnpm exits non-zero instead of printing a warning      |
@@ -34,7 +34,7 @@ allowBuilds:
 | `trustPolicy: no-downgrade`            | A version published with weaker trust evidence than earlier versions of the same package, for example without provenance after earlier releases came from trusted publishing   |
 | `blockExoticSubdeps: true`             | A transitive dependency that resolves to a git repo or tarball URL. Only direct dependencies may do that, and they show up in review                                           |
 | `dangerouslyAllowAllBuilds`            | Must not be `true`. It would run every install script without approval                                                                                                         |
-| `pmOnFail: ignore`                     | Nothing. It stops pnpm 12 writing a second YAML document into `pnpm-lock.yaml`. GitHub's dependency graph reads that file as zero dependencies, so Dependabot alerts go silent |
+| `pmOnFail: ignore`                     | Nothing. It stops pnpm 12 writing a second YAML document into `pnpm-lock.yaml`. GitHub's dependency graph reads that file as zero dependencies, so security alerts go silent   |
 
 The check also fails these pnpm 10 settings, because pnpm 11 removed them and ignores them: `onlyBuiltDependencies`, `onlyBuiltDependenciesFile`, `neverBuiltDependencies`, `ignoredBuiltDependencies`, `ignoreDepScripts`. A repo that still has them looks protected but is not.
 
@@ -64,7 +64,7 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
 5. Run `pnpm install --no-frozen-lockfile` once. pnpm 11 records patch hashes in a new format, so the lockfile changes without any version moving. pnpm also writes `set this to true or false` placeholders into `allowBuilds`. Replace each with a decision, as in the next section.
 6. Run the repo's own format step on `pnpm-lock.yaml` if it formats YAML.
 7. Inspect the entire `pnpm-lock.yaml` and reject it if it contains more than one YAML document. The single document must contain `lockfileVersion: '9.0'`. A leading `---` can start the first document; check for additional documents later in the file. `pmOnFail: ignore` stops pnpm adding the extra document but does not remove one that is already there. If pnpm added a package manager document, remove that document and its opening marker, keeping the actual lockfile document. Run `pnpm install --frozen-lockfile` to confirm.
-8. Add `.github/dependabot.yml` as in [Dependabot](#dependabot) and delete any `renovate.json`.
+8. Add `renovate.json` as in [Renovate](#renovate) and delete any `.github/dependabot.yml`.
 
 ## Approve a new build script
 
@@ -89,7 +89,7 @@ allowBuilds:
 
 ## Take a release younger than 3 days
 
-Sometimes you need a release now, for example a security fix. Dependabot security updates skip the cooldown, so their install fails until the version is 3 days old.
+Sometimes you need a release now, for example a security fix. Renovate raises security PRs at any age, so their install fails until the version is 3 days old.
 
 Add the exact version to `minimumReleaseAgeExclude` with a comment, and delete the entry once the version is 3 days old:
 
@@ -101,17 +101,18 @@ minimumReleaseAgeExclude:
 
 The check fails an entry outside `@cteic/` that has no comment. The same rule applies to `trustPolicyExclude` and `trustPolicyIgnoreAfter`.
 
-## Dependabot
+## Renovate
 
-Every repo has `.github/dependabot.yml`. Each `updates` entry sets `cooldown.default-days: 3`, so Dependabot proposes the same releases pnpm accepts. A shorter cooldown opens PRs that fail `pnpm install`.
+Every repo has a `renovate.json` that extends the shared preset:
 
-- The `npm` entry exempts `@cteic/*` from the cooldown and groups it, so foundry releases arrive the day they ship.
-- Minor and patch updates share one weekly PR. Majors get a PR each.
-- Add `github-actions`, `uv`, `docker` or `bun` entries for whatever else the repo has, each with the same cooldown.
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>cteic/foundry"]
+}
+```
 
-[foundry's own file](../.github/dependabot.yml) is the template.
-
-Dependabot does not read `minimumReleaseAge`. A young transitive dependency inside an otherwise old release can still fail the install. Exclude it by exact version as described in [Take a release younger than 3 days](#take-a-release-younger-than-3-days).
+The preset in `default.json` waits 3 days before it proposes a release, so Renovate proposes the same releases pnpm accepts. It exempts `@cteic/*` from that wait. The [README](../README.md#use-the-renovate-preset) covers grouping, auto-merge and the canary app.
 
 ## Run the check
 
@@ -126,4 +127,4 @@ The check also fails:
 
 - a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
 - a `pnpm-lock.yaml` with more than one YAML document.
-- a missing `.github/dependabot.yml`, or an `updates` entry without `cooldown.default-days` or with any cooldown day value outside 3–90. Optional semver cooldowns inherit the default when omitted.
+- a missing `renovate.json` (or `.github/renovate.json`), or one whose `extends` does not include `github>cteic/foundry`.

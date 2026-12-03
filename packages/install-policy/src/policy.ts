@@ -205,14 +205,13 @@ export function checkPackageManager(manifest: unknown): Finding[] {
   return [];
 }
 
-export const dependabotCooldownDays = 3;
-const maximumDependabotCooldownDays = 90;
-const cooldownKeys = [
-  'default-days',
-  'semver-major-days',
-  'semver-minor-days',
-  'semver-patch-days',
-] as const;
+export const renovatePreset = 'github>cteic/foundry';
+export const renovateFiles = ['renovate.json', '.github/renovate.json'] as const;
+
+export interface RenovateFile {
+  path: string;
+  text: string;
+}
 
 export function checkLockfile(text: string): Finding[] {
   const documents = parseAllDocuments(text);
@@ -222,69 +221,35 @@ export function checkLockfile(text: string): Finding[] {
   return [
     {
       setting: 'pnpm-lock.yaml',
-      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph and Dependabot read it as zero dependencies. Set pmOnFail: ignore in pnpm-workspace.yaml so pnpm stops adding one, then delete every document except the one with lockfileVersion and run pnpm install --frozen-lockfile.`,
+      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph reads it as zero dependencies, so security alerts go silent. Set pmOnFail: ignore in pnpm-workspace.yaml so pnpm stops adding one, then delete every document except the one with lockfileVersion and run pnpm install --frozen-lockfile.`,
     },
   ];
 }
 
-function describeUpdate(update: unknown, index: number): string {
-  if (!isRecord(update)) {
-    return `updates[${String(index)}]`;
-  }
-  const ecosystem =
-    typeof update['package-ecosystem'] === 'string' ? update['package-ecosystem'] : '?';
-  const where = update.directory ?? update.directories;
-  return `${ecosystem} ${JSON.stringify(where ?? null)}`;
-}
-
-function isValidCooldown(days: unknown): boolean {
-  return (
-    typeof days === 'number' &&
-    Number.isInteger(days) &&
-    days >= dependabotCooldownDays &&
-    days <= maximumDependabotCooldownDays
-  );
-}
-
-export function checkDependabot(text: string | undefined): Finding[] {
-  const setting = '.github/dependabot.yml';
-  if (text === undefined) {
+export function checkRenovate(file: RenovateFile | undefined): Finding[] {
+  if (file === undefined) {
     return [
       {
-        setting,
-        message: `is missing. Add it with a ${String(dependabotCooldownDays)}-day cooldown on every update.`,
+        setting: 'renovate.json',
+        message: `is missing. Add it with "extends": ["${renovatePreset}"].`,
       },
     ];
   }
-  const doc = parseDocument(text);
-  if (doc.errors.length > 0) {
-    return doc.errors.map((error) => ({ setting, message: error.message }));
-  }
+  const setting = file.path;
   let config: unknown;
   try {
-    config = doc.toJS();
+    config = JSON.parse(file.text);
   } catch (error) {
     return [{ setting, message: error instanceof Error ? error.message : String(error) }];
   }
-  const updates = isRecord(config) ? config.updates : undefined;
-  if (!Array.isArray(updates) || updates.length === 0) {
-    return [{ setting, message: 'must list at least one entry under updates.' }];
+  const presets = isRecord(config) ? config.extends : undefined;
+  if (!Array.isArray(presets) || !presets.includes(renovatePreset)) {
+    return [
+      {
+        setting,
+        message: `must extend "${renovatePreset}". Got ${JSON.stringify(presets ?? null)}.`,
+      },
+    ];
   }
-  const findings: Finding[] = [];
-  updates.forEach((update: unknown, index) => {
-    const cooldown = isRecord(update) ? update.cooldown : undefined;
-    for (const key of cooldownKeys) {
-      const days = isRecord(cooldown) ? cooldown[key] : undefined;
-      if (key !== 'default-days' && days === undefined) {
-        continue;
-      }
-      if (!isValidCooldown(days)) {
-        findings.push({
-          setting,
-          message: `${describeUpdate(update, index)} must set cooldown.${key} to a whole number from ${String(dependabotCooldownDays)} to ${String(maximumDependabotCooldownDays)} days. Got ${JSON.stringify(days ?? null)}.`,
-        });
-      }
-    }
-  });
-  return findings;
+  return [];
 }
