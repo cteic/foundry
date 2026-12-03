@@ -59,12 +59,12 @@ export type Shape<T> = { readonly [K in keyof T]-?: Guard<T[K]> };
  * ```
  */
 export function isShape<T extends object>(shape: Shape<T>): Guard<T> {
-  const keys = Object.keys(shape);
+  const keys = Reflect.ownKeys(shape);
   return (value: unknown): value is T =>
     isRecord(value) &&
     keys.every((key) => {
       const guard: unknown = Reflect.get(shape, key);
-      return isCallable(guard) && guard(value[key]) === true;
+      return isCallable(guard) && guard(Reflect.get(value, key)) === true;
     });
 }
 

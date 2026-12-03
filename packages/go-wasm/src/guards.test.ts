@@ -131,4 +131,12 @@ describe('guards', () => {
     expect(isReport({ pass: true })).toBe(true);
     expect(isReport({ pass: 'yes' })).toBe(false);
   });
+
+  it('checks a property whose key is a symbol', () => {
+    const token = Symbol('token');
+    const isTagged = isShape({ [token]: isString });
+
+    expect(isTagged({ [token]: 'a' })).toBe(true);
+    expect(isTagged({})).toBe(false);
+  });
 });
