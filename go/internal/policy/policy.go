@@ -10,6 +10,8 @@ import (
 	"path"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/cteic/foundry/go/internal/golangci"
 	"github.com/cteic/foundry/go/internal/gomod"
 	"github.com/cteic/foundry/go/internal/report"
@@ -146,8 +148,7 @@ func checkGolangci(repo fs.FS, module string, baseline golangci.Config) ([]repor
 	}}, nil
 }
 
-// checkCIGate looks for a workflow that calls the shared Go checks. A string
-// match is enough: actionlint and GitHub reject a malformed `uses:` line.
+// checkCIGate looks for a job that calls the shared Go checks.
 func checkCIGate(repo fs.FS) ([]report.Finding, error) {
 	const workflows = ".github/workflows"
 	for _, pattern := range []string{"*.yml", "*.yaml"} {
@@ -160,7 +161,7 @@ func checkCIGate(repo fs.FS) ([]report.Finding, error) {
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", name, err)
 			}
-			if strings.Contains(string(data), "/go-checks.yml") {
+			if callsGoChecks(data) {
 				return nil, nil
 			}
 		}
@@ -170,4 +171,35 @@ func checkCIGate(repo fs.FS) ([]report.Finding, error) {
 		File:    workflows,
 		Message: "no workflow calls go-checks.yml: add a job that uses cteic/foundry/.github/workflows/go-checks.yml",
 	}}, nil
+}
+
+func callsGoChecks(data []byte) bool {
+	var workflow struct {
+		Jobs map[string]struct {
+			Uses string `yaml:"uses"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(data, &workflow); err != nil {
+		return false
+	}
+	for _, job := range workflow.Jobs {
+		if isGoChecksCall(job.Uses) {
+			return true
+		}
+	}
+	return false
+}
+
+func isGoChecksCall(uses string) bool {
+	const workflow = ".github/workflows/go-checks.yml"
+	if uses == "./"+workflow {
+		return true
+	}
+	target, ref, ok := strings.Cut(uses, "@")
+	if !ok || ref == "" || strings.ContainsAny(uses, " \t\r\n") {
+		return false
+	}
+	owner, rest, _ := strings.Cut(target, "/")
+	repo, file, _ := strings.Cut(rest, "/")
+	return owner != "" && repo != "" && file == workflow
 }

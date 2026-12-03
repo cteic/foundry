@@ -11,7 +11,8 @@ export GOFLAGS := -mod=readonly
 all: fmt-check vet lint test vuln tidy-check policy
 
 fmt-check:
-	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
+	@files="$$(gofmt -l .)" || exit $$?; \
+		test -z "$$files" || { printf 'gofmt needed:\n%s\n' "$$files"; exit 1; }
 
 vet:
 	go vet ./...

@@ -64,7 +64,7 @@ func checkToolchain(name string, file *modfile.File) []report.Finding {
 		}}
 	}
 	goVersion := "go" + file.Go.Version
-	if file.Toolchain == nil {
+	if file.Toolchain == nil || file.Toolchain.Name == "default" {
 		if version.Lang(goVersion) == goVersion {
 			return []report.Finding{{
 				Rule:    RuleToolchainPinned,

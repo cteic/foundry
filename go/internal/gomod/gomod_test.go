@@ -19,6 +19,8 @@ func TestCheck(t *testing.T) {
 	}{
 		{file: "pinned.mod", wantRules: nil, wantRequirement: true},
 		{file: "patch-only.mod", wantRules: nil},
+		{file: "default-toolchain-patch.mod", wantRules: nil},
+		{file: "default-toolchain-language.mod", wantRules: []report.Rule{RuleToolchainPinned}},
 		{file: "language-only.mod", wantRules: []report.Rule{RuleToolchainPinned}},
 		{file: "no-go.mod", wantRules: []report.Rule{RuleGoDirective}},
 		{file: "old-toolchain.mod", wantRules: []report.Rule{RuleToolchainOlder}},

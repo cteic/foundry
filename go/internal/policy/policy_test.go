@@ -193,3 +193,23 @@ func TestCheckErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestCallsGoChecks(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		data string
+		want bool
+	}{
+		{workflow, true},
+		{"jobs: {go: {uses: ./.github/workflows/go-checks.yml}}", true},
+		{"# uses: ./.github/workflows/go-checks.yml", false},
+		{"jobs: {go: {steps: [{uses: ./.github/workflows/go-checks.yml}]}}", false},
+		{"jobs: {go: {name: ./.github/workflows/go-checks.yml}}", false},
+		{"jobs: {go: {uses: owner/repo/.github/workflows/go-checks.yml.bak@main}}", false},
+		{"jobs: {go: {uses: owner/repo/.github/workflows/go-checks.yml}}", false},
+	} {
+		if got := callsGoChecks([]byte(test.data)); got != test.want {
+			t.Errorf("callsGoChecks(%q) = %t, want %t", test.data, got, test.want)
+		}
+	}
+}

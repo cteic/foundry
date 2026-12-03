@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/cteic/foundry/go/internal/report"
@@ -106,6 +107,7 @@ func TestParseErrors(t *testing.T) {
 		{name: "empty", data: nil, wantErr: ErrEmpty},
 		{name: "not a mapping", data: readFixture(t, "not-a-mapping.yml")},
 		{name: "bad yaml", data: []byte("version: [")},
+		{name: "zero issues exit code", data: []byte("run: {issues-exit-code: 0}")},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -161,4 +163,32 @@ func readFixture(tb testing.TB, name string) []byte {
 		tb.Fatal(err)
 	}
 	return data
+}
+
+func TestCompareIssuesExitCode(t *testing.T) {
+	t.Parallel()
+	data := string(readFixture(t, "baseline.yml"))
+	baseline := mustParse(t, "baseline.yml")
+	if baseline.Run.IssuesExitCode != nil {
+		t.Fatal("omitted issues-exit-code was retained as an explicit value")
+	}
+	for _, test := range []struct {
+		value string
+		want  int
+	}{
+		{value: "1", want: 0},
+		{value: "2", want: 1},
+	} {
+		config, err := Parse([]byte(strings.Replace(data, "run:", "run:\n  issues-exit-code: "+test.value, 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if config.Run.IssuesExitCode == nil {
+			t.Fatalf("explicit issues-exit-code %s was discarded", test.value)
+		}
+		findings := Compare(baseline, config, ".golangci.yml")
+		if len(findings) != test.want || (test.want > 0 && findings[0].Rule != RuleIssuesExitCode) {
+			t.Errorf("issues-exit-code %s: unexpected findings: %v", test.value, findings)
+		}
+	}
 }

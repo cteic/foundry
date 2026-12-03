@@ -21,6 +21,10 @@ const (
 	RuleSettingChanged report.Rule = "setting-changed"
 	// RuleDownloadMode fails a config that lets lint runs edit go.mod.
 	RuleDownloadMode report.Rule = "modules-download-mode"
+	// RuleIssuesExitCode fails a change to the exit code reported for lint issues.
+	RuleIssuesExitCode report.Rule = "issues-exit-code"
+	// RuleExclusionAdded fails a new or changed exclusion for a baseline linter.
+	RuleExclusionAdded report.Rule = "exclusion-added"
 )
 
 // The linters golangci-lint runs under `default: standard`.
@@ -44,6 +48,9 @@ func Compare(baseline, got Config, file string) []report.Finding {
 	if got.Run.ModulesDownloadMode != baseline.Run.ModulesDownloadMode {
 		add(RuleDownloadMode, "run.modules-download-mode is %q, want %q", got.Run.ModulesDownloadMode, baseline.Run.ModulesDownloadMode)
 	}
+	if have, want := issuesExitCode(got.Run), issuesExitCode(baseline.Run); have != want {
+		add(RuleIssuesExitCode, "run.issues-exit-code is %d, want %d", have, want)
+	}
 	for _, linter := range baseline.Linters.Enable {
 		if !runs(got.Linters, linter) {
 			add(RuleLinterMissing, "enable %s: the baseline runs it", linter)
@@ -54,7 +61,49 @@ func Compare(baseline, got Config, file string) []report.Finding {
 			add(RuleFormatterMissing, "enable formatter %s: the baseline runs it", formatter)
 		}
 	}
+	findings = append(findings, compareExclusions(baseline.Linters, got.Linters.Exclusions, file)...)
 	return append(findings, compareSettings(baseline.Linters.Settings, got.Linters.Settings, file)...)
+}
+
+func issuesExitCode(run Run) int {
+	if run.IssuesExitCode == nil {
+		return 1
+	}
+	return *run.IssuesExitCode
+}
+
+func compareExclusions(baseline Linters, got Exclusions, file string) []report.Finding {
+	var findings []report.Finding
+	for i, rule := range got.Rules {
+		if rule.weakens(baseline) {
+			findings = append(findings, report.Finding{
+				Rule:    RuleExclusionAdded,
+				File:    file,
+				Message: fmt.Sprintf("linters.exclusions.rules entry %d adds or changes an exclusion for a baseline linter", i+1),
+			})
+		}
+	}
+	return findings
+}
+
+func (rule ExclusionRule) appliesTo(linter string) bool {
+	return len(rule.Linters) == 0 || slices.Contains(rule.Linters, linter)
+}
+
+func (rule ExclusionRule) weakens(baseline Linters) bool {
+	for _, linter := range baseline.Enable {
+		if rule.appliesTo(linter) && !slices.ContainsFunc(baseline.Exclusions.Rules, func(allowed ExclusionRule) bool {
+			return allowed.appliesTo(linter) && rule.sameFilters(allowed)
+		}) {
+			return true
+		}
+	}
+	return false
+}
+
+func (rule ExclusionRule) sameFilters(allowed ExclusionRule) bool {
+	return rule.Path == allowed.Path && rule.PathExcept == allowed.PathExcept &&
+		rule.Text == allowed.Text && rule.Source == allowed.Source
 }
 
 func compareSettings(baseline, got map[string]map[string]any, file string) []report.Finding {
@@ -63,7 +112,7 @@ func compareSettings(baseline, got map[string]map[string]any, file string) []rep
 		for _, key := range sortedKeys(baseline[linter]) {
 			want := baseline[linter][key]
 			have, ok := got[linter][key]
-			if ok && covers(have, want) {
+			if ok && covers(linter, key, have, want) {
 				continue
 			}
 			findings = append(findings, report.Finding{
@@ -103,9 +152,12 @@ func describe(value any, ok bool) string {
 	return fmt.Sprint(value)
 }
 
-// covers reports whether have keeps everything want sets. A list may gain
-// entries, so a repo can add revive rules. Any other value must be equal.
-func covers(have, want any) bool {
+// covers allows additional revive rules. Other settings must match exactly;
+// adding a govet.disable entry, for example, would turn off a check.
+func covers(linter, key string, have, want any) bool {
+	if linter != "revive" || key != "rules" {
+		return reflect.DeepEqual(have, want)
+	}
 	wantList, isList := want.([]any)
 	if !isList {
 		return reflect.DeepEqual(have, want)
@@ -114,12 +166,27 @@ func covers(have, want any) bool {
 	if !isList {
 		return false
 	}
-	for _, entry := range wantList {
-		if !slices.ContainsFunc(haveList, func(candidate any) bool { return reflect.DeepEqual(candidate, entry) }) {
+	haveRules := reviveRulesByName(haveList)
+	for name, wantRule := range reviveRulesByName(wantList) {
+		if !reflect.DeepEqual(haveRules[name], wantRule) {
 			return false
 		}
 	}
 	return true
+}
+
+func reviveRulesByName(entries []any) map[string]map[string]any {
+	rules := make(map[string]map[string]any, len(entries))
+	for _, entry := range entries {
+		fields, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name, ok := fields["name"].(string); ok {
+			rules[name] = fields
+		}
+	}
+	return rules
 }
 
 func sortedKeys[V any](values map[string]V) []string {

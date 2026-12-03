@@ -35,15 +35,31 @@ type Config struct {
 // Run holds the run section.
 type Run struct {
 	ModulesDownloadMode string `yaml:"modules-download-mode"`
+	IssuesExitCode      *int   `yaml:"issues-exit-code"`
 }
 
 // Linters holds the linters section.
 type Linters struct {
 	// Default is the starting set: standard, all, none or fast.
-	Default  string                    `yaml:"default"`
-	Enable   []string                  `yaml:"enable"`
-	Disable  []string                  `yaml:"disable"`
-	Settings map[string]map[string]any `yaml:"settings"`
+	Default    string                    `yaml:"default"`
+	Enable     []string                  `yaml:"enable"`
+	Disable    []string                  `yaml:"disable"`
+	Settings   map[string]map[string]any `yaml:"settings"`
+	Exclusions Exclusions                `yaml:"exclusions"`
+}
+
+// Exclusions holds the rule-based linter exclusions.
+type Exclusions struct {
+	Rules []ExclusionRule `yaml:"rules"`
+}
+
+// ExclusionRule describes the issue filters in one exclusion.
+type ExclusionRule struct {
+	Linters    []string `yaml:"linters"`
+	Path       string   `yaml:"path"`
+	PathExcept string   `yaml:"path-except"`
+	Text       string   `yaml:"text"`
+	Source     string   `yaml:"source"`
 }
 
 // Formatters holds the formatters section.
@@ -62,6 +78,9 @@ func Parse(data []byte) (Config, error) {
 			return Config{}, &ParseError{Err: ErrEmpty}
 		}
 		return Config{}, &ParseError{Err: err}
+	}
+	if config.Run.IssuesExitCode != nil && *config.Run.IssuesExitCode == 0 {
+		return Config{}, &ParseError{Err: errors.New("run.issues-exit-code must be nonzero")}
 	}
 	return config, nil
 }
