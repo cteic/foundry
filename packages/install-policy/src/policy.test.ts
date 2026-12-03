@@ -196,6 +196,9 @@ describe('checkLockfile', () => {
     const findings = checkLockfile(text);
     expect(findings.map((finding) => finding.setting)).toEqual(['pnpm-lock.yaml']);
     expect(findings[0]?.message).toContain('pmOnFail: ignore');
+    expect(findings[0]?.message).toContain(
+      'delete every document except the one with lockfileVersion'
+    );
   });
 });
 
@@ -236,10 +239,10 @@ describe('checkDependabot', () => {
     const messages = checkDependabot(text).map((finding) => finding.message);
     expect(messages).toHaveLength(2);
     expect(messages[0]).toContain(
-      'npm "/" must set cooldown.default-days to a number from 3 to 90 days'
+      'npm "/" must set cooldown.default-days to a whole number from 3 to 90 days'
     );
     expect(messages[1]).toContain(
-      'github-actions ["/"] must set cooldown.default-days to a number from 3 to 90 days'
+      'github-actions ["/"] must set cooldown.default-days to a whole number from 3 to 90 days'
     );
   });
 
@@ -252,9 +255,9 @@ describe('checkDependabot', () => {
   });
 
   it.each(['default-days', 'semver-major-days', 'semver-minor-days', 'semver-patch-days'])(
-    'rejects out-of-range and nonnumeric %s values',
+    'rejects out-of-range, fractional and nonnumeric %s values',
     (key) => {
-      for (const value of ['2', '91', '"3"', 'null', '.nan']) {
+      for (const value of ['2', '91', '3.5', '"3"', 'null', '.nan']) {
         const cooldown =
           key === 'default-days' ? `${key}: ${value}` : `default-days: 3\n      ${key}: ${value}`;
         const findings = checkDependabot(dependabot.replace('default-days: 3', cooldown));
@@ -263,6 +266,12 @@ describe('checkDependabot', () => {
       }
     }
   );
+
+  it('returns a finding for an alias with no anchor', () => {
+    const findings = checkDependabot('version: 2\nupdates: *missing\n');
+    expect(findings.map((finding) => finding.setting)).toEqual(['.github/dependabot.yml']);
+    expect(findings[0]?.message).toContain('Unresolved alias');
+  });
 
   it.each([['version: 2\n'], ['version: 2\nupdates: []\n'], ['updates: [\n']])(
     'fails %j',

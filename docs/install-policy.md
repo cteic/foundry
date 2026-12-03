@@ -54,6 +54,7 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
 ## Adopt the baseline in a repo
 
 1. Pin pnpm in `package.json`: `"packageManager": "pnpm@12.23.0"` and `"engines": { "pnpm": ">=12.23.0" }`. pnpm 9 and 10 do not support most of these settings.
+   Then install that pnpm with `npm install -g pnpm@12.23.0` and check that `pnpm --version` prints `12.23.0`. The `packageManager` field does not install it, and `pmOnFail: ignore` stops an older pnpm from switching to it.
 2. Move the `pnpm` field from `package.json` into `pnpm-workspace.yaml` (`overrides`, `patchedDependencies`, `packageExtensions`, `auditConfig`). Move every non-auth setting out of `.npmrc` too, in camelCase: `engine-strict=true` becomes `engineStrict: true`. pnpm 11 ignores both old places.
 3. Paste the baseline block and run `pnpm install --frozen-lockfile`. pnpm checks every lockfile entry against the policy before it installs anything.
 4. Fix what it reports:

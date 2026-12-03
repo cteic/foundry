@@ -222,7 +222,7 @@ export function checkLockfile(text: string): Finding[] {
   return [
     {
       setting: 'pnpm-lock.yaml',
-      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph and Dependabot read it as zero dependencies. Set pmOnFail: ignore in pnpm-workspace.yaml and run pnpm install.`,
+      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph and Dependabot read it as zero dependencies. Set pmOnFail: ignore in pnpm-workspace.yaml so pnpm stops adding one, then delete every document except the one with lockfileVersion and run pnpm install --frozen-lockfile.`,
     },
   ];
 }
@@ -240,6 +240,7 @@ function describeUpdate(update: unknown, index: number): string {
 function isValidCooldown(days: unknown): boolean {
   return (
     typeof days === 'number' &&
+    Number.isInteger(days) &&
     days >= dependabotCooldownDays &&
     days <= maximumDependabotCooldownDays
   );
@@ -259,7 +260,12 @@ export function checkDependabot(text: string | undefined): Finding[] {
   if (doc.errors.length > 0) {
     return doc.errors.map((error) => ({ setting, message: error.message }));
   }
-  const config: unknown = doc.toJS();
+  let config: unknown;
+  try {
+    config = doc.toJS();
+  } catch (error) {
+    return [{ setting, message: error instanceof Error ? error.message : String(error) }];
+  }
   const updates = isRecord(config) ? config.updates : undefined;
   if (!Array.isArray(updates) || updates.length === 0) {
     return [{ setting, message: 'must list at least one entry under updates.' }];
@@ -275,7 +281,7 @@ export function checkDependabot(text: string | undefined): Finding[] {
       if (!isValidCooldown(days)) {
         findings.push({
           setting,
-          message: `${describeUpdate(update, index)} must set cooldown.${key} to a number from ${String(dependabotCooldownDays)} to ${String(maximumDependabotCooldownDays)} days. Got ${JSON.stringify(days ?? null)}.`,
+          message: `${describeUpdate(update, index)} must set cooldown.${key} to a whole number from ${String(dependabotCooldownDays)} to ${String(maximumDependabotCooldownDays)} days. Got ${JSON.stringify(days ?? null)}.`,
         });
       }
     }
