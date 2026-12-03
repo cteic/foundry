@@ -14,12 +14,16 @@ import {
   SelectField,
   Stack,
   Switch,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
+  TabList,
+  TabPanel,
+  Tabs,
   TextAreaField,
 } from '@cteic/ui-tamagui';
 
@@ -97,6 +101,36 @@ function SettingsSwitches() {
       />
       <Switch label="Beta features" disabled />
     </View>
+  );
+}
+
+function AccountTabs() {
+  return (
+    <Tabs defaultValue="profile">
+      <TabList label="Account sections">
+        <Tab value="profile">Profile</Tab>
+        <Tab value="billing">Billing</Tab>
+        <Tab value="security">Security</Tab>
+        <Tab value="archive" disabled>
+          Archive
+        </Tab>
+      </TabList>
+      <TabPanel value="profile">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your name and email address.
+        </Text>
+      </TabPanel>
+      <TabPanel value="billing">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your card and past invoices.
+        </Text>
+      </TabPanel>
+      <TabPanel value="security">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your password and signed-in devices.
+        </Text>
+      </TabPanel>
+    </Tabs>
   );
 }
 
@@ -211,6 +245,7 @@ export function Demo() {
         <UpdatesCheckbox />
         <DeliveryGroup />
         <SettingsSwitches />
+        <AccountTabs />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>

@@ -65,4 +65,14 @@ export {
   type TableHeaderScope,
   type TableProps,
 } from './table.js';
+export {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  type TabListProps,
+  type TabPanelProps,
+  type TabProps,
+  type TabsProps,
+} from './tabs.js';
 export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
