@@ -8,14 +8,12 @@ import {
   Card,
   CopyButton,
   Field,
-  Heading,
   MonoValue,
   SelectField,
   Stack,
   Table,
   TableCell,
   TableHeaderCell,
-  Text,
   TextAreaField,
 } from '@cteic/ui';
 
@@ -32,13 +30,6 @@ export function PassThrough({ text, count, flag }: PassThroughProps) {
         Save
       </Button>
       <Badge tone={undefined}>Healthy</Badge>
-      <Heading level={2} size={undefined} isFocusTarget={flag}>
-        Balance
-      </Heading>
-      <Text variant={undefined}>Updated a minute ago.</Text>
-      <Text as="span" variant={undefined}>
-        {text}
-      </Text>
       <Card title={text} headingLevel={undefined}>
         <Field label="Email" hint={text} error={text} />
         <TextAreaField label="Notes" hint={text} error={text} />

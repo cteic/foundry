@@ -55,6 +55,11 @@ const nonTextPairs: [ColorRole, ColorRole][] = [
   ['borderStrong', 'surface'],
   ['focus', 'bg'],
   ['focus', 'surface'],
+  // A button inside a Notice shows its focus ring on the notice's tone background.
+  ['focus', 'infoBg'],
+  ['focus', 'successBg'],
+  ['focus', 'warningBg'],
+  ['focus', 'dangerBg'],
 ];
 
 it.each(

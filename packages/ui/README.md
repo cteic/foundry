@@ -14,6 +14,7 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
 | `Stack`         | A flex layout with token-based gaps                                                          |
 | `Heading`       | An `h1` to `h6` whose visual size is set apart from its level                                |
+| `Notice`        | A message block in four tones, announced as a status or an alert                             |
 | `Text`          | Body text in five variants, on the element you choose                                        |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -125,6 +126,44 @@ export function riskTone(risk: number): BadgeTone {
   return 'success';
 }
 ```
+
+## Notice
+
+```tsx
+import { Button, Notice } from '@cteic/ui';
+
+<Notice tone="success" title="Saved">Your changes are live.</Notice>
+
+<Notice
+  tone="danger"
+  title="Could not load activity"
+  actions={<Button variant="secondary" size="sm" onClick={retry}>Retry</Button>}
+>
+  Check your connection and try again.
+</Notice>
+```
+
+| Prop           | What it does                                                    | Default                                      |
+| -------------- | --------------------------------------------------------------- | -------------------------------------------- |
+| `tone`         | `'info'`, `'success'`, `'warning'` or `'danger'`                | `'info'`                                     |
+| `title`        | A bold summary before the message                               | None                                         |
+| `headingLevel` | Renders the title as `h2` to `h6`, so it joins the page outline | None: the title is a paragraph               |
+| `actions`      | Buttons or links beside the message                             | None                                         |
+| `toneLabel`    | The hidden word read first, for translation                     | `Information`, `Success`, `Warning`, `Error` |
+| `isLive`       | `false` renders a static notice with no live region role        | `true`                                       |
+
+The role follows the tone:
+
+| Tone                         | Role     | What a screen reader does                           |
+| ---------------------------- | -------- | --------------------------------------------------- |
+| `info`, `success`, `warning` | `status` | Reads the change when it finishes what it is saying |
+| `danger`                     | `alert`  | Interrupts and reads the change at once             |
+
+Keep `alert` for problems that block the user, such as a failed payment. A warning that the user can read in their own time stays a `status`. A notice that is part of the page from the start, such as a standing "read only" banner, takes `isLive={false}`.
+
+A screen reader announces a live region when its content changes, not reliably when the region itself appears. Render the `Notice` before the message arrives and change its children, or announce the change with `useAnnouncer`. An `alert` is the exception: most screen readers read one as it appears.
+
+Each tone has its own colours and a 4px leading border, and the hidden tone word is read first, so the tone never relies on colour alone. Write a title that states the problem in words as well.
 
 ## Card
 
@@ -329,4 +368,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Heading`, `Text`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Notice`, `Heading`, `Text`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.

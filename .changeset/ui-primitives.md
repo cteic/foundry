@@ -14,3 +14,4 @@ Add `@cteic/ui`: accessible React primitives styled by one plain CSS file of `--
 - A theme change never animates a colour, so text keeps its contrast through the switch. The stylesheet has no colour transitions.
 - The package ships its source next to its source maps.
 - `Heading` sets its visual size apart from its outline level. `Text` renders body text in five variants, with a typed `as` for the element. New font size tokens `xl` (24px) and `xxl` (32px).
+- `Notice` shows a message in four tones. It is a `status` region, or an `alert` for `danger`, with an optional title, heading level and actions.

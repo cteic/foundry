@@ -7,6 +7,7 @@ export { Field, type FieldProps } from './field.js';
 export { type FieldBaseProps } from './field-frame.js';
 export { Heading, type HeadingLevel, type HeadingProps, type HeadingSize } from './heading.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
+export { Notice, type NoticeHeadingLevel, type NoticeProps, type NoticeTone } from './notice.js';
 export { SelectField, type SelectFieldProps } from './select-field.js';
 export {
   Stack,
