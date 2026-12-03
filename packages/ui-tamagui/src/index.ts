@@ -35,6 +35,12 @@ export {
   type PlatformProviderProps,
   type SelectOption,
 } from './platform.js';
+export {
+  RadioGroup,
+  RadioGroupItem,
+  type RadioGroupItemProps,
+  type RadioGroupProps,
+} from './radio-group.js';
 export { SelectField, type SelectFieldProps } from './select-field.js';
 export {
   Stack,
