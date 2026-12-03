@@ -391,6 +391,22 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
+  packages/tokens:
+    dependencies:
+      '@radix-ui/colors':
+        specifier: 3.0.0
+        version: 3.0.0
+    devDependencies:
+      '@cteic/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
   packages/tsconfig:
     dependencies:
       typescript:
@@ -441,9 +457,9 @@ importers:
 
   packages/ui-tamagui:
     dependencies:
-      '@cteic/ui':
+      '@cteic/tokens':
         specifier: workspace:*
-        version: link:../ui
+        version: link:../tokens
       '@tamagui/input':
         specifier: 3.3.3
         version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -1485,6 +1501,9 @@ packages:
 
   '@posthog/types@1.427.2':
     resolution: {integrity: sha512-86GJtdFt7zkk6tDpCFKfxyTtuXyLpiWPmTn5nlLDGlxGeky4s4l2fiWSRvYi6Lfn5MRrjiHE24RgKR4A75K+xA==}
+
+  '@radix-ui/colors@3.0.0':
+    resolution: {integrity: sha512-FUOsGBkHrYJwCSEtWRCIfQbZG7q1e6DgxCIOe1SUQzDe/7rXXeA47s8yCn6fuTNQAj1Zq4oTFi9Yjp3wzElcxg==}
 
   '@react-native/asset-utils@0.88.1':
     resolution: {integrity: sha512-BLb5FF7NgggGYiCsA7KKkK2qFhn0K+6iGXOI+4Ucd+G7Robzw9Gt4WsWwxLt+Od+G+/hyqfz8ASokyWFZ6VcLw==}
@@ -4871,7 +4890,7 @@ snapshots:
 
   '@cteic/ui-tamagui@file:packages/ui-tamagui(@tamagui/core@3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@cteic/ui': link:packages/ui
+      '@cteic/tokens': link:packages/tokens
       '@tamagui/core': 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@tamagui/input': 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       react: 19.3.1
@@ -5453,6 +5472,8 @@ snapshots:
       '@posthog/types': 1.427.2
 
   '@posthog/types@1.427.2': {}
+
+  '@radix-ui/colors@3.0.0': {}
 
   '@react-native/asset-utils@0.88.1': {}
 
