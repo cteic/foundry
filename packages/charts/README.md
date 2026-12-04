@@ -84,3 +84,24 @@ export function BitcoinCard({ history }: { history: { x: number; y: number }[] }
 ```
 
 `PriceChart` fills its container's width and shows a crosshair and tooltip on hover. Colours default to `chartColors` and every component takes a `className`.
+
+### Candlesticks and indicators
+
+```tsx
+import type { Candle } from '@cteic/charts/core';
+import { CandlestickChart } from '@cteic/charts/react';
+
+export function MarketChart({ candles }: { candles: Candle[] }) {
+  return (
+    <CandlestickChart
+      data={candles}
+      variant="heikin-ashi"
+      bollinger
+      movingAverages={[{ kind: 'ema', period: 10 }]}
+      rsi
+    />
+  );
+}
+```
+
+Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original closing prices in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, and `macd` for custom charts.
