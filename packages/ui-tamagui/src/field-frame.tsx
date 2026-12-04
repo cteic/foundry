@@ -1,6 +1,14 @@
 import { isWeb, styled, Text, View } from '@tamagui/core';
 import { useId, type ReactNode } from 'react';
 
+import {
+  accessibleLabel,
+  fieldDescribedBy,
+  fieldMessageIds,
+  isPresent,
+  requiredSuffix,
+} from './lib/field-text.js';
+
 const FieldFrame = styled(View, { name: 'Field', gap: 'xs' });
 
 const FieldLabel = styled(Text, {
@@ -90,15 +98,6 @@ export interface FieldShellProps extends FieldBaseProps {
   children: (control: FieldControlProps) => ReactNode;
 }
 
-export function isPresent(text: string | undefined): text is string {
-  return text !== undefined && text !== '';
-}
-
-export function joinIds(ids: readonly (string | false | undefined)[]): string | undefined {
-  const present = ids.filter((id) => typeof id === 'string' && id !== '');
-  return present.length > 0 ? present.join(' ') : undefined;
-}
-
 export interface FieldMessageProps {
   id: string;
   text: string | undefined;
@@ -137,28 +136,23 @@ export function FieldShell({
 }: FieldShellProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
-  const hintId = `${controlId}-hint`;
-  const errorId = `${controlId}-error`;
+  const { hintId, errorId } = fieldMessageIds(controlId);
 
   return (
     <FieldFrame>
       <FieldLabel htmlFor={controlId}>
         {label}
-        {required && <Text aria-hidden>{` (${requiredText})`}</Text>}
+        {required && <Text aria-hidden>{requiredSuffix(requiredText)}</Text>}
       </FieldLabel>
       <Hint id={hintId} text={hint} />
       {children({
         id: controlId,
         invalid: isPresent(error),
         disabled,
-        'aria-label': label,
+        'aria-label': accessibleLabel(label, required, requiredText),
         'aria-required': required,
         'aria-invalid': isPresent(error),
-        'aria-describedby': joinIds([
-          isPresent(hint) && hintId,
-          isPresent(error) && errorId,
-          describedBy,
-        ]),
+        'aria-describedby': fieldDescribedBy({ hintId, errorId, hint, error, describedBy }),
       })}
       <ErrorMessage id={errorId} text={error} />
     </FieldFrame>

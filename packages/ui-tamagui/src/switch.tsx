@@ -1,7 +1,8 @@
 import { styled, Text, useMedia, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import { Hint, isPresent } from './field-frame.js';
+import { Hint } from './field-frame.js';
+import { isPresent } from './lib/field-text.js';
 import { useControllableState } from './lib/use-controllable-state.js';
 import { transitionFor } from './motion.js';
 

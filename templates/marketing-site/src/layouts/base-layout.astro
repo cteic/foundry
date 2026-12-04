@@ -1,0 +1,58 @@
+---
+import '@fontsource-variable/open-sans/wght.css';
+import '../styles/global.css';
+
+import openSansLatin from '@fontsource-variable/open-sans/files/open-sans-latin-wght-normal.woff2?url';
+import { pwaInfo } from 'virtual:pwa-info';
+
+import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import type { JsonLdNode } from '../lib/structured-data';
+import { buildGraph, buildOrganization, buildWebSite } from '../lib/structured-data';
+
+interface BaseLayoutProps {
+  title?: string;
+  description?: string;
+  jsonLd?: JsonLdNode[];
+}
+
+type Props = BaseLayoutProps;
+
+const { title, description, jsonLd = [] } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
+const pageDescription = description ?? SITE_DESCRIPTION;
+const siteUrl = Astro.site?.href;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const graph = buildGraph([buildOrganization(siteUrl), buildWebSite(siteUrl), ...jsonLd]);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={pageDescription} />
+    <meta name="theme-color" content="#0f2238" />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={openSansLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/img/icon-192.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <title>{pageTitle}</title>
+    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    {pwaInfo?.registerSW?.scriptTag && <Fragment set:html={pwaInfo.registerSW.scriptTag} />}
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(graph).replace(/</g, '\\u003c')}
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    <slot />
+  </body>
+</html>

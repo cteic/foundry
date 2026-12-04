@@ -1,7 +1,8 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import { ErrorMessage, Hint, isPresent, joinIds } from './field-frame.js';
+import { ErrorMessage, Hint } from './field-frame.js';
+import { isPresent, joinIds } from './lib/field-text.js';
 
 /**
  * The parts a checkbox and a radio share: a row at least 44px tall that holds the box and its

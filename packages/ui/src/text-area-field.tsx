@@ -14,6 +14,7 @@ export function TextAreaField({
   required,
   className,
   'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   ...rest
 }: TextAreaFieldProps) {
   return (
@@ -25,6 +26,7 @@ export function TextAreaField({
       required={required}
       className={className}
       describedBy={describedBy}
+      invalid={invalid}
     >
       {(control) => (
         <textarea
