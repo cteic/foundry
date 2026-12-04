@@ -1,0 +1,58 @@
+go.mod: toolchain-pinned: go 1.27 names a language version, not a release: add a patch version or a toolchain directive
+go.mod: local-replace: replace example.com/lib => ../lib points at a local directory: use a workspace (go.work) for local development
+go.sum: go-sum: go.mod requires modules but go.sum is missing: run `go mod tidy` and commit go.sum
+.golangci.yml: modules-download-mode: run.modules-download-mode is "", want "readonly"
+.golangci.yml: linter-missing: enable errcheck: the baseline runs it
+.golangci.yml: linter-missing: enable errorlint: the baseline runs it
+.golangci.yml: linter-missing: enable nilerr: the baseline runs it
+.golangci.yml: linter-missing: enable nilnesserr: the baseline runs it
+.golangci.yml: linter-missing: enable errname: the baseline runs it
+.golangci.yml: linter-missing: enable forcetypeassert: the baseline runs it
+.golangci.yml: linter-missing: enable exhaustive: the baseline runs it
+.golangci.yml: linter-missing: enable gochecknoglobals: the baseline runs it
+.golangci.yml: linter-missing: enable gochecknoinits: the baseline runs it
+.golangci.yml: linter-missing: enable contextcheck: the baseline runs it
+.golangci.yml: linter-missing: enable noctx: the baseline runs it
+.golangci.yml: linter-missing: enable bodyclose: the baseline runs it
+.golangci.yml: linter-missing: enable gosec: the baseline runs it
+.golangci.yml: linter-missing: enable funlen: the baseline runs it
+.golangci.yml: linter-missing: enable cyclop: the baseline runs it
+.golangci.yml: linter-missing: enable nestif: the baseline runs it
+.golangci.yml: linter-missing: enable revive: the baseline runs it
+.golangci.yml: linter-missing: enable misspell: the baseline runs it
+.golangci.yml: linter-missing: enable predeclared: the baseline runs it
+.golangci.yml: linter-missing: enable unconvert: the baseline runs it
+.golangci.yml: linter-missing: enable unparam: the baseline runs it
+.golangci.yml: linter-missing: enable usestdlibvars: the baseline runs it
+.golangci.yml: linter-missing: enable modernize: the baseline runs it
+.golangci.yml: linter-missing: enable thelper: the baseline runs it
+.golangci.yml: linter-missing: enable usetesting: the baseline runs it
+.golangci.yml: linter-missing: enable gomoddirectives: the baseline runs it
+.golangci.yml: linter-missing: enable nolintlint: the baseline runs it
+.golangci.yml: linter-missing: enable godot: the baseline runs it
+.golangci.yml: linter-missing: enable nilnil: the baseline runs it
+.golangci.yml: linter-missing: enable containedctx: the baseline runs it
+.golangci.yml: linter-missing: enable recvcheck: the baseline runs it
+.golangci.yml: linter-missing: enable forbidigo: the baseline runs it
+.golangci.yml: linter-missing: enable tparallel: the baseline runs it
+.golangci.yml: formatter-missing: enable formatter gofmt: the baseline runs it
+.golangci.yml: formatter-missing: enable formatter goimports: the baseline runs it
+.golangci.yml: setting-changed: linters.settings.cyclop.max-complexity is unset, want 10
+.golangci.yml: setting-changed: linters.settings.errcheck.check-blank is unset, want true
+.golangci.yml: setting-changed: linters.settings.errcheck.check-type-assertions is unset, want true
+.golangci.yml: setting-changed: linters.settings.exhaustive.default-signifies-exhaustive is unset, want false
+.golangci.yml: setting-changed: linters.settings.forbidigo.forbid is unset, want [map[msg:compare with ==, slices.Equal or cmp.Diff (decisions#equality-comparison-and-diffs). Production code that compares decoded values says why in a //nolint pattern:^reflect\.DeepEqual$] map[msg:no assertion library: compare in the Test function and report Func(input) = got, want want (decisions#assertion-libraries) pattern:^(assert|require)\.]]
+.golangci.yml: setting-changed: linters.settings.funlen.ignore-comments is unset, want true
+.golangci.yml: setting-changed: linters.settings.funlen.lines is unset, want 50
+.golangci.yml: setting-changed: linters.settings.funlen.statements is unset, want 40
+.golangci.yml: setting-changed: linters.settings.gomoddirectives.replace-local is unset, want false
+.golangci.yml: setting-changed: linters.settings.govet.disable is unset, want [fieldalignment]
+.golangci.yml: setting-changed: linters.settings.govet.enable-all is unset, want true
+.golangci.yml: setting-changed: linters.settings.nestif.min-complexity is unset, want 4
+.golangci.yml: setting-changed: linters.settings.nolintlint.require-explanation is unset, want true
+.golangci.yml: setting-changed: linters.settings.nolintlint.require-specific is unset, want true
+.golangci.yml: setting-changed: linters.settings.revive.rules is unset, want [map[name:exported] map[name:package-comments] map[name:context-as-argument] map[name:context-keys-type] map[name:error-return] map[name:error-strings] map[name:error-naming] map[name:errorf] map[name:receiver-naming] map[name:var-naming] map[name:indent-error-flow] map[name:unexported-return] map[name:blank-imports] map[name:dot-imports] map[name:unused-parameter] map[name:redefines-builtin-id] map[name:use-any] map[name:redundant-import-alias] map[name:import-shadowing] map[name:superfluous-else] map[name:var-declaration] map[name:increment-decrement] map[name:deep-exit] map[name:confusing-results] map[name:modifies-value-receiver] map[name:time-naming]]
+.golangci.yml: setting-changed: linters.settings.staticcheck.checks is unset, want [all]
+.golangci.yml: setting-changed: formatters.settings.goimports.local-prefixes is unset, want [github.com/cteic]
+.github/workflows: ci-gate: no workflow calls go-checks.yml: add a job that uses cteic/foundry/.github/workflows/go-checks.yml
+go-policy: 57 finding(s). See docs/go-baseline.md in cteic/foundry

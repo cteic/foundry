@@ -5,8 +5,7 @@ import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const BEGIN = '# BEGIN repo-specific';
-const END = '# END repo-specific';
+import { BEGIN, END, parseRegions } from './coderabbit-regions.mjs';
 
 function normalise(text) {
   return (
@@ -17,23 +16,18 @@ function normalise(text) {
   );
 }
 
-export function stripRegion(text) {
+// Replaces each region's content with one canonical BEGIN and END pair, so the
+// comparison checks that every region exists and ignores what is inside it.
+export function stripRegions(text) {
   const lines = normalise(text).split('\n');
   const out = [];
-  let inside = false;
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith(BEGIN)) {
-      inside = true;
-      continue;
-    }
-    if (trimmed.startsWith(END)) {
-      inside = false;
-      continue;
-    }
-    if (!inside) out.push(line);
+  let cursor = 0;
+  for (const region of parseRegions(lines)) {
+    out.push(...lines.slice(cursor, region.begin));
+    out.push(`${BEGIN} ${region.name}`, `${END} ${region.name}`);
+    cursor = region.end + 1;
   }
-  if (inside) throw new Error(`"${BEGIN}" has no matching "${END}"`);
+  out.push(...lines.slice(cursor));
   return out.join('\n');
 }
 
@@ -49,15 +43,32 @@ export function firstDifference(base, repo) {
   return null;
 }
 
+function regionNames(text) {
+  return parseRegions(normalise(text).split('\n')).map((region) => region.name);
+}
+
 export function check(baseText, repoText) {
-  if (!repoText.includes(BEGIN) || !repoText.includes(END)) {
+  let repoNames;
+  try {
+    repoNames = regionNames(repoText);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
+  if (repoNames.length === 0) {
     return { ok: false, message: `missing "${BEGIN}" and "${END}" markers` };
   }
-  const diff = firstDifference(stripRegion(baseText), stripRegion(repoText));
+  const baseNames = regionNames(baseText);
+  if (baseNames.join(',') !== repoNames.join(',')) {
+    return {
+      ok: false,
+      message: `regions differ from the base, run sync-coderabbit.mjs\n  expected: ${baseNames.join(', ')}\n  actual:   ${repoNames.join(', ')}`,
+    };
+  }
+  const diff = firstDifference(stripRegions(baseText), stripRegions(repoText));
   if (diff) {
     return {
       ok: false,
-      message: `drift at line ${diff.line} outside the repo-specific region\n  expected: ${diff.expected}\n  actual:   ${diff.actual}`,
+      message: `drift at line ${diff.line} outside the repo-specific regions\n  expected: ${diff.expected}\n  actual:   ${diff.actual}`,
     };
   }
   return { ok: true, message: 'matches base' };
