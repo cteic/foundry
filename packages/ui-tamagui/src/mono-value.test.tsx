@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
-import { render, screen } from '@testing-library/react';
+import { isInaccessible, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
 import { MonoValue, type MonoValueProps } from './mono-value.js';
@@ -12,17 +12,16 @@ const ADDRESS = '0x71c7656ec7ab88b098defb751b7401b5f6d8976f';
 function renderValue(props: Partial<MonoValueProps> = {}) {
   render(
     <TestProvider>
-      <MonoValue value={ADDRESS} data-testid="value" {...props} />
+      <MonoValue value={ADDRESS} {...props} />
     </TestProvider>
   );
-  return screen.getByTestId('value');
 }
 
 it('shows a long value shortened in the middle and keeps the full value in a tooltip', () => {
-  const element = renderValue();
+  renderValue();
 
   expect(screen.getByText('0x71c7…976f')).toBeVisible();
-  expect(element).toHaveAttribute('title', ADDRESS);
+  expect(screen.getByTitle(ADDRESS)).toContainElement(screen.getByText('0x71c7…976f'));
 });
 
 it('gives a screen reader the full value and hides the shortened one from it', () => {
@@ -30,13 +29,14 @@ it('gives a screen reader the full value and hides the shortened one from it', (
 
   expect(screen.getByText('0x71c7…976f')).toHaveAttribute('aria-hidden', 'true');
   expect(screen.getByText(ADDRESS)).toBeInTheDocument();
+  expect(isInaccessible(screen.getByText(ADDRESS))).toBe(false);
 });
 
 it('shows a short value in full, with no tooltip', () => {
-  const element = renderValue({ value: '0xabc' });
+  renderValue({ value: '0xabc' });
 
-  expect(element).toHaveTextContent('0xabc');
-  expect(element).not.toHaveAttribute('title');
+  expect(screen.getByText('0xabc')).toBeVisible();
+  expect(screen.getByText('0xabc')).not.toHaveAttribute('title');
 });
 
 it('keeps as many characters as asked for', () => {

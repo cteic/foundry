@@ -67,6 +67,8 @@ export const reactRules: Linter.RulesRecord = { ...asError(recommended.rules), .
 export function react(options: ReactOptions = {}): Config {
   return {
     files: options.files ?? defaultFiles,
+    // typescript-eslint ignores ecmaFeatures for its own extensions, so this only turns on JSX in .js and .jsx files.
+    languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { 'react-hooks': plugin, 'jsx-a11y-x': a11yPlugin },
     rules: reactRules,
   };

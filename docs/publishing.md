@@ -45,6 +45,7 @@ The npm docs also say the first successful publish must happen within 2 days of 
 - `@cteic/fix-has-test`
 - `@cteic/validate`
 - `@cteic/charts`
+- `@cteic/tokens`
 - `@cteic/posthog`
 - `@cteic/install-policy`
 - `@cteic/lockfile-guard`

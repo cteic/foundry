@@ -25,15 +25,16 @@ it('labels a multi-line text box, so clicking the label focuses it', async () =>
 
   const textbox = screen.getByRole('textbox', { name: 'Notes' });
   expect(textbox).toHaveFocus();
-  expect(textbox.tagName).toBe('TEXTAREA');
 });
 
 it('keeps line breaks in typed text', async () => {
   const onChangeText = vi.fn();
   const { user } = renderField({ onChangeText });
 
-  await user.type(screen.getByRole('textbox', { name: 'Notes' }), 'one{Enter}two');
+  const textbox = screen.getByRole('textbox', { name: 'Notes' });
+  await user.type(textbox, 'one{Enter}two');
 
+  expect(textbox).toHaveValue('one\ntwo');
   expect(onChangeText).toHaveBeenLastCalledWith('one\ntwo');
 });
 
