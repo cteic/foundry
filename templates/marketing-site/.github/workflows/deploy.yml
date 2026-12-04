@@ -17,6 +17,8 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
+      # Lets pages-deploy comment the preview links on the pull request.
+      pull-requests: write
     uses: cteic/foundry/.github/workflows/pages-deploy.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
     with:
       project-name: example-site
