@@ -12,14 +12,15 @@ The package imports only types from the SDKs. Install `posthog-js` or `posthog-r
 
 ## Defaults
 
-| Setting             | Web                                              | React Native                              | Why                                              |
-| ------------------- | ------------------------------------------------ | ----------------------------------------- | ------------------------------------------------ |
-| Autocapture         | Off                                              | Set `autocapture={false}` on the provider | Clicks and inputs can carry personal data        |
-| Automatic pageviews | Off                                              | Screens are manual                        | URLs can carry IDs. `capturePageview` masks them |
-| Session replay      | Off, and masks all text if a project turns it on | Off                                       | Replay records what people type                  |
-| Person profiles     | `identified_only`                                | `identified_only`                         | Stay anonymous until the app calls `identify`    |
-| Uncaught exceptions | Captured                                         | Captured, plus unhandled rejections       | One tool for analytics and crashes               |
-| Do Not Track        | Respected                                        | Not applicable                            |                                                  |
+| Setting              | Web                                              | React Native                              | Why                                              |
+| -------------------- | ------------------------------------------------ | ----------------------------------------- | ------------------------------------------------ |
+| Autocapture          | Off                                              | Set `autocapture={false}` on the provider | Clicks and inputs can carry personal data        |
+| Automatic pageviews  | Off                                              | Screens are manual                        | URLs can carry IDs. `capturePageview` masks them |
+| Automatic pageleaves | Off                                              | Not applicable                            | Only events the app names are sent               |
+| Session replay       | Off, and masks all text if a project turns it on | Off                                       | Replay records what people type                  |
+| Person profiles      | `identified_only`                                | `identified_only`                         | Stay anonymous until the app calls `identify`    |
+| Uncaught exceptions  | Captured                                         | Captured, plus unhandled rejections       | One tool for analytics and crashes               |
+| Do Not Track         | Respected                                        | Not applicable                            |                                                  |
 
 Pass any option to override a default. The host has no default: each app names its region, so no data lands in the wrong one.
 
@@ -36,6 +37,8 @@ posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, webOptions({ api_host: posthog
 // On every route change:
 capturePageview(posthog, window.location.origin, pathname);
 ```
+
+`webOptions` also adds a `before_send` hook, `maskPathProperties`, that runs `sanitizePath` over every URL and path property the SDK adds, such as `$pathname`, `$prev_pageview_pathname`, `$referrer` and the `$initial_*` person properties. It runs after any `before_send` hook you pass. Pass `pathOptions: { patterns }` to mask app-specific segments there too.
 
 The project key (`phc_...`) can only send events, so it is safe in the client bundle. A personal API key reads data: it stays on the server.
 
