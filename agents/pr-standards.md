@@ -35,28 +35,23 @@ Do not count generated files: `*.lock`, `dist/`, snapshots. Count the diff a hum
 
 A three-package bump does not produce a 10,000-line lockfile diff. That size means a formatter and the package manager are fighting over the file. Prettier expands pnpm's inline `resolution: {integrity: sha512-...}` blocks across several lines and flips quoted keys to double quotes; the next `pnpm install` rewrites them inline. Whichever ran last wins.
 
-Do not read the diff to tell them apart. List what a dependency change would alter, on both sides: every package and snapshot key, which carries the name and version, and every integrity hash. Quotes and line breaks are stripped, so formatting alone changes nothing:
+Do not read the diff to tell them apart. Strip what a formatter changes, on both sides: quotes, braces, commas, colons and line breaks. What is left is every token in order: each package and snapshot key, each integrity hash, and each dependency link under `importers` and `snapshots`. Formatting alone changes none of them:
 
 ```sh
 base=$(git merge-base HEAD "origin/${BASE:-dev}")
 for ref in "$base" HEAD; do
-  git show "$ref:pnpm-lock.yaml" | awk '
-    /^(packages|snapshots):/ { f = 1; next }
-    /^[a-z]/ { f = 0 }
-    f && /^  [^ ]/ { gsub(/[\047":]/, ""); print $1 }
-    /integrity:/ { match($0, /sha[0-9]+-[^ ,}]+/); print substr($0, RSTART, RLENGTH) }
-  ' | sort > "/tmp/lock-ids-$ref.txt"
+  git show "$ref:pnpm-lock.yaml" | tr "\"'{},:" '      ' | tr -s '[:space:]' '\n' > "/tmp/lock-tokens-$ref.txt"
 done
-diff "/tmp/lock-ids-$base.txt" /tmp/lock-ids-HEAD.txt
+diff "/tmp/lock-tokens-$base.txt" /tmp/lock-tokens-HEAD.txt
 ```
 
-Do not compare counts. Replacing `react@19.3.1` with `preact@19.3.1` leaves every count the same, and only the identity diff shows it.
+Do not compare counts or keys alone. Replacing `react@19.3.1` with `preact@19.3.1` leaves every count the same. Moving an importer from `zod@3.24.0` to `zod@3.25.0`, when both are already in the lockfile, leaves every key and hash the same. Only the token diff shows both.
 
-| Identity diff     | Verdict                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| Empty             | Formatting churn. No package was added, dropped, re-versioned or re-resolved. Fix the cause |
-| A few lines       | A real dependency change of that size. Review those packages                                |
-| Hundreds of lines | A real re-resolution. Expected after a lockfile version or registry change                  |
+| Token diff        | Verdict                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| Empty             | Formatting churn. No package or link was added, dropped, re-versioned or re-resolved. Fix the cause     |
+| A few lines       | A real dependency change of that size. Find those tokens in the lockfile diff and review those packages |
+| Hundreds of lines | A real re-resolution. Expected after a lockfile version or registry change                              |
 
 Fix the cause, do not re-run the formatter. Add the shared ignore list to the repo's format scripts, then run the install once so the package manager rewrites the lockfile in its native form, and commit both together:
 
