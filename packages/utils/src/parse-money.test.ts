@@ -95,6 +95,26 @@ describe('parseMoney', () => {
     expect(parseMoney('1', 'EURO')).toEqual({ ok: false, reason: 'invalid-currency' });
   });
 
+  it('fails on a three-letter code that is not a currency', () => {
+    expect(parseMoney('1', 'ZZZ')).toEqual({ ok: false, reason: 'invalid-currency' });
+    expect(parseMoney('1', 'eur')).toEqual({ ok: true, value: 100n });
+  });
+
+  it('ignores direction marks around Arabic money', () => {
+    expect(parseMoney('\u200F١٢٣٫٤٥ €', 'EUR', { locale: 'ar-EG' })).toEqual({
+      ok: true,
+      value: 12345n,
+    });
+    expect(parseMoney('\u061C-١٢٣٫٤٥ €', 'EUR', { locale: 'ar-EG' })).toEqual({
+      ok: true,
+      value: -12345n,
+    });
+    expect(parseMoney('\u200F--١ €', 'EUR', { locale: 'ar-EG' })).toEqual({
+      ok: false,
+      reason: 'invalid-number',
+    });
+  });
+
   it('fails on a locale that is not valid', () => {
     expect(parseMoney('1', 'EUR', { locale: 'en_IE!' })).toEqual({
       ok: false,

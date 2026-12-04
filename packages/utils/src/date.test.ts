@@ -15,6 +15,18 @@ describe('toDate', () => {
   it('throws on an invalid date', () => {
     expect(() => toDate('not a date')).toThrow(RangeError);
   });
+
+  it('accepts a string with an explicit offset', () => {
+    expect(toDate('2026-12-03T10:30:00+01:00').toISOString()).toBe('2026-12-03T09:30:00.000Z');
+  });
+
+  it.each(['2026-12-03T00:30:00', '2026-12-03T00:30', '2026-12-03', 'Dec 3, 2026'])(
+    'throws on %s, which has no Z or offset',
+    (input) => {
+      expect(() => toDate(input)).toThrow(RangeError);
+      expect(() => toDayKey(input, 'Asia/Tokyo')).toThrow(RangeError);
+    }
+  );
 });
 
 describe('formatDate', () => {
@@ -69,6 +81,21 @@ describe('startOfDay', () => {
     ['2026-03-08T12:00:00Z', 'America/New_York', '2026-03-08T05:00:00.000Z'],
   ])('handles the clock change on %s in %s', (date, timeZone, expected) => {
     expect(startOfDay(date, timeZone).toISOString()).toBe(expected);
+  });
+
+  it('keeps years below 100', () => {
+    expect(startOfDay('0099-01-01T12:00:00Z', 'UTC').toISOString()).toBe(
+      '0099-01-01T00:00:00.000Z'
+    );
+    expect(startOfDay('0099-06-01T12:00:00Z', 'Europe/Dublin').toISOString()).toBe(
+      '0099-06-01T00:25:21.000Z'
+    );
+  });
+
+  it('returns the first midnight on a day when midnight happens twice', () => {
+    expect(startOfDay('2021-10-29T12:00:00Z', 'Asia/Amman').toISOString()).toBe(
+      '2021-10-28T21:00:00.000Z'
+    );
   });
 
   it('returns 01:00 on a day when the clocks skipped midnight', () => {

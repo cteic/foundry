@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE } from './locale.ts';
-import { minorUnitDigits } from './money.ts';
+import { isKnownCurrency, minorUnitDigits } from './money.ts';
 
 export type ParseMoneyFailureReason =
   | 'empty'
@@ -47,6 +47,11 @@ interface Affixes {
 const SPACES = [' ', ' ', ' '];
 const APOSTROPHES = ["'", '’'];
 const MINUS_SIGNS = ['-', '−'];
+const DIRECTION_MARKS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+function stripDirectionMarks(text: string): string {
+  return text.replace(DIRECTION_MARKS, '');
+}
 
 function partValue(parts: Intl.NumberFormatPart[], type: Intl.NumberFormatPartTypes): string {
   return parts.find((part) => part.type === type)?.value ?? '';
@@ -67,17 +72,21 @@ function currencyTokens(locale: string, currency: string): string[] {
     return partValue(formatter.formatToParts(1), 'currency');
   });
   tokens.push(currency.toUpperCase());
-  return [...new Set(tokens)].filter((token) => token !== '').sort((a, b) => b.length - a.length);
+  return [...new Set(tokens.map(stripDirectionMarks))]
+    .filter((token) => token !== '')
+    .sort((a, b) => b.length - a.length);
 }
 
 function localeSymbols(locale: string, currency: string): LocaleSymbols {
   const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
   const plain = new Intl.NumberFormat(locale, { useGrouping: false });
   const digits = new Map<string, string>();
-  for (let digit = 0; digit <= 9; digit += 1) digits.set(plain.format(digit), String(digit));
+  for (let digit = 0; digit <= 9; digit += 1) {
+    digits.set(stripDirectionMarks(plain.format(digit)), String(digit));
+  }
   return {
-    group: partValue(parts, 'group'),
-    decimal: partValue(parts, 'decimal'),
+    group: stripDirectionMarks(partValue(parts, 'group')),
+    decimal: stripDirectionMarks(partValue(parts, 'decimal')),
     digits,
     currencyTokens: currencyTokens(locale, currency),
   };
@@ -175,6 +184,7 @@ function symbolsFor(locale: string, currency: string): LocaleSymbols | ParseMone
   } catch {
     return 'invalid-locale';
   }
+  if (!isKnownCurrency(currency)) return 'invalid-currency';
   try {
     return localeSymbols(locale, currency);
   } catch {
@@ -197,7 +207,7 @@ export function parseMoney(
   const symbols = symbolsFor(options.locale ?? DEFAULT_LOCALE, currency);
   if (typeof symbols === 'string') return { ok: false, reason: symbols };
   if (input.trim() === '') return { ok: false, reason: 'empty' };
-  const affixes = stripAffixes(input, symbols.currencyTokens);
+  const affixes = stripAffixes(stripDirectionMarks(input), symbols.currencyTokens);
   if (!affixes.isValid) return { ok: false, reason: 'invalid-number' };
   const decimal = splitDecimal(normaliseCharacters(affixes.core, symbols), symbols);
   if (typeof decimal === 'string') return { ok: false, reason: decimal };

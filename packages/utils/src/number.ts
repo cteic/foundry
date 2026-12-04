@@ -42,7 +42,10 @@ export function formatNumber(value: number | bigint, options: FormatNumberOption
 export function formatPercent(value: number, options: FormatNumberOptions = {}): string {
   return new Intl.NumberFormat(options.locale ?? DEFAULT_LOCALE, {
     style: 'percent',
-    ...fractionOptions({ maximumFractionDigits: 1, ...options }),
+    ...fractionOptions({
+      maximumFractionDigits: Math.max(1, options.minimumFractionDigits ?? 0),
+      ...options,
+    }),
     signDisplay: options.signDisplay ?? 'auto',
   }).format(value);
 }

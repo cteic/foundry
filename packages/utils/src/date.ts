@@ -15,8 +15,15 @@ export interface FormatDateOptions {
   timeStyle?: DateStyle;
 }
 
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const DAY_MS = 86_400_000;
+
 /** Turns any `DateInput` into a `Date`. Throws a RangeError when the input is not a valid date. */
 export function toDate(input: DateInput): Date {
+  if (typeof input === 'string' && !ISO_INSTANT.test(input)) {
+    throw new RangeError(`Invalid date: ${input}. A date string needs a time and Z or an offset.`);
+  }
   const date = input instanceof Date ? new Date(input.getTime()) : new Date(input);
   if (Number.isNaN(date.getTime())) throw new RangeError(`Invalid date: ${String(input)}`);
   return date;
@@ -66,18 +73,27 @@ function wallClock(instant: number, timeZone: string): WallClock {
   };
 }
 
+function utcMilliseconds(clock: WallClock): number {
+  const date = new Date(0);
+  date.setUTCFullYear(clock.year, clock.month - 1, clock.day);
+  date.setUTCHours(clock.hour, clock.minute, clock.second, 0);
+  return date.getTime();
+}
+
 /** How far the time zone's wall clock is ahead of UTC at an instant, in milliseconds. */
 function offsetAt(instant: number, timeZone: string): number {
-  const clock = wallClock(instant, timeZone);
-  const asUtc = Date.UTC(
-    clock.year,
-    clock.month - 1,
-    clock.day,
-    clock.hour,
-    clock.minute,
-    clock.second
-  );
+  const asUtc = utcMilliseconds(wallClock(instant, timeZone));
   return asUtc - Math.floor(instant / 1000) * 1000;
+}
+
+function isMidnightOn(instant: number, dayKey: string, timeZone: string): boolean {
+  const clock = wallClock(instant, timeZone);
+  return (
+    clock.hour === 0 &&
+    clock.minute === 0 &&
+    clock.second === 0 &&
+    toDayKey(instant, timeZone) === dayKey
+  );
 }
 
 function pad(value: number, length: number): string {
@@ -100,10 +116,18 @@ export function toDayKey(date: DateInput, timeZone: string): string {
  */
 export function startOfDay(date: DateInput, timeZone: string): Date {
   const clock = wallClock(toDate(date).getTime(), timeZone);
-  const midnightAsUtc = Date.UTC(clock.year, clock.month - 1, clock.day);
+  const midnightAsUtc = utcMilliseconds({ ...clock, hour: 0, minute: 0, second: 0 });
+  const dayKey = toDayKey(midnightAsUtc, 'UTC');
   const firstGuess = midnightAsUtc - offsetAt(midnightAsUtc, timeZone);
   const secondGuess = midnightAsUtc - offsetAt(firstGuess, timeZone);
-  if (toDayKey(secondGuess, timeZone) === toDayKey(midnightAsUtc, 'UTC')) {
+  const midnights = [midnightAsUtc - DAY_MS, firstGuess, midnightAsUtc + DAY_MS]
+    .map((instant) => midnightAsUtc - offsetAt(instant, timeZone))
+    .concat(secondGuess)
+    .filter((instant) => isMidnightOn(instant, dayKey, timeZone));
+  if (midnights.length > 0) {
+    return new Date(Math.min(...midnights));
+  }
+  if (toDayKey(secondGuess, timeZone) === dayKey) {
     return new Date(secondGuess);
   }
   // Midnight does not exist on this day: the clocks jumped from 23:59 to 01:00.

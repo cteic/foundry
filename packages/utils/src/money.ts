@@ -14,11 +14,19 @@ export interface FormatMoneyOptions {
   compact?: boolean;
 }
 
+let knownCurrencies: Set<string> | undefined;
+
+export function isKnownCurrency(currency: string): boolean {
+  knownCurrencies ??= new Set(Intl.supportedValuesOf('currency'));
+  return knownCurrencies.has(currency.toUpperCase());
+}
+
 /**
  * The number of digits after the decimal point for a currency: 2 for EUR, 0 for JPY, 3 for KWD.
  * Throws a RangeError when the currency code is not valid.
  */
 export function minorUnitDigits(currency: string): number {
+  if (!isKnownCurrency(currency)) throw new RangeError(`Unknown currency code: ${currency}`);
   const formatter = new Intl.NumberFormat('en', { style: 'currency', currency });
   return formatter.resolvedOptions().maximumFractionDigits ?? 2;
 }
