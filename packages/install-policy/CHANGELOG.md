@@ -1,5 +1,11 @@
 # @cteic/install-policy
 
+## 1.1.0
+
+### Minor Changes
+
+- 00d3519: Fail a `pnpm-lock.yaml` with more than one YAML document, and a missing `renovate.json` or one that does not extend `github>cteic/foundry`.
+
 ## 1.0.1
 
 ### Patch Changes
