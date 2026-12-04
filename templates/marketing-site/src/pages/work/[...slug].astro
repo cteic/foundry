@@ -1,0 +1,76 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection, render } from 'astro:content';
+
+import SiteFooter from '../../components/site-footer.astro';
+import SiteHeader from '../../components/site-header.astro';
+import BaseLayout from '../../layouts/base-layout.astro';
+import { buildBreadcrumbList, buildCaseStudy, countWords } from '../../lib/structured-data';
+import { publishedWork, workPath } from '../../lib/work';
+
+export async function getStaticPaths() {
+  const entries = publishedWork(await getCollection('work'));
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+interface WorkPageProps {
+  entry: CollectionEntry<'work'>;
+}
+
+type Props = WorkPageProps;
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { data } = entry;
+const path = workPath(entry.id);
+const siteUrl = Astro.site?.href;
+const description = data.subtitle ?? data.headline;
+const jsonLd = [
+  buildCaseStudy({
+    title: data.title,
+    description,
+    path,
+    headline: data.headline,
+    project: data.project,
+    tech: data.tech,
+    url: data.url,
+    repo: data.repo,
+    wordCount: countWords(entry.body ?? ''),
+    siteUrl,
+  }),
+  buildBreadcrumbList(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Work', path: '/#work' },
+      { name: data.project, path },
+    ],
+    siteUrl
+  ),
+];
+---
+
+<BaseLayout title={data.title} description={description} jsonLd={jsonLd}>
+  <SiteHeader />
+  <main id="main" class="case-study">
+    <article>
+      <a href="/#work">← All work</a>
+      <header>
+        <p class="eyebrow eyebrow--dark">
+          {data.project} · {data.role} · {data.period}
+        </p>
+        <h1>{data.headline}</h1>
+        {data.subtitle && <p class="lede lede--dark">{data.subtitle}</p>}
+      </header>
+      <div class="case-study-body">
+        <Content />
+      </div>
+      <h2>Tech</h2>
+      <ul class="tags">
+        {data.tech.map((t) => (
+          <li>{t}</li>
+        ))}
+      </ul>
+    </article>
+  </main>
+  <SiteFooter />
+</BaseLayout>

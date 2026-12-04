@@ -1,0 +1,7 @@
+name: CI
+on: pull_request
+jobs:
+  go:
+    uses: cteic/foundry/.github/workflows/go-checks.yml@0123456789abcdef0123456789abcdef01234567
+    with:
+      working-directory: svc
