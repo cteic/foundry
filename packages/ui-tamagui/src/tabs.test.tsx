@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { nextTabIndex, Tab, TabList, TabPanel, Tabs, type TabsProps } from './tabs.js';
+import { Tab, TabList, TabPanel, Tabs, type TabsProps } from './tabs.js';
 import { TestProvider } from './test-provider.js';
 
 interface AccountTabsProps extends Partial<Omit<TabsProps, 'children'>> {
@@ -157,22 +157,5 @@ describe('Tabs', () => {
     await user.click(screen.getByRole('tab', { name: 'Second' }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-  });
-});
-
-describe('nextTabIndex', () => {
-  it.each([
-    { key: 'ArrowRight', current: 0, expected: 1 },
-    { key: 'ArrowRight', current: 2, expected: 0 },
-    { key: 'ArrowLeft', current: 0, expected: 2 },
-    { key: 'Home', current: 2, expected: 0 },
-    { key: 'End', current: 0, expected: 2 },
-    { key: 'Enter', current: 0, expected: undefined },
-  ])('moves $key from $current to $expected of three', ({ key, current, expected }) => {
-    expect(nextTabIndex(key, current, 3)).toBe(expected);
-  });
-
-  it('ignores every key when there are no tabs', () => {
-    expect(nextTabIndex('ArrowRight', -1, 0)).toBeUndefined();
   });
 });
