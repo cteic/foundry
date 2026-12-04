@@ -203,3 +203,14 @@ test('a package that has never been released ships its first version as 1.0.0', 
     }
   }
 });
+
+test('Go modules get go mod tidy and the same release age as npm', () => {
+  assert.deepEqual(preset.postUpdateOptions, ['gomodTidy', 'gomodUpdateImportPaths']);
+  assert.equal(preset.minimumReleaseAge, '3 days');
+  const goRules = preset.packageRules.filter((rule) => rule.matchManagers?.includes('gomod'));
+  assert.deepEqual(
+    goRules.map((rule) => rule.groupName),
+    ['go toolchain', 'golang.org/x']
+  );
+  for (const rule of goRules) assert.equal(rule.minimumReleaseAge, undefined);
+});
