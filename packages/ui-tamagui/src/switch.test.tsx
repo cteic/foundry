@@ -77,6 +77,16 @@ it('does not submit the surrounding form', async () => {
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
+it('shows a disabled track with a dashed outline over a clear border, which Android can draw', () => {
+  const { control } = renderSwitch({ disabled: true });
+
+  const track = control.querySelector('[aria-hidden="true"]');
+  expect(track).not.toBeNull();
+  const style = getComputedStyle(track ?? control);
+  expect(style.outlineStyle).toBe('dashed');
+  expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+});
+
 it('ignores clicks while disabled', async () => {
   const onCheckedChange = vi.fn();
   const { user, control } = renderSwitch({ disabled: true, onCheckedChange });

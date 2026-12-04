@@ -75,6 +75,14 @@ describe('Checkbox on the web', () => {
     expect(onCheckedChange.mock.calls).toEqual([[true], [false]]);
   });
 
+  it('shows a disabled box with a dashed outline over a clear border, which Android can draw', () => {
+    const { checkbox } = renderCheckbox({ disabled: true });
+
+    const style = getComputedStyle(checkbox);
+    expect(style.outlineStyle).toBe('dashed');
+    expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
   it('ignores clicks while disabled', async () => {
     const onCheckedChange = vi.fn();
     const { user, checkbox } = renderCheckbox({ disabled: true, onCheckedChange });
