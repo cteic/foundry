@@ -12,6 +12,7 @@ import {
   type ChoiceIds,
 } from './choice-frame.js';
 import { ErrorMessage, Hint } from './field-frame.js';
+import { accessibleLabel } from './lib/field-text.js';
 import { useControllableState } from './lib/use-controllable-state.js';
 
 const groupStyle = {
@@ -164,12 +165,12 @@ function WebGroup(props: GroupFrameProps) {
 
 /** The native group: a view with the radiogroup role, named by its label. */
 function NativeGroup(props: GroupFrameProps) {
-  const { ids, label, required, disabled } = props;
+  const { ids, label, required, requiredText, disabled } = props;
   return (
     <NativeGroupFrame
       id={ids.controlId}
       role="radiogroup"
-      aria-label={label}
+      aria-label={accessibleLabel(label, required, requiredText)}
       aria-required={required}
       aria-invalid={ids.invalid}
       aria-disabled={disabled}

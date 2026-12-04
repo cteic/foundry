@@ -35,12 +35,13 @@ function renderCheckbox(props: Partial<CheckboxProps> = {}) {
       <ControlledCheckbox {...props} />
     </TestProvider>
   );
-  return { user, checkbox: screen.getByRole('checkbox', { name: 'Email me updates' }) };
+  return { user, checkbox: screen.getByRole('checkbox') };
 }
 
 it('renders one pressable with the checkbox role, named by its label', () => {
   const { checkbox } = renderCheckbox();
 
+  expect(checkbox).toHaveAccessibleName('Email me updates');
   expect(checkbox.tagName).not.toBe('INPUT');
   expect(checkbox).toHaveAttribute('aria-checked', 'false');
 });
@@ -71,4 +72,16 @@ it('carries the required and invalid states and points at its error', () => {
   expect(checkbox).toHaveAttribute('aria-required', 'true');
   expect(checkbox).toHaveAttribute('aria-invalid', 'true');
   expect(checkbox).toHaveAccessibleDescription('Tick the box to continue');
+});
+
+it('says required in its name, since React Native has no required state', () => {
+  const { checkbox } = renderCheckbox({ required: true });
+
+  expect(checkbox).toHaveAccessibleName('Email me updates (required)');
+});
+
+it('says required in the translated word the app passes', () => {
+  const { checkbox } = renderCheckbox({ required: true, requiredText: 'obligatoire' });
+
+  expect(checkbox).toHaveAccessibleName('Email me updates (obligatoire)');
 });

@@ -25,7 +25,7 @@ function renderGroup(props: Partial<RadioGroupProps> = {}) {
       </RadioGroup>
     </TestProvider>
   );
-  return { user, group: screen.getByRole('radiogroup', { name: 'Delivery' }) };
+  return { user, group: screen.getByRole('radiogroup') };
 }
 
 it('renders a radiogroup of pressable radios, named by the label', () => {
@@ -64,4 +64,16 @@ it('carries the required and invalid states and points at its error', () => {
   expect(group).toHaveAttribute('aria-required', 'true');
   expect(group).toHaveAttribute('aria-invalid', 'true');
   expect(group).toHaveAccessibleDescription('Choose a delivery option');
+});
+
+it('names the group without a required suffix when it is optional', () => {
+  const { group } = renderGroup();
+
+  expect(group).toHaveAccessibleName('Delivery');
+});
+
+it('says required in the group name, since React Native has no required state', () => {
+  const { group } = renderGroup({ required: true });
+
+  expect(group).toHaveAccessibleName('Delivery (required)');
 });

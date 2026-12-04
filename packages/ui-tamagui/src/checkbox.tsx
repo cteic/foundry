@@ -10,6 +10,7 @@ import {
   ChoiceRow,
   useChoiceIds,
 } from './choice-frame.js';
+import { accessibleLabel } from './lib/field-text.js';
 import { useControllableState } from './lib/use-controllable-state.js';
 
 const CheckboxFrame = styled(View, { name: 'Checkbox', gap: 'xs' });
@@ -198,7 +199,7 @@ function NativeCheckboxControl({
       id={id}
       role="checkbox"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={accessibleLabel(label, required, requiredText)}
       aria-required={required}
       aria-invalid={invalid}
       aria-disabled={disabled}
