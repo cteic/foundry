@@ -25,6 +25,16 @@ describe('sanitizePath', () => {
     );
   });
 
+  it('masks every matching segment when the app pattern has the g or y flag', () => {
+    const evm = /^0x[0-9a-f]{16,}$/gi;
+    const path = '/wallet/0xabcdef0123456789ab/0xabcdef0123456789ab';
+
+    expect(sanitizePath(path, { patterns: [evm] })).toBe('/wallet/:param/:param');
+    expect(sanitizePath(path, { patterns: [evm] })).toBe('/wallet/:param/:param');
+    expect(sanitizePath(path, { patterns: [/^0x[0-9a-f]{16,}$/y] })).toBe('/wallet/:param/:param');
+    expect(evm.lastIndex).toBe(0);
+  });
+
   it('leaves a malformed escape alone instead of throwing', () => {
     expect(sanitizePath('/search/%E0%A4%A')).toBe('/search/%E0%A4%A');
   });

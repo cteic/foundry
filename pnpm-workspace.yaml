@@ -25,6 +25,23 @@ allowBuilds:
 
 engineStrict: true
 
+# @tamagui/core reaches react-native-web through this peer. A web build never loads it, and
+# installing it pulls ua-parser-js@1.0.41, which trustPolicy refuses.
+packageExtensions:
+  '@tamagui/react-native-media-driver@3':
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
+  '@tamagui/animations-react-native@3':
+    peerDependenciesMeta:
+      react-native-web:
+        optional: true
+
+# Native fixtures use injected workspace copies to resolve their own peers.
+# Keep generated runtime files and declarations in sync after each build.
+syncInjectedDepsAfterScripts:
+  - build
+
 # pnpm 12 otherwise writes a second YAML document into pnpm-lock.yaml when
 # packageManager pins it. GitHub's dependency graph reads that file as
 # zero dependencies, so security alerts stop.
