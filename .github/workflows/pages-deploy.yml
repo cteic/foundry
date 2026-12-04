@@ -221,7 +221,7 @@ jobs:
             if [ -n "$ALIAS_URL" ]; then
               echo "| This pull request, updated on every push | $ALIAS_URL |"
             fi
-            echo "| This commit (\`${SHA:0:7}\`) | $URL |"
+            echo "| This push (\`${SHA:0:7}\` merged with the base branch) | $URL |"
             echo
             ( IFS=' '; echo "Pages: ${links[*]}" ) | sed 's/) \[/) · [/g'
           } > "$RUNNER_TEMP/pages-preview/comment.md"
@@ -230,7 +230,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ steps.comment.outputs.written == 'true' }}
         with:
-          name: pages-preview-comment
+          name: pages-preview-comment-${{ inputs.project-name }}
           path: ${{ runner.temp }}/pages-preview/comment.md
           retention-days: 1
           if-no-files-found: error
@@ -243,5 +243,5 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/sticky-comment.yml
     with:
-      marker: pages-preview
-      artifact: pages-preview-comment
+      marker: pages-preview-${{ inputs.project-name }}
+      artifact: pages-preview-comment-${{ inputs.project-name }}

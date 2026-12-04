@@ -288,12 +288,12 @@ jobs:
 
 On a pull request it also keeps one comment on the PR with the preview links, edited in place on every push:
 
-| Deploy                                   | Link                                 |
-| ---------------------------------------- | ------------------------------------ |
-| This pull request, updated on every push | `https://pr-12.my-site.pages.dev`    |
-| This commit (`0123456`)                  | `https://ab12cd34.my-site.pages.dev` |
+| Deploy                                            | Link                                 |
+| ------------------------------------------------- | ------------------------------------ |
+| This pull request, updated on every push          | `https://pr-12.my-site.pages.dev`    |
+| This push (`0123456` merged with the base branch) | `https://ab12cd34.my-site.pages.dev` |
 
-Below the table are links to each path in `preview-paths`. Set `comment: false` to turn the comment off. The calling job needs `pull-requests: write` for it. Chain `lighthouse.yml` after a preview:
+Below the table are links to each path in `preview-paths`. Set `comment: false` to turn the comment off. The calling job must grant `pull-requests: write` either way, because the comment job is part of this workflow. A repo that deploys two Pages projects gets one comment for each. Chain `lighthouse.yml` after a preview:
 
 ```yaml
 jobs:
