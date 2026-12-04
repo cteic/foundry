@@ -6,7 +6,7 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
 | Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts` and `@cteic/posthog`                                                                                               |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog` and `@cteic/ui`                                                                                  |
 | CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
 ## Start a new product
@@ -14,6 +14,12 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 [docs/product-playbook.md](docs/product-playbook.md) sets the quality bar every product ships with: Lighthouse 100, zero axe WCAG 2.2 AA violations, a page weight budget and an installable PWA. It lists what a new repo adopts in its first hour, and the techniques that reach the bar.
 
 [docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
+
+A new marketing site starts from the template, which already meets the bar:
+
+```sh
+pnpm dlx degit cteic/foundry/templates/marketing-site my-site
+```
 
 ## Config packages
 
@@ -92,6 +98,8 @@ Patterns resolve against the directory Prettier runs in, not the ignore file's d
 
 Adopting this in a repo whose lockfile Prettier has already reformatted takes one extra step: run the package manager's install once so it rewrites the lockfile in its native form, and commit that with the script change. Without it the next person to install produces the churn you just stopped generating.
 
+`@cteic/lockfile-guard` checks both halves in CI, so a repo cannot drift back. See [Lockfile guard](#lockfile-guard).
+
 ### `@cteic/vitest-config`
 
 ```ts
@@ -113,6 +121,17 @@ export default createPlaywrightConfig({
 });
 ```
 
+`@cteic/playwright-config/a11y` fails a test on any axe violation of WCAG 2.2 AA or axe's best practices, with one line per rule and its first failing element. It needs `@axe-core/playwright` installed.
+
+```ts
+import { expectNoA11yViolations } from '@cteic/playwright-config/a11y';
+
+test('home has no accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await expectNoA11yViolations(page);
+});
+```
+
 ### `@cteic/commitlint-config`
 
 ```js
@@ -129,9 +148,17 @@ Both forms also reject a commit message that credits a coding tool, through the 
 
 Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path strings with no React and no DOM. `@cteic/charts/react` wraps them in components: price, line, area, depth and sparkline charts. See [packages/charts/README.md](packages/charts/README.md).
 
+### `@cteic/page-weight`
+
+CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
+
 ### `@cteic/posthog`
 
 Privacy-first PostHog options for web (`@cteic/posthog/web`) and React Native (`@cteic/posthog/react-native`), plus path masking for pageviews and a typed `track` helper. Autocapture and session replay are off, and each app names its region. See [packages/posthog/README.md](packages/posthog/README.md).
+
+### `@cteic/ui`
+
+Accessible React primitives for web apps: `Button`, `Badge`, `Card`, `Field`, `CopyButton`, `MonoValue` and `Stack`. Styles ship as one plain CSS file driven by `--cteic-*` custom properties, with light and dark themes that meet WCAG AA contrast. No runtime dependencies beyond React 19. See [packages/ui/README.md](packages/ui/README.md).
 
 ## Install policy
 
@@ -140,6 +167,21 @@ Every repo sets the same pnpm install settings in `pnpm-workspace.yaml`. `pnpm i
 ```sh
 pnpm exec install-policy
 ```
+
+## Lockfile guard
+
+A lockfile has one owner: the package manager. A formatter that rewrites it fights that owner, and whichever ran last wins, so a three-package bump arrives as a diff thousands of lines long with the real change buried inside. `@cteic/lockfile-guard` fails CI before that happens. See [packages/lockfile-guard/README.md](packages/lockfile-guard/README.md).
+
+```sh
+pnpm exec lockfile-guard
+```
+
+| Check       | Asks                                                                          |
+| ----------- | ----------------------------------------------------------------------------- |
+| `protected` | Is every lockfile covered by the ignore files the format scripts really read? |
+| `native`    | Does a committed `pnpm-lock.yaml` already carry a formatter's fingerprints?   |
+
+The second check is the one `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, while the next install still reverts the file.
 
 ## Use the Renovate preset
 
@@ -209,6 +251,33 @@ jobs:
       rust: true
       rust-working-directory: apps/desktop/src-tauri
 ```
+
+### Pages deploy
+
+`.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview for its branch, and a push to the Pages project's production branch deploys production. Chain `lighthouse.yml` after a preview:
+
+```yaml
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: cteic/foundry/.github/workflows/pages-deploy.yml@<commit sha>
+    with:
+      project-name: my-site
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  lighthouse:
+    if: github.event_name == 'pull_request'
+    needs: deploy
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/lighthouse.yml@<commit sha>
+    with:
+      url: ${{ needs.deploy.outputs.url }}
+```
+
+A pull request from a fork has no secrets, so the `if` skips it.
 
 ### PR clean
 

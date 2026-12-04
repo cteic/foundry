@@ -6,3 +6,5 @@ LICENSE
 packages/*/LICENSE
 benchmarks/README.md
 benchmarks/results/
+# The template formats itself with its own config, Astro plugin included.
+templates/
