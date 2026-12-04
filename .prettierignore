@@ -6,5 +6,6 @@ LICENSE
 packages/*/LICENSE
 benchmarks/README.md
 benchmarks/results/
+packages/go-wasm/testdata/
 # The template formats itself with its own config, Astro plugin included.
 templates/

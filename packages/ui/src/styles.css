@@ -1,0 +1,453 @@
+/* The values below must match src/tokens.ts, the single source. tokens.test.ts fails on drift. */
+/* Design tokens. Override any of them on :root or on a wrapping element. */
+:root,
+[data-cteic-theme='light'] {
+  color-scheme: light;
+  --cteic-color-bg: #ffffff;
+  --cteic-color-surface: #f6f7f9;
+  --cteic-color-text: #111827;
+  --cteic-color-text-muted: #4b5563;
+  --cteic-color-border: #e5e7eb;
+  --cteic-color-border-strong: #6b7280;
+  --cteic-color-focus: #1d4ed8;
+  --cteic-color-primary: #1d4ed8;
+  --cteic-color-primary-hover: #1e40af;
+  --cteic-color-on-primary: #ffffff;
+  --cteic-color-secondary: #f3f4f6;
+  --cteic-color-secondary-hover: #e5e7eb;
+  --cteic-color-on-secondary: #111827;
+  --cteic-color-danger: #b91c1c;
+  --cteic-color-danger-hover: #991b1b;
+  --cteic-color-on-danger: #ffffff;
+  --cteic-color-error-text: #b91c1c;
+  --cteic-color-neutral-bg: #f3f4f6;
+  --cteic-color-neutral-text: #374151;
+  --cteic-color-success-bg: #dcfce7;
+  --cteic-color-success-text: #166534;
+  --cteic-color-warning-bg: #fef3c7;
+  --cteic-color-warning-text: #92400e;
+  --cteic-color-danger-bg: #fee2e2;
+  --cteic-color-danger-text: #991b1b;
+  --cteic-color-info-bg: #dbeafe;
+  --cteic-color-info-text: #1e40af;
+  --cteic-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cteic-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --cteic-font-size-sm: 0.875rem;
+  --cteic-font-size-md: 1rem;
+  --cteic-font-size-lg: 1.125rem;
+  --cteic-space-xs: 0.25rem;
+  --cteic-space-sm: 0.5rem;
+  --cteic-space-md: 1rem;
+  --cteic-space-lg: 1.5rem;
+  --cteic-space-xl: 2rem;
+  --cteic-radius-sm: 0.375rem;
+  --cteic-radius-md: 0.75rem;
+  --cteic-radius-full: 999px;
+  --cteic-duration: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-cteic-theme='light']) {
+    color-scheme: dark;
+    --cteic-color-bg: #0b0f17;
+    --cteic-color-surface: #111827;
+    --cteic-color-text: #f3f4f6;
+    --cteic-color-text-muted: #9ca3af;
+    --cteic-color-border: #1f2937;
+    --cteic-color-border-strong: #6b7280;
+    --cteic-color-focus: #93c5fd;
+    --cteic-color-primary: #60a5fa;
+    --cteic-color-primary-hover: #93c5fd;
+    --cteic-color-on-primary: #0b0f17;
+    --cteic-color-secondary: #1f2937;
+    --cteic-color-secondary-hover: #374151;
+    --cteic-color-on-secondary: #f3f4f6;
+    --cteic-color-danger: #f87171;
+    --cteic-color-danger-hover: #fca5a5;
+    --cteic-color-on-danger: #0b0f17;
+    --cteic-color-error-text: #fca5a5;
+    --cteic-color-neutral-bg: #1f2937;
+    --cteic-color-neutral-text: #e5e7eb;
+    --cteic-color-success-bg: #14532d;
+    --cteic-color-success-text: #bbf7d0;
+    --cteic-color-warning-bg: #78350f;
+    --cteic-color-warning-text: #fde68a;
+    --cteic-color-danger-bg: #7f1d1d;
+    --cteic-color-danger-text: #fecaca;
+    --cteic-color-info-bg: #1e3a8a;
+    --cteic-color-info-text: #bfdbfe;
+  }
+}
+
+[data-cteic-theme='dark'] {
+  color-scheme: dark;
+  --cteic-color-bg: #0b0f17;
+  --cteic-color-surface: #111827;
+  --cteic-color-text: #f3f4f6;
+  --cteic-color-text-muted: #9ca3af;
+  --cteic-color-border: #1f2937;
+  --cteic-color-border-strong: #6b7280;
+  --cteic-color-focus: #93c5fd;
+  --cteic-color-primary: #60a5fa;
+  --cteic-color-primary-hover: #93c5fd;
+  --cteic-color-on-primary: #0b0f17;
+  --cteic-color-secondary: #1f2937;
+  --cteic-color-secondary-hover: #374151;
+  --cteic-color-on-secondary: #f3f4f6;
+  --cteic-color-danger: #f87171;
+  --cteic-color-danger-hover: #fca5a5;
+  --cteic-color-on-danger: #0b0f17;
+  --cteic-color-error-text: #fca5a5;
+  --cteic-color-neutral-bg: #1f2937;
+  --cteic-color-neutral-text: #e5e7eb;
+  --cteic-color-success-bg: #14532d;
+  --cteic-color-success-text: #bbf7d0;
+  --cteic-color-warning-bg: #78350f;
+  --cteic-color-warning-text: #fde68a;
+  --cteic-color-danger-bg: #7f1d1d;
+  --cteic-color-danger-text: #fecaca;
+  --cteic-color-info-bg: #1e3a8a;
+  --cteic-color-info-text: #bfdbfe;
+}
+
+/* Page base, opt in. Put the class on <body> to take the page background, text colour and font
+   from the tokens, so the page follows the theme with no CSS of your own. */
+.cteic-root {
+  background: var(--cteic-color-bg);
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+  line-height: 1.5;
+}
+
+/* Shared */
+.cteic-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Button */
+.cteic-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cteic-space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--cteic-radius-sm);
+  font-family: var(--cteic-font-sans);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.cteic-button--md {
+  min-height: 2.75rem;
+  padding: var(--cteic-space-sm) var(--cteic-space-md);
+  font-size: var(--cteic-font-size-md);
+}
+
+.cteic-button--sm {
+  min-height: 2rem;
+  padding: var(--cteic-space-xs) var(--cteic-space-sm);
+  font-size: var(--cteic-font-size-sm);
+}
+
+.cteic-button--primary {
+  background: var(--cteic-color-primary);
+  color: var(--cteic-color-on-primary);
+}
+
+.cteic-button--primary:hover:not(:disabled) {
+  background: var(--cteic-color-primary-hover);
+}
+
+.cteic-button--secondary {
+  background: var(--cteic-color-secondary);
+  border-color: var(--cteic-color-border-strong);
+  color: var(--cteic-color-on-secondary);
+}
+
+.cteic-button--secondary:hover:not(:disabled) {
+  background: var(--cteic-color-secondary-hover);
+}
+
+.cteic-button--ghost {
+  background: transparent;
+  color: var(--cteic-color-text);
+}
+
+.cteic-button--ghost:hover:not(:disabled) {
+  background: var(--cteic-color-secondary);
+}
+
+.cteic-button--danger {
+  background: var(--cteic-color-danger);
+  color: var(--cteic-color-on-danger);
+}
+
+.cteic-button--danger:hover:not(:disabled) {
+  background: var(--cteic-color-danger-hover);
+}
+
+.cteic-button:focus-visible,
+.cteic-field__input:focus-visible {
+  outline: 2px solid var(--cteic-color-focus);
+  outline-offset: 2px;
+}
+
+.cteic-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Badge */
+.cteic-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--cteic-space-sm);
+  border-radius: var(--cteic-radius-full);
+  font-family: var(--cteic-font-sans);
+  font-size: var(--cteic-font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.cteic-badge--neutral {
+  background: var(--cteic-color-neutral-bg);
+  color: var(--cteic-color-neutral-text);
+}
+
+.cteic-badge--success {
+  background: var(--cteic-color-success-bg);
+  color: var(--cteic-color-success-text);
+}
+
+.cteic-badge--warning {
+  background: var(--cteic-color-warning-bg);
+  color: var(--cteic-color-warning-text);
+}
+
+.cteic-badge--danger {
+  background: var(--cteic-color-danger-bg);
+  color: var(--cteic-color-danger-text);
+}
+
+.cteic-badge--info {
+  background: var(--cteic-color-info-bg);
+  color: var(--cteic-color-info-text);
+}
+
+/* Card */
+.cteic-card {
+  padding: var(--cteic-space-lg);
+  border: 1px solid var(--cteic-color-border);
+  border-radius: var(--cteic-radius-md);
+  background: var(--cteic-color-surface);
+  color: var(--cteic-color-text);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-card__title {
+  margin: 0 0 var(--cteic-space-sm);
+  font-size: var(--cteic-font-size-lg);
+  font-weight: 600;
+}
+
+/* Field */
+.cteic-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  font-family: var(--cteic-font-sans);
+  color: var(--cteic-color-text);
+}
+
+.cteic-field__label {
+  font-size: var(--cteic-font-size-sm);
+  font-weight: 600;
+}
+
+.cteic-field__required {
+  color: var(--cteic-color-error-text);
+}
+
+.cteic-field__hint,
+.cteic-field__error {
+  margin: 0;
+  font-size: var(--cteic-font-size-sm);
+}
+
+.cteic-field__hint {
+  color: var(--cteic-color-text-muted);
+}
+
+.cteic-field__error {
+  color: var(--cteic-color-error-text);
+  font-weight: 600;
+}
+
+.cteic-field__input {
+  min-height: 2.75rem;
+  padding: var(--cteic-space-sm) var(--cteic-space-md);
+  border: 1px solid var(--cteic-color-border-strong);
+  border-radius: var(--cteic-radius-sm);
+  background: var(--cteic-color-bg);
+  color: var(--cteic-color-text);
+  font: inherit;
+  font-size: var(--cteic-font-size-md);
+}
+
+.cteic-field__input--multiline {
+  min-height: 6rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.cteic-field__input--select {
+  cursor: pointer;
+}
+
+.cteic-field__input[aria-invalid='true'] {
+  border-color: var(--cteic-color-error-text);
+  border-width: 2px;
+}
+
+/* CopyButton */
+.cteic-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cteic-space-sm);
+}
+
+.cteic-copy__status {
+  font-family: var(--cteic-font-sans);
+  font-size: var(--cteic-font-size-sm);
+  color: var(--cteic-color-text-muted);
+}
+
+.cteic-copy[data-status='failed'] .cteic-copy__status {
+  color: var(--cteic-color-error-text);
+}
+
+/* MonoValue */
+.cteic-mono {
+  font-family: var(--cteic-font-mono);
+  font-size: 0.9375em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Table */
+.cteic-table-wrap {
+  overflow-x: auto;
+}
+
+.cteic-table-wrap:focus-visible {
+  outline: 2px solid var(--cteic-color-focus);
+  outline-offset: 2px;
+}
+
+.cteic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--cteic-font-sans);
+  font-size: var(--cteic-font-size-sm);
+  color: var(--cteic-color-text);
+}
+
+.cteic-table__caption {
+  margin-bottom: var(--cteic-space-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+.cteic-table__header,
+.cteic-table__cell {
+  padding: var(--cteic-space-sm);
+  border-bottom: 1px solid var(--cteic-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.cteic-table thead .cteic-table__header {
+  border-bottom: 2px solid var(--cteic-color-border-strong);
+}
+
+.cteic-table__cell--numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stack */
+.cteic-stack {
+  display: flex;
+}
+
+.cteic-stack:is(ul, ol, dl) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cteic-stack--vertical {
+  flex-direction: column;
+}
+
+.cteic-stack--horizontal {
+  flex-direction: row;
+}
+
+.cteic-stack--wrap {
+  flex-wrap: wrap;
+}
+
+.cteic-stack--gap-none {
+  gap: 0;
+}
+
+.cteic-stack--gap-xs {
+  gap: var(--cteic-space-xs);
+}
+
+.cteic-stack--gap-sm {
+  gap: var(--cteic-space-sm);
+}
+
+.cteic-stack--gap-md {
+  gap: var(--cteic-space-md);
+}
+
+.cteic-stack--gap-lg {
+  gap: var(--cteic-space-lg);
+}
+
+.cteic-stack--gap-xl {
+  gap: var(--cteic-space-xl);
+}
+
+.cteic-stack--align-start {
+  align-items: flex-start;
+}
+
+.cteic-stack--align-center {
+  align-items: center;
+}
+
+.cteic-stack--align-end {
+  align-items: flex-end;
+}
+
+.cteic-stack--align-stretch {
+  align-items: stretch;
+}
+
+.cteic-stack--align-baseline {
+  align-items: baseline;
+}
