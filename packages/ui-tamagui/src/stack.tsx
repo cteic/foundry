@@ -1,4 +1,4 @@
-import { styled, View, type GetProps } from '@tamagui/core';
+import { isWeb, styled, View, type GetProps } from '@tamagui/core';
 
 const StackFrame = styled(View, {
   name: 'Stack',
@@ -71,7 +71,7 @@ export function Stack({
   shouldWrap = false,
   ...rest
 }: StackProps) {
-  const role = ELEMENT_ROLES[as];
+  const role = isWeb ? undefined : ELEMENT_ROLES[as];
   return (
     <StackFrame
       render={as}

@@ -18,6 +18,10 @@ function maskSegment(segment: string, patterns: RegExp[]): string {
   return segment;
 }
 
+function stateless(pattern: RegExp): RegExp {
+  return new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''));
+}
+
 function safeDecode(segment: string): string {
   try {
     return decodeURIComponent(segment);
@@ -34,7 +38,7 @@ function safeDecode(segment: string): string {
  * `/rivals/12345?tab=h2h` becomes `/rivals/:id`.
  */
 export function sanitizePath(path: string, options: SanitizePathOptions = {}): string {
-  const patterns = options.patterns ?? [];
+  const patterns = (options.patterns ?? []).map(stateless);
   const pathname = path.split(/[?#]/, 1)[0] ?? '';
   return pathname
     .split('/')

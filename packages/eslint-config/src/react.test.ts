@@ -49,6 +49,7 @@ describe('@cteic/eslint-config/react bans', () => {
     ['react/anchor-is-valid.tsx', 'jsx-a11y-x/anchor-is-valid'],
     ['react/iframe-has-title.tsx', 'jsx-a11y-x/iframe-has-title'],
     ['react/scope.tsx', 'jsx-a11y-x/scope'],
+    ['react/alt-text.jsx', 'jsx-a11y-x/alt-text'],
   ])('%s reports only %s, as an error', async (file, rule) => {
     const messages = await lintFixture(file);
 
@@ -57,6 +58,10 @@ describe('@cteic/eslint-config/react bans', () => {
 
   it('passes a clean component with no messages', async () => {
     expect(await lintFixture('react/clean.tsx')).toEqual([]);
+  });
+
+  it('parses JSX in a .jsx file', async () => {
+    expect(await lintFixture('react/clean.jsx')).toEqual([]);
   });
 });
 

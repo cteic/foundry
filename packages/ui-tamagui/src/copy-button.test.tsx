@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -61,14 +61,107 @@ it('copies from the keyboard and keeps focus on the button', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Copied');
 });
 
-it('announces a second copy by replacing the message node', async () => {
+/** Records each message added to a live region, as a screen reader hears it. */
+function recordAnnouncements(region: HTMLElement): string[] {
+  const announced: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.textContent !== null && node.textContent !== '') {
+          announced.push(node.textContent);
+        }
+      }
+    }
+  });
+  observer.observe(region, { childList: true, subtree: true });
+  onTestFinished(() => {
+    observer.disconnect();
+  });
+  return announced;
+}
+
+function deferredCopy() {
+  const pending: (() => void)[] = [];
+  const copy = () =>
+    new Promise<void>((resolve) => {
+      pending.push(resolve);
+    });
+  function finish(index: number) {
+    act(() => {
+      pending[index]?.();
+    });
+  }
+  return { copy, finish };
+}
+
+it('announces a second copy within the reset delay', async () => {
   const { user, button } = renderCopyButton();
-  await user.click(button);
-  const first = screen.getByText('Copied');
+  const announced = recordAnnouncements(screen.getByRole('status'));
 
   await user.click(button);
+  await user.click(button);
 
-  expect(screen.getByText('Copied')).not.toBe(first);
+  await waitFor(() => {
+    expect(announced).toEqual(['Copied', 'Copied']);
+  });
+});
+
+it('announces a second copy within the reset delay through a PlatformProvider', async () => {
+  const { user } = renderInPlatform(<CopyButton value={HASH} label="Copy hash" />);
+  const announced = recordAnnouncements(screen.getByRole('status'));
+
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+
+  await waitFor(() => {
+    expect(announced).toEqual(['Copied', 'Copied']);
+  });
+});
+
+it('keeps a later result up for the full reset delay when copies overlap', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+  const { copy, finish } = deferredCopy();
+  render(
+    <TestProvider>
+      <CopyButton value={HASH} label="Copy hash" resetAfterMs={1000} copy={copy} />
+    </TestProvider>
+  );
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+
+  finish(0);
+  await act(() => vi.advanceTimersByTimeAsync(600));
+  finish(1);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+
+  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+});
+
+it('says nothing when a copy finishes after its button is gone', async () => {
+  const { copy, finish } = deferredCopy();
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <TestProvider>
+      <PlatformProvider>
+        <CopyButton value={HASH} label="Copy hash" copy={copy} />
+      </PlatformProvider>
+    </TestProvider>
+  );
+  await user.click(screen.getByRole('button', { name: 'Copy hash' }));
+
+  rerender(
+    <TestProvider>
+      <PlatformProvider />
+    </TestProvider>
+  );
+  finish(0);
+  await act(() => Promise.resolve());
+
+  expect(screen.getByRole('status')).toHaveTextContent('');
 });
 
 it('clears the status message after the reset delay', async () => {

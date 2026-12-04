@@ -51,3 +51,17 @@ it('renders as a navigation landmark when given as="nav"', () => {
 
   expect(screen.getByRole('navigation', { name: 'Main' }).tagName).toBe('NAV');
 });
+
+it('leaves a header inside a section to the web, so it is not a page banner', () => {
+  render(
+    <TestProvider>
+      <section aria-label="Account">
+        <Stack as="header">
+          <Text>Balance</Text>
+        </Stack>
+      </section>
+    </TestProvider>
+  );
+
+  expect(screen.getByText('Balance').closest('header')).not.toHaveAttribute('role');
+});
