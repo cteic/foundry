@@ -32,7 +32,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallback: '/404',
+        // No page fallback. On a multi-page site it answers any page not yet
+        // in the cache with that fallback, even online, during the first visit.
+        navigateFallback: null,
         // The links use directory URLs with a trailing slash. Keep those exact
         // cache keys and retain the template's existing /404 fallback.
         manifestTransforms: [
