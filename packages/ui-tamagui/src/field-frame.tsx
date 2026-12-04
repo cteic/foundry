@@ -52,9 +52,22 @@ export const controlStyle = {
   outlineOffset: { 'focus-visible': 2 },
 } as const;
 
+/**
+ * The dashed outline every disabled control shows. It is drawn as an inset outline over a clear
+ * border, not as a dashed border: Tamagui splits a border into four side widths on native, and
+ * Android draws a dashed border only when it has one width, so it came out solid there.
+ */
+export const disabledOutline = {
+  borderColor: 'transparent',
+  outlineWidth: 1,
+  outlineStyle: 'dashed',
+  outlineColor: 'borderStrong',
+  outlineOffset: -1,
+} as const;
+
 export const controlVariants = {
   disabled: {
-    true: { cursor: 'not-allowed', borderStyle: 'dashed', backgroundColor: 'neutralBg' },
+    true: { cursor: 'not-allowed', backgroundColor: 'neutralBg', ...disabledOutline },
   },
   invalid: {
     // A thicker border as well as a new colour, so the state does not rest on colour alone.
