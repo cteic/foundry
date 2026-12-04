@@ -1,0 +1,50 @@
+{
+  "name": "@cteic/ui-tamagui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike: Button and Field on Tamagui 3, one codebase for web and React Native",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@tamagui/core": "^3.3.3",
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@cteic/ui": "workspace:*",
+    "@tamagui/input": "3.3.3"
+  },
+  "devDependencies": {
+    "@cteic/tsconfig": "workspace:*",
+    "@tamagui/animations-css": "3.3.3",
+    "@tamagui/core": "3.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}
