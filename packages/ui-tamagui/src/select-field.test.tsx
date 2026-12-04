@@ -72,7 +72,7 @@ describe('SelectField on the web', () => {
   it('marks the select invalid and describes it with the hint, then the error', () => {
     renderInTheme(<ControlledSelect hint="Where you live" error="Choose a country" required />);
 
-    const select = screen.getByRole('combobox', { name: 'Country' });
+    const select = screen.getByRole('combobox', { name: 'Country (required)' });
     expect(select).toBeInvalid();
     expect(select).toBeRequired();
     expect(select).toHaveAccessibleDescription('Where you live Choose a country');
@@ -82,7 +82,7 @@ describe('SelectField on the web', () => {
   it('stops a form submitting while a required select shows its placeholder', () => {
     renderInTheme(<ControlledSelect required />);
 
-    const select = screen.getByRole('combobox', { name: 'Country' });
+    const select = screen.getByRole('combobox', { name: 'Country (required)' });
     expect(select).toHaveAttribute('required');
     expect(select).toBeInvalid();
   });
@@ -110,11 +110,19 @@ const CONTROL = {
   'aria-describedby': undefined,
 };
 
-function NativeHarness({ initial }: { initial?: string | undefined }) {
+interface NativeHarnessProps {
+  initial?: string | undefined;
+  required?: boolean | undefined;
+}
+
+function NativeHarness({ initial, required = false }: NativeHarnessProps) {
   const [value, setValue] = useState<string | undefined>(initial);
+  const control = required
+    ? { ...CONTROL, 'aria-label': 'Country (required)', 'aria-required': true }
+    : CONTROL;
   return (
     <NativeSelectControl
-      control={CONTROL}
+      control={control}
       label="Country"
       options={COUNTRIES}
       value={value}
@@ -130,6 +138,14 @@ describe('SelectField on native, run through the DOM', () => {
     renderInTheme(<NativeHarness initial="gb" />);
 
     expect(screen.getByRole('button', { name: 'Country, United Kingdom' })).toBeVisible();
+  });
+
+  it('says a required field is required in its name, since native has no required state', () => {
+    renderInTheme(<NativeHarness required />);
+
+    expect(
+      screen.getByRole('button', { name: 'Country (required), Choose a country' })
+    ).toBeVisible();
   });
 
   it('opens a radio list under the field when the app gives no picker, and closes after a choice', async () => {
