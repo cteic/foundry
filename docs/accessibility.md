@@ -51,7 +51,7 @@ Build checks include planned checks marked as not built yet. Verify those rules 
 | Form label, hint and error font sizes                | A9                         | Not built yet: UI component tests for the 16px minimum                               |
 | Controls grow with wrapped or enlarged text          | A10                        | Not built yet: UI component tests for minimum, not fixed, heights                    |
 | Body text line height and line length                | A16                        | Not built yet: component and product browser tests for 1.5 and at most 75 characters |
-| Markup mistakes in product code                      | A11, A18                   | Not built yet: accessibility lint rules in `@cteic/eslint-config`                    |
+| Markup mistakes in product code                      | A11, A18                   | `@cteic/eslint-config/react`: the `jsx-a11y-x` rules, all at `error`                 |
 | A whole page in a real browser                       | A1 to A6, where detectable | Each product: the axe scan that [product-playbook.md](product-playbook.md) requires  |
 
 ## What needs a person

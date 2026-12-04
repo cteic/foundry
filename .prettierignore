@@ -10,3 +10,6 @@ fixtures/ui-native/ios/
 fixtures/ui-native/android/
 .expo/
 storybook-static/
+packages/go-wasm/testdata/
+# The template formats itself with its own config, Astro plugin included.
+templates/

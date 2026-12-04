@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, onTestFinished, vi } from 'vitest';
 
@@ -60,6 +60,48 @@ it('clears the status message after the reset delay', async () => {
   });
 
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+it('keeps the latest result visible for the full delay when copies overlap', async () => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const copy = vi
+    .fn<() => Promise<void>>()
+    .mockResolvedValueOnce(undefined)
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          setTimeout(() => {
+            reject(new Error('Permission denied'));
+          }, 500);
+        })
+    );
+  render(<CopyButton value={HASH} copy={copy} resetAfterMs={1000} />);
+  const button = screen.getByRole('button', { name: 'Copy' });
+  const status = screen.getByRole('status');
+
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(status).toHaveTextContent('Copied');
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500);
+  });
+
+  act(() => {
+    vi.advanceTimersByTime(999);
+  });
+  expect(status).toHaveTextContent('Could not copy');
+
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(status).toBeEmptyDOMElement();
 });
 
 it('adds hidden context after the visible text, so rows of buttons get distinct names', () => {

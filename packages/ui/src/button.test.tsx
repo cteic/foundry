@@ -3,59 +3,77 @@ import './test-setup.js';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { expect, it } from 'vitest';
 
 import { Button, type ButtonProps } from './button.js';
 
-function renderButton(props: Partial<ButtonProps> = {}) {
-  const onClick = vi.fn();
-  const user = userEvent.setup();
-  render(
-    <form aria-label="Export">
-      <Button onClick={onClick} {...props}>
+function ExportForm({ disabled, type }: Pick<ButtonProps, 'disabled' | 'type'>) {
+  const [exportCount, setExportCount] = useState(0);
+  const [wasSubmitted, setWasSubmitted] = useState(false);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setWasSubmitted(true);
+      }}
+    >
+      <Button
+        disabled={disabled}
+        type={type}
+        onClick={() => {
+          setExportCount((count) => count + 1);
+        }}
+      >
         Export
       </Button>
+      <p>Exports: {exportCount}</p>
+      <p>{wasSubmitted ? 'Form submitted' : 'Form not submitted'}</p>
     </form>
   );
-  return { onClick, user };
 }
 
-it('runs its action when clicked', async () => {
-  const { onClick, user } = renderButton();
+function renderButton(props: Pick<ButtonProps, 'disabled' | 'type'> = {}) {
+  const user = userEvent.setup();
+  render(<ExportForm {...props} />);
+  return { user, button: screen.getByRole('button', { name: 'Export' }) };
+}
 
-  await user.click(screen.getByRole('button', { name: 'Export' }));
+it('runs its action when clicked without submitting the surrounding form', async () => {
+  const { user, button } = renderButton();
 
-  expect(onClick).toHaveBeenCalledTimes(1);
+  await user.click(button);
+
+  expect(screen.getByText('Exports: 1')).toBeVisible();
+  expect(screen.getByText('Form not submitted')).toBeVisible();
 });
 
-it('runs its action from the keyboard', async () => {
-  const { onClick, user } = renderButton();
+it.each(['{Enter}', ' '])('runs its action when activated with %j', async (key) => {
+  const { user, button } = renderButton();
 
   await user.tab();
-  await user.keyboard('{Enter}');
-  await user.keyboard(' ');
+  await user.keyboard(key);
 
-  expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus();
-  expect(onClick).toHaveBeenCalledTimes(2);
+  expect(button).toHaveFocus();
+  expect(screen.getByText('Exports: 1')).toBeVisible();
+  expect(screen.getByText('Form not submitted')).toBeVisible();
 });
 
-it('does not submit the surrounding form unless asked to', async () => {
-  const { user } = renderButton();
-  const onSubmit = vi.fn((event: SubmitEvent) => {
-    event.preventDefault();
-  });
-  screen.getByRole('form', { name: 'Export' }).addEventListener('submit', onSubmit);
+it('submits the surrounding form when given type submit', async () => {
+  const { user, button } = renderButton({ type: 'submit' });
 
-  await user.click(screen.getByRole('button', { name: 'Export' }));
+  await user.click(button);
 
-  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText('Form submitted')).toBeVisible();
 });
 
-it('ignores clicks while disabled', async () => {
-  const { onClick, user } = renderButton({ disabled: true });
+it('leaves the visible results unchanged when clicked while disabled', async () => {
+  const { user, button } = renderButton({ disabled: true, type: 'submit' });
 
-  await user.click(screen.getByRole('button', { name: 'Export' }));
+  await user.click(button);
 
-  expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
-  expect(onClick).not.toHaveBeenCalled();
+  expect(button).toBeDisabled();
+  expect(screen.getByText('Exports: 0')).toBeVisible();
+  expect(screen.getByText('Form not submitted')).toBeVisible();
 });
