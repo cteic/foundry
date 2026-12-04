@@ -1,8 +1,8 @@
 {
   "name": "@cteic/eslint-config",
-  "version": "1.0.1",
+  "version": "3.0.1",
   "description": "Shared ESLint flat config for cteic projects",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
@@ -13,6 +13,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
     },
     "./package.json": "./package.json"
   },
@@ -30,16 +34,26 @@
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
+    "eslint-plugin-jsx-a11y-x": "0.2.0",
     "typescript-eslint": "8.72.2"
   },
   "peerDependencies": {
     "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "typescript": ">=5.8.0 <6.1.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint-plugin-react-hooks": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@cteic/tsconfig": "workspace:*",
     "@types/node": "24.19.2",
+    "@types/react": "19.3.3",
     "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "react": "19.3.1",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
   }

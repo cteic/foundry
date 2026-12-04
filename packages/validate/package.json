@@ -1,9 +1,10 @@
 {
   "name": "@cteic/validate",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Typed parsing of HTTP request input and third-party responses, with one error shape",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cteic/foundry.git",

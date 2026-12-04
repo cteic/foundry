@@ -31,6 +31,38 @@ git diff --stat "$base"..HEAD | tail -1
 
 Do not count generated files: `*.lock`, `dist/`, snapshots. Count the diff a human reviews.
 
+### A huge lockfile diff is formatting churn, not a dependency change
+
+A three-package bump does not produce a 10,000-line lockfile diff. That size means a formatter and the package manager are fighting over the file. Prettier expands pnpm's inline `resolution: {integrity: sha512-...}` blocks across several lines and flips quoted keys to double quotes; the next `pnpm install` rewrites them inline. Whichever ran last wins.
+
+Do not read the diff to tell them apart. Strip what a formatter changes, on both sides: quotes, braces, commas, colons and line breaks. What is left is every token in order: each package and snapshot key, each integrity hash, and each dependency link under `importers` and `snapshots`. Formatting alone changes none of them:
+
+```sh
+base=$(git merge-base HEAD "origin/${BASE:-dev}")
+for ref in "$base" HEAD; do
+  git show "$ref:pnpm-lock.yaml" | tr "\"'{},:" '      ' | tr -s '[:space:]' '\n' > "/tmp/lock-tokens-$ref.txt"
+done
+diff "/tmp/lock-tokens-$base.txt" /tmp/lock-tokens-HEAD.txt
+```
+
+Do not compare counts or keys alone. Replacing `react@19.3.1` with `preact@19.3.1` leaves every count the same. Moving an importer from `zod@3.24.0` to `zod@3.25.0`, when both are already in the lockfile, leaves every key and hash the same. Only the token diff shows both.
+
+| Token diff        | Verdict                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| Empty             | Formatting churn. No package or link was added, dropped, re-versioned or re-resolved. Fix the cause     |
+| A few lines       | A real dependency change of that size. Find those tokens in the lockfile diff and review those packages |
+| Hundreds of lines | A real re-resolution. Expected after a lockfile version or registry change                              |
+
+Fix the cause, do not re-run the formatter. Add the shared ignore list to the repo's format scripts, then run the install once so the package manager rewrites the lockfile in its native form, and commit both together:
+
+```sh
+prettier --check . --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .prettierignore --ignore-path .gitignore
+```
+
+Pass every `--ignore-path` flag the repo needs. Prettier reads `.gitignore` and `.prettierignore` automatically only while no `--ignore-path` is given, so an explicit list replaces both. Keep `--ignore-path .gitignore` when the repo has one, or Prettier checks and rewrites the generated files it lists. Drop a flag only when that file does not exist. See the `@cteic/prettier-config` section of foundry's README.
+
+Do not work any of this out by hand. `lockfile-guard` answers both questions in milliseconds, prints the exact script line to paste, and exits 1 when the repo is at risk. Run it before you touch the lockfile: `pnpm exec lockfile-guard` where the repo installs `@cteic/lockfile-guard`, and `pnpm dlx @cteic/lockfile-guard` where it does not.
+
 If the PR is too large, propose a split and confirm it with Pete before you open anything. Group by concern: refactor, feature, test, config. Open the prep or refactor PR first. Merge small PRs fast so the base does not move under you.
 
 ### Worked example: splitting an oversized PR

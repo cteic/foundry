@@ -1,8 +1,8 @@
 {
   "name": "@cteic/stale-base",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "CLI and GitHub Action that fail a branch built on an old base",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",

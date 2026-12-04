@@ -2,12 +2,25 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                          |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                              |
-| Libraries          | Shared code products import at runtime, starting with `@cteic/charts` (`packages/charts`)                                                                                 |
-| CI                 | Reusable GitHub Actions workflows for code checks, page speed, bundle size and build time (`.github/workflows/`). Audit gate, PR checks and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                   |
+| CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+
+## Start a new product
+
+[docs/product-playbook.md](docs/product-playbook.md) sets the quality bar every product ships with: Lighthouse 100, zero axe WCAG 2.2 AA violations, a page weight budget and an installable PWA. It lists what a new repo adopts in its first hour, and the techniques that reach the bar.
+
+[docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
+
+A new marketing site starts from the template, which already meets the bar:
+
+```sh
+pnpm dlx degit cteic/foundry/templates/marketing-site my-site
+```
 
 ## Config packages
 
@@ -17,7 +30,7 @@ Each package is published to npm under `@cteic`.
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `@cteic/tsconfig`          | Strict base: `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` |
 | `@cteic/eslint-config`     | Flat config with `enum`, `as`, non-null `!` and `any` banned as errors, plus a `boundary()` helper      |
-| `@cteic/prettier-config`   | One format config with sorted, grouped imports                                                          |
+| `@cteic/prettier-config`   | One format config with sorted, grouped imports, plus a shared ignore list for lockfiles                 |
 | `@cteic/vitest-config`     | Node runner defaults, v8 coverage and an optional coverage floor                                        |
 | `@cteic/playwright-config` | CI retries and reporters, plus screenshot defaults for visual regression                                |
 | `@cteic/commitlint-config` | Conventional Commits, with an optional list of allowed scopes                                           |
@@ -40,6 +53,17 @@ export default createConfig({ tsconfigRootDir: import.meta.dirname });
 
 Add `boundary({ files, imports, globals, message })` to the array to keep a package free of given imports and globals.
 
+The preset also enforces size and naming limits: 300 lines per file, 50 lines per function, 3 parameters, complexity 10, nesting 3, kebab-case file names, and `is`/`has`/`should` prefixes on booleans. [agents/clean-code.md](agents/clean-code.md) explains each one. List files that were already over a size limit when the repo adopted the preset, and split them over time:
+
+```js
+export default createConfig({
+  tsconfigRootDir: import.meta.dirname,
+  oversized: ['apps/web/src/lib/diary.ts'],
+});
+```
+
+The size rules skip only the listed files. Every other rule still applies to them.
+
 ### `@cteic/prettier-config`
 
 ```js
@@ -48,6 +72,34 @@ export { default } from '@cteic/prettier-config';
 ```
 
 Imports are sorted by `@ianvs/prettier-plugin-sort-imports`, so adopting the preset reorders imports once.
+
+#### Keep Prettier off lockfiles
+
+The package also ships `prettierignore`, a list of generator-owned files. Point Prettier at it with `--ignore-path` and keep your repo's own `.prettierignore` as a second one:
+
+```json
+{
+  "scripts": {
+    "format": "prettier --write . --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path node_modules/@cteic/prettier-config/prettierignore --ignore-path .prettierignore"
+  }
+}
+```
+
+Pass both paths. Prettier reads `.prettierignore` automatically only while no `--ignore-path` is given, so the first flag silently drops your local ignores unless you name the file again.
+
+| Flag                                                               | Covers                                                                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ignore-path node_modules/@cteic/prettier-config/prettierignore` | Lockfiles: `pnpm-lock.yaml`, `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `bun.lock`, `bun.lockb`, `deno.lock` and `*.lock` |
+| `--ignore-path .prettierignore`                                    | Whatever is specific to the repo, such as `dist/`, `coverage/` and `LICENSE`                                                            |
+
+Why it matters: a lockfile has one owner, the package manager. Prettier expands pnpm's inline `resolution: {integrity: sha512-...}` blocks across several lines and flips every quoted key to double quotes, then the next `pnpm install` rewrites them inline. Whichever ran last wins, and the churn hides the real dependency change. On this repo's 2,697-line lockfile Prettier produces a 2,761-line diff that re-resolves nothing.
+
+Patterns resolve against the directory Prettier runs in, not the ignore file's directory, and a pattern with no slash matches at any depth, so a nested `apps/web/pnpm-lock.yaml` is covered too.
+
+Adopting this in a repo whose lockfile Prettier has already reformatted takes one extra step: run the package manager's install once so it rewrites the lockfile in its native form, and commit that with the script change. Without it the next person to install produces the churn you just stopped generating.
+
+`@cteic/lockfile-guard` checks both halves in CI, so a repo cannot drift back. See [Lockfile guard](#lockfile-guard).
 
 ### `@cteic/vitest-config`
 
@@ -70,6 +122,17 @@ export default createPlaywrightConfig({
 });
 ```
 
+`@cteic/playwright-config/a11y` fails a test on any axe violation of WCAG 2.2 AA or axe's best practices, with one line per rule and its first failing element. It needs `@axe-core/playwright` installed.
+
+```ts
+import { expectNoA11yViolations } from '@cteic/playwright-config/a11y';
+
+test('home has no accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await expectNoA11yViolations(page);
+});
+```
+
 ### `@cteic/commitlint-config`
 
 ```js
@@ -78,11 +141,56 @@ import { createCommitlintConfig } from '@cteic/commitlint-config';
 export default createCommitlintConfig({ scopes: ['web', 'worker', 'deps'] });
 ```
 
+Both forms also reject a commit message that credits a coding tool, through the `no-tool-credit` rule: a co-author trailer that names a coding tool or its vendor, a tool session trailer such as `<Tool>-Session:`, a line that opens with `Generated with` or `Generated by`, and a tool session link. The rule reuses the pattern list from `@cteic/pr-clean`. A human co-author still passes.
+
 ## Libraries
 
 ### `@cteic/charts`
 
 Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path strings with no React and no DOM. `@cteic/charts/react` wraps them in components: price, line, area, depth and sparkline charts. See [packages/charts/README.md](packages/charts/README.md).
+
+### `@cteic/go-wasm`
+
+A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
+
+### `@cteic/page-weight`
+
+CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
+
+### `@cteic/posthog`
+
+Privacy-first PostHog options for web (`@cteic/posthog/web`) and React Native (`@cteic/posthog/react-native`), plus path masking for pageviews and a typed `track` helper. Autocapture and session replay are off, and each app names its region. See [packages/posthog/README.md](packages/posthog/README.md).
+
+### `@cteic/ui`
+
+Accessible React primitives for web apps: `Button`, `Badge`, `Card`, `Field`, `CopyButton`, `MonoValue` and `Stack`. Styles ship as one plain CSS file driven by `--cteic-*` custom properties, with light and dark themes that meet WCAG AA contrast. No runtime dependencies beyond React 19. See [packages/ui/README.md](packages/ui/README.md).
+
+## Install policy
+
+Every repo sets the same pnpm install settings in `pnpm-workspace.yaml`. `pnpm install` and `pnpm add` then refuse releases younger than 3 days and install scripts nobody approved. `@cteic/install-policy` fails CI when a repo drifts from the baseline. See [docs/install-policy.md](docs/install-policy.md) for each setting, the attacks it stops, and how to approve a build script.
+
+```sh
+pnpm exec install-policy
+```
+
+## Go baseline
+
+A Go module copies `go/.golangci.yml` and calls `go-checks.yml`. golangci-lint cannot inherit config from a package, so `go-policy` (`go/cmd/go-policy`) fails CI when a module drifts from the baseline, the same pattern as the install policy. [docs/go-baseline.md](docs/go-baseline.md) explains each linter and check. [agents/go.md](agents/go.md) holds the coding rules.
+
+## Lockfile guard
+
+A lockfile has one owner: the package manager. A formatter that rewrites it fights that owner, and whichever ran last wins, so a three-package bump arrives as a diff thousands of lines long with the real change buried inside. `@cteic/lockfile-guard` fails CI before that happens. See [packages/lockfile-guard/README.md](packages/lockfile-guard/README.md).
+
+```sh
+pnpm exec lockfile-guard
+```
+
+| Check       | Asks                                                                          |
+| ----------- | ----------------------------------------------------------------------------- |
+| `protected` | Is every lockfile covered by the ignore files the format scripts really read? |
+| `native`    | Does a committed `pnpm-lock.yaml` already carry a formatter's fingerprints?   |
+
+The second check is the one `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, while the next install still reverts the file.
 
 ## Use the Renovate preset
 
@@ -95,16 +203,23 @@ Add `renovate.json` to a repo:
 }
 ```
 
-The preset rolls out foundry releases faster than other updates:
+The preset rolls out foundry releases faster than other updates, and merges what passes checks so only failures and majors reach a person:
 
-| Update                                | What Renovate does                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| Any `@cteic/*` release                | One `foundry` PR, opened on any day, first in the queue, after 1 day      |
-| `@cteic/*` minor or patch from 1.0    | Merges on its own once checks pass                                        |
-| `@cteic/*` patch on 0.x               | Merges on its own once checks pass                                        |
-| `@cteic/*` minor on 0.x, or any major | Waits for review                                                          |
-| React or Next.js major                | One PR that moves the framework and its types or companion packages       |
-| Other minor and patch updates         | One weekly `non-major dependencies` PR, after the usual 3-day release age |
+| Update                                          | What Renovate does                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Any `@cteic/*` release                          | One `foundry` PR, opened on any day, first in the queue, after 1 day                                          |
+| `@cteic/*` minor or patch from 1.0              | Merges on its own once checks pass                                                                            |
+| `@cteic/*` patch on 0.x                         | Merges on its own once checks pass                                                                            |
+| `@cteic/*` minor on 0.x, or any major           | Waits for review                                                                                              |
+| React or Next.js major                          | One PR that moves the framework and its types or companion packages                                           |
+| Other minor and patch updates                   | One weekly `non-major dependencies` PR, after the usual 3-day release age. Merges on its own once checks pass |
+| Go module minor and patch                       | Same weekly group and 3-day release age, then `go mod tidy`                                                   |
+| `golang.org/x/*` (always 0.x)                   | One `golang.org/x` PR. Waits for review                                                                       |
+| Go `toolchain` directive                        | One `go toolchain` PR. Waits for review. Renovate leaves the `go` directive alone                             |
+| GitHub Actions digest, patch, or minor from 1.0 | One `github actions (auto-merge)` PR. Merges on its own once checks pass                                      |
+| GitHub Actions minor on 0.x                     | Waits for review                                                                                              |
+| Lockfile maintenance                            | One weekly PR. Merges on its own once checks pass                                                             |
+| Any other major                                 | Its own PR with the `major` label. Waits for review                                                           |
 
 Every package ships its first release as 1.0.0, so a breaking change is always a major. On 0.x, Changesets records a breaking change as a minor bump, which is why 0.x minors wait for review.
 
@@ -153,6 +268,95 @@ jobs:
       rust-working-directory: apps/desktop/src-tauri
 ```
 
+### Go checks
+
+`.github/workflows/go-checks.yml` is the Go gate: `gofmt`, `go vet`, golangci-lint, `go test -race` with coverage, `go mod tidy -diff` and `govulncheck`, all at pinned versions. Optional inputs add the `go-policy` drift check and a WebAssembly build with raw and brotli size budgets. [docs/go-baseline.md](docs/go-baseline.md) lists the inputs.
+
+```yaml
+jobs:
+  go:
+    permissions:
+      contents: read
+    uses: cteic/foundry/.github/workflows/go-checks.yml@<commit sha>
+    with:
+      working-directory: .
+```
+
+### Pages deploy
+
+`.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview for its branch, and a push to the Pages project's production branch deploys production. Chain `lighthouse.yml` after a preview:
+
+```yaml
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: cteic/foundry/.github/workflows/pages-deploy.yml@<commit sha>
+    with:
+      project-name: my-site
+    secrets:
+      cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  lighthouse:
+    if: github.event_name == 'pull_request'
+    needs: deploy
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/lighthouse.yml@<commit sha>
+    with:
+      url: ${{ needs.deploy.outputs.url }}
+```
+
+A pull request from a fork has no secrets, so the `if` skips it.
+
+### PR clean
+
+`.github/workflows/pr-clean.yml` is a reusable workflow that fails a pull request which credits a coding tool. It runs [`@cteic/pr-clean`](packages/pr-clean/README.md) from the same foundry commit on the PR's commits and its body, so a caller pinned to a SHA gets matching rules with no install. It checks:
+
+| Check           | Fails when                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| Authors         | A commit's author or committer is not on the allowed list                                            |
+| Credit          | A commit message, an added line or the PR body holds a co-author trailer or a credit line            |
+| Em dash         | An added prose line, a commit message or the PR body holds an em dash                                |
+| Claude settings | `.claude/settings.json` does not hold the baseline in [`claude/settings.json`](claude/settings.json) |
+
+The workflow holds the default allowed authors: Pete Watters under both name forms, `GitHub <noreply@github.com>` for commits made in the browser, and the Dependabot, Renovate and GitHub Actions bots. It skips PRs opened by a bot and `dev` to `main` release PRs. The PR body reaches the script through an environment variable, never inlined into it.
+
+Add this caller as `.github/workflows/pr-clean.yml`. Trigger on `edited` as well, so a change to the PR body runs the check again:
+
+```yaml
+name: PR clean
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  pr-clean:
+    uses: cteic/foundry/.github/workflows/pr-clean.yml@<commit sha>
+```
+
+| Input             | Default | What it does                                                  |
+| ----------------- | ------- | ------------------------------------------------------------- |
+| `allow-authors`   | empty   | Extra allowed `Name <email>` identities, one per line         |
+| `claude-settings` | `true`  | Fail when `.claude/settings.json` does not match the baseline |
+
+A repo's `.pr-clean.json` still applies: its `allowAuthors` add to the defaults, and its `ignore` globs skip files.
+
+#### Claude Code settings baseline
+
+[`claude/settings.json`](claude/settings.json) turns off the co-author trailer and the commit and PR credit lines that Claude Code adds:
+
+```json
+{ "includeCoAuthoredBy": false, "attribution": { "commit": "", "pr": "" } }
+```
+
+Merge these keys into each repo's `.claude/settings.json` and keep its other settings. Cloud and scheduled sessions read the repo's file, not your local one, so the repo's copy is the one that counts. If the repo ignores `.claude/`, allow the one file:
+
+```gitignore
+.claude/*
+!.claude/settings.json
+```
+
 ### Measurement workflows
 
 Three more reusable workflows measure a pull request and keep one comment up to date with the result. The budgets, the Lighthouse config and the measure script stay in the calling repo.
@@ -176,6 +380,10 @@ jobs:
 
 The calling job needs `contents: read` and `pull-requests: write`. No secret is needed. Set a budget only from a measured baseline: the median of at least five runs, with the machine and the command recorded. [docs/measurement.md](docs/measurement.md) has the caller snippet, the inputs and the script contract for each workflow.
 
+### Toolchain benchmarks
+
+`pnpm bench:toolchain` times an app's format check, lint, typecheck, tests and build with every cache cleared, and records the result in `benchmarks/results`. [benchmarks/README.md](benchmarks/README.md) compares each app's baseline with its latest run. [docs/toolchain-benchmarks.md](docs/toolchain-benchmarks.md) has the method and the rules for a fair comparison.
+
 ## Working with coding agents
 
 [docs/working-with-agents.md](docs/working-with-agents.md) teaches the habits for working with coding agents: twelve rules, each with a real case from a cteic repo and an exercise, plus a repo setup checklist and a 90-minute team session. The rules agents themselves follow live in [agents/](agents/README.md).
@@ -190,7 +398,9 @@ The first publish needs owner setup on npm: see [docs/publishing.md](docs/publis
 
 ## Licence
 
-Copyright (c) 2026 Pete Watters. Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See LICENSE. A commercial licence for use without the AGPL obligations is available from cteic: contact https://github.com/pete-watters.
+Copyright (c) 2026 Pete Watters. Licensed under the MIT License. See LICENSE.
+
+Versions published before this change stay under the licence they were published with (AGPL-3.0-only).
 
 ## Branches
 

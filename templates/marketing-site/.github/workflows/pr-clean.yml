@@ -1,0 +1,13 @@
+name: PR clean
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: { contents: read }
+
+jobs:
+  pr-clean:
+    uses: cteic/foundry/.github/workflows/pr-clean.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    with:
+      claude-settings: false

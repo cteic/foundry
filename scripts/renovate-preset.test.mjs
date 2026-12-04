@@ -21,6 +21,7 @@ function matchesName(patterns, name) {
 }
 
 function matchesVersion(matcher, version) {
+  if (version === undefined) return false;
   const negated = matcher.startsWith('!');
   const source = negated ? matcher.slice(1) : matcher;
   const regex = new RegExp(source.slice(1, -1));
@@ -29,7 +30,7 @@ function matchesVersion(matcher, version) {
 
 // A small model of Renovate's packageRules: every matching rule applies in order, later rules win.
 // An app that extends the canary preset after the default gets the canary rules last.
-function settle({ name, updateType, currentVersion }, { isCanary = false } = {}) {
+function settle({ name, updateType, currentVersion, manager }, { isCanary = false } = {}) {
   const rules = isCanary ? [...preset.packageRules, ...canary.packageRules] : preset.packageRules;
   const result = {};
   for (const rule of rules) {
@@ -38,7 +39,7 @@ function settle({ name, updateType, currentVersion }, { isCanary = false } = {})
     if (rule.matchCurrentVersion && !matchesVersion(rule.matchCurrentVersion, currentVersion)) {
       continue;
     }
-    if (rule.matchManagers) continue;
+    if (rule.matchManagers && !rule.matchManagers.includes(manager)) continue;
     Object.assign(result, rule);
   }
   return result;
@@ -125,11 +126,74 @@ test('a Next.js major moves next and its companions together', () => {
   }
 });
 
-test('other non-major updates stay in the weekly batch', () => {
+test('other non-major updates share one weekly batch that merges once checks pass', () => {
   const result = settle({ name: 'zod', updateType: 'minor', currentVersion: '4.1.0' });
   assert.equal(result.groupName, 'non-major dependencies');
-  assert.notEqual(result.automerge, true);
+  assert.equal(result.automerge, true);
+  assert.equal(result.platformAutomerge, false);
   assert.equal(result.minimumReleaseAge, undefined);
+});
+
+test('a major of any other package waits for review', () => {
+  const result = settle({ name: 'zod', updateType: 'major', currentVersion: '4.1.0' });
+  assert.notEqual(result.automerge, true);
+  assert.deepEqual(result.addLabels, ['major']);
+});
+
+test('a minor on 0.x stays out of the auto-merged batch', () => {
+  const result = settle({ name: 'some-lib', updateType: 'minor', currentVersion: '0.4.0' });
+  assert.notEqual(result.groupName, 'non-major dependencies');
+  assert.notEqual(result.automerge, true);
+});
+
+test('GitHub Actions minors on 0.x and all majors wait for review', () => {
+  for (const [updateType, currentVersion] of [
+    ['minor', 'v0.4.0'],
+    ['major', 'v1.4.0'],
+  ]) {
+    const result = settle({
+      name: 'actions/example',
+      manager: 'github-actions',
+      updateType,
+      currentVersion,
+    });
+    assert.equal(result.groupName, 'github actions');
+    assert.notEqual(result.automerge, true, `${updateType} from ${currentVersion}`);
+  }
+});
+
+test('GitHub Actions stable minors, patches and digests merge once checks pass', () => {
+  for (const [updateType, currentVersion] of [
+    ['minor', 'v1.4.0'],
+    ['patch', 'v0.4.0'],
+    ['digest', 'v0.4.0'],
+    ['pinDigest', undefined],
+  ]) {
+    const result = settle({
+      name: 'actions/example',
+      manager: 'github-actions',
+      updateType,
+      currentVersion,
+    });
+    assert.equal(result.groupName, 'github actions (auto-merge)', updateType);
+    assert.equal(result.automerge, true, updateType);
+    assert.equal(result.platformAutomerge, false, updateType);
+  }
+});
+
+test('Go toolchain updates wait for review', () => {
+  const rule = preset.packageRules.find((r) => r.groupName === 'go toolchain');
+  assert.equal(rule.automerge, false);
+  const nonMajor = preset.packageRules.findIndex((r) => r.groupName === 'non-major dependencies');
+  assert.ok(
+    preset.packageRules.indexOf(rule) > nonMajor,
+    'the toolchain rule must come after the non-major rule'
+  );
+});
+
+test('lockfile maintenance merges once checks pass', () => {
+  assert.equal(preset.lockFileMaintenance.automerge, true);
+  assert.equal(preset.lockFileMaintenance.platformAutomerge, false);
 });
 
 test('a package that has never been released ships its first version as 1.0.0', () => {
@@ -148,4 +212,15 @@ test('a package that has never been released ships its first version as 1.0.0', 
       }
     }
   }
+});
+
+test('Go modules get go mod tidy and the same release age as npm', () => {
+  assert.deepEqual(preset.postUpdateOptions, ['gomodTidy', 'gomodUpdateImportPaths']);
+  assert.equal(preset.minimumReleaseAge, '3 days');
+  const goRules = preset.packageRules.filter((rule) => rule.matchManagers?.includes('gomod'));
+  assert.deepEqual(
+    goRules.map((rule) => rule.groupName),
+    ['go toolchain', 'golang.org/x']
+  );
+  for (const rule of goRules) assert.equal(rule.minimumReleaseAge, undefined);
 });

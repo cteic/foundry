@@ -8,11 +8,15 @@
     "@cteic/charts": "workspace:*",
     "@cteic/commitlint-config": "workspace:*",
     "@cteic/eslint-config": "workspace:*",
+    "@cteic/go-wasm": "workspace:*",
     "@cteic/playwright-config": "workspace:*",
+    "@cteic/posthog": "workspace:*",
     "@cteic/prettier-config": "workspace:*",
     "@cteic/tsconfig": "workspace:*",
+    "@cteic/ui": "workspace:*",
     "@cteic/vitest-config": "workspace:*",
     "@playwright/test": "1.65.0",
+    "@tamagui/web": "3.3.3",
     "@types/node": "24.19.2",
     "@types/react": "19.3.3",
     "eslint": "10.14.0",
@@ -22,6 +26,6 @@
     "vitest": "5.1.0"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p react/tsconfig.json"
   }
 }

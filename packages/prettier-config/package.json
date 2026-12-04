@@ -1,8 +1,8 @@
 {
   "name": "@cteic/prettier-config",
-  "version": "1.0.1",
+  "version": "1.1.1",
   "description": "Shared Prettier config for cteic projects",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
@@ -14,10 +14,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./prettierignore": "./prettierignore",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "prettierignore",
     "LICENSE"
   ],
   "scripts": {

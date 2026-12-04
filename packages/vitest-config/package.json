@@ -1,8 +1,8 @@
 {
   "name": "@cteic/vitest-config",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shared Vitest config for cteic projects",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",

@@ -1,0 +1,126 @@
+# @cteic/tokens
+
+Design tokens as plain data: colour themes built on [Radix Colors](https://www.radix-ui.com/colors), plus space, radius, type and motion. The package has no React and no styling library in it, so a web app, a React Native app, a Rust build script and a watch app can all read the same values.
+
+```ts
+import { auditTheme, createTheme } from '@cteic/tokens';
+
+const theme = createTheme({
+  name: 'jade-dark',
+  label: 'Jade dark',
+  mode: 'dark',
+  neutral: 'sage',
+  accent: 'jade',
+});
+
+theme.colors.primary; // '#29a383'
+auditTheme(theme); // [] when every pair meets WCAG AA
+```
+
+## Install
+
+```sh
+pnpm add @cteic/tokens
+```
+
+## Themes
+
+A theme is a name, a label, a mode and one hex colour for each of the 27 colour roles. A component names a role such as `primary` or `textMuted`. It never names a raw colour, so a theme change reaches every component.
+
+`createTheme` takes Radix scale names and assigns each role a step, following the job Radix gives that step.
+
+| Radix steps | Job                                     | Roles                                               |
+| ----------- | --------------------------------------- | --------------------------------------------------- |
+| 1 and 2     | Page backgrounds                        | `bg`, `surface`                                     |
+| 3 and 4     | Component backgrounds, normal and hover | `secondary`, `secondaryHover`, the tone backgrounds |
+| 6           | Decorative borders                      | `border`                                            |
+| 9 and 10    | Solid fills, normal and hover           | `primary`, `primaryHover`, `danger`, `dangerHover`  |
+| 11 and 12   | Text                                    | `textMuted`, `text`, the tone text                  |
+
+Three rules depart from the plain Radix steps, because every theme must meet WCAG AA:
+
+- **Text on a solid fill.** White on step 9 fails 4.5:1 for many scales. Blue gives 3.26:1. `createTheme` tries white, then a near-black ink. If neither passes on steps 9 and 10, it moves the fill to darker steps.
+- **Control borders and the focus ring.** They need 3:1 on the page. Radix step 8 gives about 1.9:1 in light mode, so `borderStrong` starts at step 9.
+- **Tone text.** Step 11 on step 3 fails for some scales. Those use step 12.
+
+A test builds all 300 combinations of neutral, accent and mode, and each one passes.
+
+### Pick the scales
+
+| Option                                 | Choices                                                            | Default                         |
+| -------------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
+| `neutral`                              | `gray`, `mauve`, `slate`, `sage`, `olive`, `sand`                  | Required                        |
+| `accent`                               | Any of the 25 Radix colour scales                                  | Required                        |
+| `danger`, `success`, `warning`, `info` | Any colour scale                                                   | `red`, `green`, `amber`, `blue` |
+| `overrides`                            | A hex colour for any role, for a brand colour that is not in Radix | None                            |
+
+An override can break contrast. Call `auditTheme` on the result: it lists each failing pair with its ratio.
+
+### Built-in themes
+
+`presetThemes` holds a light and a dark theme for four pairings: `indigo` on `slate`, `jade` on `sage`, `amber` on `sand` and `violet` on `mauve`. `defaultLightTheme` and `defaultDarkTheme` are the indigo pair. `themeSwatch(theme)` returns three colours to show a theme in a picker.
+
+## Sizes
+
+`space`, `radius` and `fontSize` are numbers in CSS pixels. The same number is a point on iOS and a dp on Android.
+
+## Motion
+
+| Token           | Value                                    | Use                                    |
+| --------------- | ---------------------------------------- | -------------------------------------- |
+| `easing.out`    | `cubic-bezier(0.23, 1, 0.32, 1)`         | Enter, exit and press                  |
+| `easing.inOut`  | `cubic-bezier(0.77, 0, 0.175, 1)`        | Movement on screen                     |
+| `easing.drawer` | `cubic-bezier(0.32, 0.72, 0, 1)`         | Sheets and drawers                     |
+| `duration`      | 125ms to 250ms, and 400ms for an overlay | Press is 160ms                         |
+| `pressScale`    | 0.97                                     | How far a control shrinks when pressed |
+| `enterScale`    | 0.95                                     | The scale an element enters from       |
+
+Animate only transform and opacity. Change colours at once, so text never sits on a half-changed background.
+
+## Generate code for another platform
+
+Every value is a literal, so any target can use it. A generator writes the tokens in a target's own syntax.
+
+```sh
+pnpm exec cteic-tokens swift > Tokens.swift
+```
+
+The command prints the built-in themes. For your own themes, call a generator from a script:
+
+```ts
+import { writeFileSync } from 'node:fs';
+
+import { createTheme, toRust } from '@cteic/tokens';
+
+const light = createTheme({
+  name: 'light',
+  label: 'Light',
+  mode: 'light',
+  neutral: 'sand',
+  accent: 'amber',
+});
+writeFileSync('src/tokens.rs', toRust([light]));
+```
+
+| Format   | Function             | Output                                                                                    |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `css`    | `toCss`              | Custom properties. Space and font sizes are in rem, so they follow the reader's text size |
+| `json`   | `toDesignTokensJson` | W3C Design Tokens format, version 2025.10, for design tools                               |
+| `swift`  | `toSwift`            | SwiftUI constants, for an iOS widget or a watchOS app                                     |
+| `kotlin` | `toKotlin`           | Jetpack Compose constants, for an Android widget or a Wear OS app                         |
+| `rust`   | `toRust`             | A module with no dependencies. An Iced app maps `Rgb` to its own colour type              |
+| `go`     | `toGo`               | A file that uses only the standard library, formatted as `gofmt` formats it               |
+
+In the CSS, the first theme applies by default. The first dark theme applies when the system asks for dark and the page sets no theme. Set `data-cteic-theme="jade-dark"` on any element to force a theme there.
+
+Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. Go prefixes each colour with the theme, as in `IndigoLightPrimary`. The generators reject names that produce the same identifier or no valid identifier.
+
+A widget or a watch app cannot run React Native, so it draws its own components from these constants.
+
+## Targets without a generator yet
+
+| Target         | Output needed               | Constraint                                                            |
+| -------------- | --------------------------- | --------------------------------------------------------------------- |
+| Garmin watches | Monkey C constants          | Some screens show 8 or 64 colours, so each role needs a nearest match |
+| HTML email     | Inline hex and pixel values | No CSS variables                                                      |
+| Terminal       | The nearest of 256 colours  | Colour only                                                           |

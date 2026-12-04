@@ -19,7 +19,9 @@
   "labels": ["dependencies"],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 9am on monday"]
+    "schedule": ["before 9am on monday"],
+    "automerge": true,
+    "platformAutomerge": false
   },
   "vulnerabilityAlerts": {
     "enabled": true,
@@ -28,17 +30,50 @@
     "minimumReleaseAge": null
   },
   "osvVulnerabilityAlerts": true,
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
   "packageRules": [
     {
-      "description": "One weekly PR for all non-major updates of stable packages.",
+      "description": "One weekly PR for all non-major updates of stable packages. It merges on its own once checks pass, so only a failing batch needs review.",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchCurrentVersion": "!/^v?0\\./",
-      "groupName": "non-major dependencies"
+      "groupName": "non-major dependencies",
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Group GitHub Actions digest and version bumps.",
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
+    },
+    {
+      "description": "GitHub Actions patch and digest updates merge on their own once checks pass.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["patch", "digest", "pinDigest"],
+      "automerge": true,
+      "platformAutomerge": false,
+      "groupName": "github actions (auto-merge)"
+    },
+    {
+      "description": "GitHub Actions minors merge on their own once checks pass, except on 0.x, where a minor can break. Majors wait for review.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "!/^v?0\\./",
+      "automerge": true,
+      "platformAutomerge": false,
+      "groupName": "github actions (auto-merge)"
+    },
+    {
+      "description": "Go: the toolchain directive in go.mod moves in its own PR, so a Go release is reviewed on purpose. Renovate leaves the go directive alone by default. It never merges on its own, even though the non-major rule above would.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang", "toolchain"],
+      "groupName": "go toolchain",
+      "automerge": false
+    },
+    {
+      "description": "Go: the Go team's golang.org/x modules stay on v0, so the non-major group above skips them. One PR moves them together.",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["golang.org/x/**"],
+      "groupName": "golang.org/x"
     },
     {
       "description": "Major updates get their own PR and the major label so they are reviewed on purpose.",
