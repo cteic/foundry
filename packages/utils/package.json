@@ -1,6 +1,6 @@
 {
   "name": "@cteic/utils",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Locale-aware formatting for money, numbers, dates and text, built on Intl with no dependencies",
   "license": "MIT",
   "type": "module",
