@@ -60,7 +60,7 @@ it('keeps the explicit Safari list role when the caller passes undefined', () =>
 });
 
 it('preserves an explicit role override', () => {
-  render(<Stack as="ul" role="group" aria-label="Outputs" />);
+  render(<Stack as="ul" role="toolbar" aria-label="Outputs" />);
 
-  expect(screen.getByRole('group', { name: 'Outputs' })).toBeVisible();
+  expect(screen.getByRole('toolbar', { name: 'Outputs' })).toBeVisible();
 });
