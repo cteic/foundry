@@ -28,7 +28,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
-    "@cteic/eslint-config": "^2.0.0",
+    "@cteic/eslint-config": "^3.0.0",
     "@cteic/install-policy": "^1.0.0",
     "@cteic/page-weight": "^1.0.0",
     "@cteic/playwright-config": "^1.1.0",
