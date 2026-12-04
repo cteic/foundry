@@ -17,14 +17,15 @@ export interface TableProps extends Omit<ComponentPropsWithRef<'table'>, 'childr
 export function Table({ caption, className, children, ...rest }: TableProps) {
   const captionId = useId();
   return (
-    <div className="cteic-table-wrap" role="region" aria-labelledby={captionId} tabIndex={0}>
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scroll region must take keyboard focus
+    <section className="cteic-table-wrap" aria-labelledby={captionId} tabIndex={0}>
       <table className={joinDefined(['cteic-table', className])} {...rest}>
         <caption id={captionId} className="cteic-table__caption">
           {caption}
         </caption>
         {children}
       </table>
-    </div>
+    </section>
   );
 }
 

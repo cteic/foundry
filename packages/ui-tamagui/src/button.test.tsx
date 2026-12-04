@@ -3,6 +3,7 @@ import './test-setup.js';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Button, type ButtonProps } from './button.js';
@@ -23,23 +24,51 @@ function renderButton(props: Partial<ButtonProps> = {}) {
   return { onPress, user };
 }
 
+function ExportCounter() {
+  const [exports, setExports] = useState(0);
+  return (
+    <>
+      <Button
+        onPress={() => {
+          setExports((count) => count + 1);
+        }}
+      >
+        Export
+      </Button>
+      <output>{`Exported ${String(exports)} times`}</output>
+    </>
+  );
+}
+
+function renderCounter() {
+  const user = userEvent.setup();
+  render(
+    <TestProvider>
+      <ExportCounter />
+    </TestProvider>
+  );
+  return { user };
+}
+
 it('runs its action when clicked', async () => {
-  const { onPress, user } = renderButton();
+  const { user } = renderCounter();
 
   await user.click(screen.getByRole('button', { name: 'Export' }));
 
-  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('status')).toHaveTextContent('Exported 1 times');
 });
 
-it('runs its action from the keyboard', async () => {
-  const { onPress, user } = renderButton();
+it('runs its action once for Enter and once for Space', async () => {
+  const { user } = renderCounter();
 
   await user.tab();
-  await user.keyboard('{Enter}');
-  await user.keyboard(' ');
-
   expect(screen.getByRole('button', { name: 'Export' })).toHaveFocus();
-  expect(onPress).toHaveBeenCalledTimes(2);
+
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('status')).toHaveTextContent('Exported 1 times');
+
+  await user.keyboard(' ');
+  expect(screen.getByRole('status')).toHaveTextContent('Exported 2 times');
 });
 
 it('does not submit the surrounding form', async () => {
