@@ -21,6 +21,7 @@ function matchesName(patterns, name) {
 }
 
 function matchesVersion(matcher, version) {
+  if (version === undefined) return false;
   const negated = matcher.startsWith('!');
   const source = negated ? matcher.slice(1) : matcher;
   const regex = new RegExp(source.slice(1, -1));
@@ -29,7 +30,7 @@ function matchesVersion(matcher, version) {
 
 // A small model of Renovate's packageRules: every matching rule applies in order, later rules win.
 // An app that extends the canary preset after the default gets the canary rules last.
-function settle({ name, updateType, currentVersion }, { isCanary = false } = {}) {
+function settle({ name, updateType, currentVersion, manager }, { isCanary = false } = {}) {
   const rules = isCanary ? [...preset.packageRules, ...canary.packageRules] : preset.packageRules;
   const result = {};
   for (const rule of rules) {
@@ -38,7 +39,7 @@ function settle({ name, updateType, currentVersion }, { isCanary = false } = {})
     if (rule.matchCurrentVersion && !matchesVersion(rule.matchCurrentVersion, currentVersion)) {
       continue;
     }
-    if (rule.matchManagers) continue;
+    if (rule.matchManagers && !rule.matchManagers.includes(manager)) continue;
     Object.assign(result, rule);
   }
   return result;
@@ -145,12 +146,39 @@ test('a minor on 0.x stays out of the auto-merged batch', () => {
   assert.notEqual(result.automerge, true);
 });
 
-test('GitHub Actions majors are never auto-merged', () => {
-  const actions = preset.packageRules.filter(
-    (rule) => rule.automerge === true && rule.matchManagers?.includes('github-actions')
-  );
-  assert.equal(actions.length, 1);
-  assert.ok(!actions[0].matchUpdateTypes.includes('major'));
+test('GitHub Actions minors on 0.x and all majors wait for review', () => {
+  for (const [updateType, currentVersion] of [
+    ['minor', 'v0.4.0'],
+    ['major', 'v1.4.0'],
+  ]) {
+    const result = settle({
+      name: 'actions/example',
+      manager: 'github-actions',
+      updateType,
+      currentVersion,
+    });
+    assert.equal(result.groupName, 'github actions');
+    assert.notEqual(result.automerge, true, `${updateType} from ${currentVersion}`);
+  }
+});
+
+test('GitHub Actions stable minors, patches and digests merge once checks pass', () => {
+  for (const [updateType, currentVersion] of [
+    ['minor', 'v1.4.0'],
+    ['patch', 'v0.4.0'],
+    ['digest', 'v0.4.0'],
+    ['pinDigest', undefined],
+  ]) {
+    const result = settle({
+      name: 'actions/example',
+      manager: 'github-actions',
+      updateType,
+      currentVersion,
+    });
+    assert.equal(result.groupName, 'github actions');
+    assert.equal(result.automerge, true, updateType);
+    assert.equal(result.platformAutomerge, false, updateType);
+  }
 });
 
 test('lockfile maintenance merges once checks pass', () => {
