@@ -284,15 +284,28 @@ jobs:
 
 ### Pages deploy
 
-`.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview for its branch, and a push to the Pages project's production branch deploys production. Chain `lighthouse.yml` after a preview:
+`.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview to a `pr-<number>` branch, and a push to the Pages project's production branch deploys production.
+
+On a pull request it also keeps one comment on the PR with the preview links, edited in place on every push:
+
+| Deploy                                   | Link                                 |
+| ---------------------------------------- | ------------------------------------ |
+| This pull request, updated on every push | `https://pr-12.my-site.pages.dev`    |
+| This commit (`0123456`)                  | `https://ab12cd34.my-site.pages.dev` |
+
+Below the table are links to each path in `preview-paths`. Set `comment: false` to turn the comment off. The calling job needs `pull-requests: write` for it. Chain `lighthouse.yml` after a preview:
 
 ```yaml
 jobs:
   deploy:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
     uses: cteic/foundry/.github/workflows/pages-deploy.yml@<commit sha>
     with:
       project-name: my-site
+      preview-paths: / /pricing/
     secrets:
       cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

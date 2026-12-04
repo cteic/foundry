@@ -11,6 +11,10 @@ name: Pages deploy
 #     with:
 #       url: ${{ needs.deploy.outputs.url }}
 #
+# On a pull request it also keeps one comment on the PR with the preview
+# links: the pr-<number> address, which follows every push, and the address of
+# this exact commit. The calling job needs pull-requests: write for that.
+#
 # The caller passes the Cloudflare token and account id as secrets. A pull
 # request from a fork has no secrets, so the caller should skip this job for
 # forks. The job fails with a clear message when the secrets are empty.
@@ -46,6 +50,14 @@ on:
         description: Exact version of wrangler.
         type: string
         default: 4.169.1
+      comment:
+        description: On a pull request, keep one comment on the PR with the preview links.
+        type: boolean
+        default: true
+      preview-paths:
+        description: Space-separated paths to link from the preview comment. Each starts with a slash.
+        type: string
+        default: /
       timeout-minutes:
         description: Time limit for the deploy job.
         type: number
@@ -61,6 +73,9 @@ on:
       url:
         description: Origin of this deploy, such as https://abc123.my-site.pages.dev
         value: ${{ jobs.deploy.outputs.url }}
+      alias-url:
+        description: Origin of the branch alias, such as https://pr-12.my-site.pages.dev. It follows every push to the branch.
+        value: ${{ jobs.deploy.outputs.alias-url }}
 
 permissions:
   contents: read
@@ -79,6 +94,8 @@ jobs:
       contents: read
     outputs:
       url: ${{ steps.deploy.outputs.url }}
+      alias-url: ${{ steps.deploy.outputs.alias-url }}
+      comment: ${{ steps.comment.outputs.written }}
     env:
       PROJECT: ${{ inputs.project-name }}
       BUILD_DIR: ${{ inputs.build-dir }}
@@ -94,6 +111,7 @@ jobs:
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HAS_TOKEN: ${{ secrets.cloudflare-api-token != '' }}
           HAS_ACCOUNT: ${{ secrets.cloudflare-account-id != '' }}
+          PREVIEW_PATHS: ${{ inputs.preview-paths }}
         run: |
           set -euo pipefail
           fail() {
@@ -105,6 +123,11 @@ jobs:
           [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{0,57}$ ]] || fail "project-name must be lower-case letters, digits and hyphens."
           [[ "$BUILD_DIR" != /* && "$BUILD_DIR" != *..* ]] || fail "build-dir must be a path inside the repo."
           [[ "$WRANGLER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "wrangler-version must be an exact version, such as 4.169.1"
+          read -r -a paths <<< "$PREVIEW_PATHS"
+          [ "${#paths[@]}" -gt 0 ] || fail "preview-paths is empty."
+          for path in "${paths[@]}"; do
+            [[ "$path" =~ ^/[A-Za-z0-9._~/%-]*$ ]] || fail "preview-paths has an entry that is not a URL path: $path"
+          done
           case "$EVENT_NAME" in
             pull_request)
               [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || fail "Only same-repository pull requests can deploy previews."
@@ -169,4 +192,56 @@ jobs:
             fail "The deploy command returned without a URL. Check Cloudflare deployment history before retrying."
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Deployed $BRANCH: $url" >> "$GITHUB_STEP_SUMMARY"
+          # Cloudflare lower-cases the branch for its alias host.
+          alias_url=$(grep -Eo "https://${BRANCH,,}\.[A-Za-z0-9-]+\.pages\.dev" "$RUNNER_TEMP/deploy.log" | head -n 1 || true)
+          echo "alias-url=$alias_url" >> "$GITHUB_OUTPUT"
+          echo "Deployed $BRANCH: $url ${alias_url:+(alias $alias_url)}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Write the preview comment
+        id: comment
+        if: ${{ github.event_name == 'pull_request' && inputs.comment }}
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.alias-url }}
+          PREVIEW_PATHS: ${{ inputs.preview-paths }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          base="${ALIAS_URL:-$URL}"
+          read -r -a paths <<< "$PREVIEW_PATHS"
+          links=()
+          for path in "${paths[@]}"; do
+            links+=("[\`$path\`]($base$path)")
+          done
+          mkdir -p "$RUNNER_TEMP/pages-preview"
+          {
+            echo '### Preview'
+            echo
+            echo '| Deploy | Link |'
+            echo '| --- | --- |'
+            if [ -n "$ALIAS_URL" ]; then
+              echo "| This pull request, updated on every push | $ALIAS_URL |"
+            fi
+            echo "| This commit (\`${SHA:0:7}\`) | $URL |"
+            echo
+            ( IFS=' '; echo "Pages: ${links[*]}" ) | sed 's/) \[/) · [/g'
+          } > "$RUNNER_TEMP/pages-preview/comment.md"
+          cat "$RUNNER_TEMP/pages-preview/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "written=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.comment.outputs.written == 'true' }}
+        with:
+          name: pages-preview-comment
+          path: ${{ runner.temp }}/pages-preview/comment.md
+          retention-days: 1
+          if-no-files-found: error
+
+  comment:
+    name: Comment
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.outputs.comment == 'true' }}
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/sticky-comment.yml
+    with:
+      marker: pages-preview
+      artifact: pages-preview-comment
