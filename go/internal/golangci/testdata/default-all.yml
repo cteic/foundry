@@ -1,0 +1,14 @@
+version: 2
+run:
+  modules-download-mode: readonly
+linters:
+  default: all
+  settings:
+    errcheck:
+      check-blank: true
+    revive:
+      rules:
+        - name: exported
+formatters:
+  enable:
+    - gofmt

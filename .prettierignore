@@ -9,3 +9,6 @@ benchmarks/results/
 fixtures/ui-native/ios/
 fixtures/ui-native/android/
 .expo/
+packages/go-wasm/testdata/
+# The template formats itself with its own config, Astro plugin included.
+templates/

@@ -61,13 +61,14 @@ it('marks the input invalid and announces the error', () => {
 it('marks a required input and says so in words, not with a bare asterisk', () => {
   renderField({ required: true });
 
-  expect(screen.getByRole('textbox', { name: 'Email' })).toBeRequired();
+  expect(screen.getByRole('textbox', { name: 'Email (required)' })).toBeRequired();
   expect(screen.getByText('(required)', { exact: false })).toBeVisible();
 });
 
 it('takes a translated word for required', () => {
   renderField({ required: true, requiredText: 'riachtanach' });
 
+  expect(screen.getByRole('textbox', { name: 'Email (riachtanach)' })).toBeRequired();
   expect(screen.getByText('(riachtanach)', { exact: false })).toBeVisible();
 });
 

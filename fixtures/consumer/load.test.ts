@@ -156,6 +156,15 @@ describe('minimal consumer', () => {
     expect(typeof react.Sparkline).toBe('function');
   });
 
+  it('@cteic/go-wasm: both entry points load and export the loader', async () => {
+    const loader = await import('@cteic/go-wasm');
+    const node = await import('@cteic/go-wasm/node');
+
+    expect(typeof loader.loadGoWasm).toBe('function');
+    expect(new loader.GoCallError('parse_error', 'x')).toBeInstanceOf(loader.GoWasmError);
+    expect(typeof node.loadWasmExec).toBe('function');
+  });
+
   it('@cteic/ui: exports components and resolves the stylesheet', async () => {
     const ui = await import('@cteic/ui');
     const stylesheet = await readFile(

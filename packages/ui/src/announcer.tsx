@@ -29,10 +29,10 @@ export function AnnouncerProvider({ children }: AnnouncerProviderProps) {
   return (
     <AnnouncerContext value={announce}>
       {children}
-      <span className="cteic-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+      <output className="cteic-visually-hidden" aria-live="polite" aria-atomic="true">
         {/* A new key replaces the node, so the same message twice is announced twice. */}
         <span key={announcement.count}>{announcement.message}</span>
-      </span>
+      </output>
     </AnnouncerContext>
   );
 }

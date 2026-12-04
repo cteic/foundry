@@ -1,6 +1,6 @@
 {
   "name": "@cteic/charts",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Dependency-free SVG charts for cteic products: pure path maths plus optional React components",
   "license": "MIT",
   "type": "module",
@@ -18,6 +18,10 @@
     "./core": {
       "types": "./dist/core/index.d.ts",
       "default": "./dist/core/index.js"
+    },
+    "./diagram": {
+      "types": "./dist/diagram/index.d.ts",
+      "default": "./dist/diagram/index.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
@@ -48,7 +52,9 @@
   "devDependencies": {
     "@cteic/tsconfig": "workspace:*",
     "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "6.0.3"
   }
 }

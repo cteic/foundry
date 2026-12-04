@@ -49,6 +49,6 @@ it('marks the text box invalid and describes it with the hint, then the error', 
 it('marks a required text box and says so in words', () => {
   renderField({ required: true });
 
-  expect(screen.getByRole('textbox', { name: 'Notes' })).toBeRequired();
+  expect(screen.getByRole('textbox', { name: 'Notes (required)' })).toBeRequired();
   expect(screen.getByText('(required)', { exact: false })).toBeVisible();
 });
