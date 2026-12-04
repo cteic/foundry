@@ -5,21 +5,133 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   CopyButton,
   Field,
   MonoValue,
+  RadioGroup,
+  RadioGroupItem,
+  SelectField,
   Stack,
+  Switch,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
+  TabList,
+  TabPanel,
+  Tabs,
   TextAreaField,
 } from '@cteic/ui-tamagui';
 
 function isEmail(value: string): boolean {
   return /^\S+@\S+\.\S+$/.test(value);
+}
+
+const COUNTRIES = [
+  { value: 'ie', label: 'Ireland' },
+  { value: 'gb', label: 'United Kingdom' },
+  { value: 'fr', label: 'France' },
+];
+
+function CountryField() {
+  const [country, setCountry] = useState<string | undefined>(undefined);
+  return (
+    <View maxWidth={360}>
+      <SelectField
+        label="Country"
+        hint="Where you live"
+        options={COUNTRIES}
+        value={country}
+        onValueChange={setCountry}
+        required
+      />
+    </View>
+  );
+}
+
+function UpdatesCheckbox() {
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  return (
+    <View maxWidth={360} gap="sm">
+      <Checkbox
+        label="Email me updates"
+        hint="About once a month"
+        checked={isSubscribed}
+        onCheckedChange={setIsSubscribed}
+      />
+      <Checkbox label="I agree to the terms" required error="Agree to the terms to continue" />
+      <Checkbox label="Archived" defaultChecked disabled />
+    </View>
+  );
+}
+
+function DeliveryGroup() {
+  const [delivery, setDelivery] = useState<string | undefined>(undefined);
+  return (
+    <View maxWidth={360}>
+      <RadioGroup
+        label="Delivery"
+        hint="Express arrives the next day"
+        value={delivery}
+        onValueChange={setDelivery}
+        error={delivery === undefined ? 'Choose a delivery option' : undefined}
+        required
+      >
+        <RadioGroupItem value="standard" label="Standard" />
+        <RadioGroupItem value="express" label="Express" />
+        <RadioGroupItem value="collect" label="Collect in store" disabled />
+      </RadioGroup>
+    </View>
+  );
+}
+
+function SettingsSwitches() {
+  const [isNotifying, setIsNotifying] = useState(true);
+  return (
+    <View maxWidth={360}>
+      <Switch
+        label="Notifications"
+        hint="Sends a push message for each transfer"
+        checked={isNotifying}
+        onCheckedChange={setIsNotifying}
+      />
+      <Switch label="Beta features" disabled />
+    </View>
+  );
+}
+
+function AccountTabs() {
+  return (
+    <Tabs defaultValue="profile">
+      <TabList label="Account sections">
+        <Tab value="profile">Profile</Tab>
+        <Tab value="billing">Billing</Tab>
+        <Tab value="security">Security</Tab>
+        <Tab value="archive" disabled>
+          Archive
+        </Tab>
+      </TabList>
+      <TabPanel value="profile">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your name and email address.
+        </Text>
+      </TabPanel>
+      <TabPanel value="billing">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your card and past invoices.
+        </Text>
+      </TabPanel>
+      <TabPanel value="security">
+        <Text fontFamily="body" fontSize="md" color="text">
+          Your password and signed-in devices.
+        </Text>
+      </TabPanel>
+    </Tabs>
+  );
 }
 
 function ButtonRow() {
@@ -129,6 +241,11 @@ export function Demo() {
         </Text>
         <ButtonRow />
         <EmailField />
+        <CountryField />
+        <UpdatesCheckbox />
+        <DeliveryGroup />
+        <SettingsSwitches />
+        <AccountTabs />
         <View maxWidth={360}>
           <TextAreaField label="Notes" hint="Up to 200 characters" rows={3} />
         </View>
