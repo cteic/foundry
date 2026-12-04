@@ -1,7 +1,7 @@
 import { styled, Text, useMedia, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import { Hint } from './field-frame.js';
+import { disabledOutline, Hint } from './field-frame.js';
 import { isPresent } from './lib/field-text.js';
 import { useControllableState } from './lib/use-controllable-state.js';
 import { transitionFor } from './motion.js';
@@ -75,7 +75,7 @@ const SwitchTrack = styled(View, {
       true: { borderColor: 'primary', backgroundColor: 'primary' },
     },
     disabled: {
-      true: { borderStyle: 'dashed', borderColor: 'borderStrong', backgroundColor: 'neutralBg' },
+      true: { backgroundColor: 'neutralBg', ...disabledOutline },
     },
   } as const,
 });

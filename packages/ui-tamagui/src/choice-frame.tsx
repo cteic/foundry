@@ -1,7 +1,7 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import { ErrorMessage, Hint } from './field-frame.js';
+import { disabledOutline, ErrorMessage, Hint } from './field-frame.js';
 import { isPresent, joinIds } from './lib/field-text.js';
 
 /**
@@ -71,9 +71,8 @@ export const choiceBoxVariants = {
   disabled: {
     true: {
       cursor: 'not-allowed',
-      borderStyle: 'dashed',
-      borderColor: 'borderStrong',
       backgroundColor: 'neutralBg',
+      ...disabledOutline,
     },
   },
 } as const;

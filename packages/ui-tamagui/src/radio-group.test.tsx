@@ -75,6 +75,16 @@ describe('RadioGroup on the web', () => {
     }
   });
 
+  it('shows disabled radios with a dashed outline over a clear border, which Android can draw', () => {
+    renderGroup({ disabled: true });
+
+    for (const radio of screen.getAllByRole('radio')) {
+      const style = getComputedStyle(radio);
+      expect(style.outlineStyle).toBe('dashed');
+      expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+
   it('turns off every option when the group is disabled', async () => {
     const onValueChange = vi.fn();
     const { user } = renderGroup({ disabled: true, onValueChange });
