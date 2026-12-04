@@ -69,9 +69,9 @@ export function CopyButton({
       >
         {label}
       </Button>
-      <span className="cteic-copy__status" role="status" aria-live="polite">
+      <output className="cteic-copy__status" aria-live="polite">
         {messages[status]}
-      </span>
+      </output>
     </span>
   );
 }
