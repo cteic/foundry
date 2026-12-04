@@ -1,6 +1,6 @@
 {
   "name": "@cteic/lockfile-guard",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "CLI that fails CI when a formatter can rewrite a lockfile",
   "license": "MIT",
   "type": "module",
