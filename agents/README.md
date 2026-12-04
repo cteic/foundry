@@ -8,6 +8,7 @@ Product repos link to these files instead of restating them. One source means on
 | [react-components.md](react-components.md) | Container, presentational and layout components, pure logic, file names, tests  |
 | [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file      |
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
+| [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
 
 ## Link from a product repo
 
@@ -41,6 +42,14 @@ Every repo with tests also adds:
 ## Testing
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/testing.md for every test. Do not restate it here.
+```
+
+A repo with Go code also adds:
+
+```markdown
+## Go
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/go.md for every Go file. Do not restate it here.
 ```
 
 Do not copy the rules into the repo. A copy drifts. If a repo needs a stricter rule, add only that rule next to the link.

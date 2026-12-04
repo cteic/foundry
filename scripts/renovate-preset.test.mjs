@@ -30,7 +30,7 @@ function matchesVersion(matcher, version) {
 
 // A small model of Renovate's packageRules: every matching rule applies in order, later rules win.
 // An app that extends the canary preset after the default gets the canary rules last.
-function settle({ name, updateType, currentVersion, manager }, { isCanary = false } = {}) {
+function settle({ name, updateType, currentVersion, manager, depType }, { isCanary = false } = {}) {
   const rules = isCanary ? [...preset.packageRules, ...canary.packageRules] : preset.packageRules;
   const result = {};
   for (const rule of rules) {
@@ -40,6 +40,7 @@ function settle({ name, updateType, currentVersion, manager }, { isCanary = fals
       continue;
     }
     if (rule.matchManagers && !rule.matchManagers.includes(manager)) continue;
+    if (rule.matchDepTypes && !rule.matchDepTypes.includes(depType)) continue;
     Object.assign(result, rule);
   }
   return result;
@@ -203,4 +204,70 @@ test('a package that has never been released ships its first version as 1.0.0', 
       }
     }
   }
+});
+
+test('Go modules get go mod tidy and the same release age as npm', () => {
+  assert.deepEqual(preset.postUpdateOptions, ['gomodTidy', 'gomodUpdateImportPaths']);
+  assert.equal(preset.minimumReleaseAge, '3 days');
+  const goRules = preset.packageRules.filter((rule) => rule.matchManagers?.includes('gomod'));
+  assert.deepEqual(
+    goRules.map((rule) => rule.groupName),
+    ['go toolchain', 'golang.org/x']
+  );
+  for (const rule of goRules) assert.equal(rule.minimumReleaseAge, undefined);
+});
+
+test('a Go toolchain update waits for review in its own PR', () => {
+  for (const [depType, updateType] of [
+    ['toolchain', 'patch'],
+    ['toolchain', 'minor'],
+    ['golang', 'minor'],
+    ['toolchain', 'major'],
+  ]) {
+    const result = settle({
+      name: 'go',
+      manager: 'gomod',
+      depType,
+      updateType,
+      currentVersion: '1.25.1',
+    });
+    assert.equal(result.groupName, 'go toolchain', `${depType} ${updateType}`);
+    assert.notEqual(result.automerge, true, `${depType} ${updateType}`);
+  }
+});
+
+test('golang.org/x updates share one PR that waits for review', () => {
+  for (const updateType of ['minor', 'patch']) {
+    const result = settle({
+      name: 'golang.org/x/mod',
+      manager: 'gomod',
+      depType: 'require',
+      updateType,
+      currentVersion: 'v0.29.0',
+    });
+    assert.equal(result.groupName, 'golang.org/x', updateType);
+    assert.notEqual(result.automerge, true, updateType);
+  }
+});
+
+test('a stable Go module joins the auto-merged batch, and its major waits for review', () => {
+  const name = 'github.com/example/lib';
+  const minor = settle({
+    name,
+    manager: 'gomod',
+    depType: 'require',
+    updateType: 'minor',
+    currentVersion: 'v1.4.0',
+  });
+  assert.equal(minor.groupName, 'non-major dependencies');
+  assert.equal(minor.automerge, true);
+  const major = settle({
+    name,
+    manager: 'gomod',
+    depType: 'require',
+    updateType: 'major',
+    currentVersion: 'v1.4.0',
+  });
+  assert.notEqual(major.automerge, true);
+  assert.deepEqual(major.addLabels, ['major']);
 });
