@@ -61,5 +61,21 @@ it('groups rows into a head and a body, with a cell for each value', () => {
 it('renders a component inside a cell as it is', () => {
   renderTable();
 
-  expect(within(screen.getAllByRole('cell')[1] ?? document.body).getByText('Sent')).toBeVisible();
+  expect(within(screen.getByRole('cell', { name: 'Sent' })).getByText('Sent')).toBeVisible();
+});
+
+it('shows a number given as a cell value', () => {
+  render(
+    <TestProvider>
+      <Table caption="Totals">
+        <TableBody>
+          <TableRow>
+            <TableCell isNumeric>{120}</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </TestProvider>
+  );
+
+  expect(screen.getByRole('cell', { name: '120' })).toBeVisible();
 });

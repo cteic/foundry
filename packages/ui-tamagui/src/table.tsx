@@ -1,6 +1,8 @@
 import { styled, Text, View, type GetProps } from '@tamagui/core';
 import { useId, type ReactNode } from 'react';
 
+import { isTextContent } from './lib/is-text-content.js';
+
 const TableFrame = styled(View, { name: 'Table', render: 'table', role: 'table', gap: 'sm' });
 
 const TableCaption = styled(Text, {
@@ -113,7 +115,10 @@ export interface TableCellProps extends Omit<GetProps<typeof CellFrame>, 'childr
 }
 
 export function TableCell({ isNumeric = false, children, ...rest }: TableCellProps) {
-  const content =
-    typeof children === 'string' ? <CellText isNumeric={isNumeric}>{children}</CellText> : children;
+  const content = isTextContent(children) ? (
+    <CellText isNumeric={isNumeric}>{children}</CellText>
+  ) : (
+    children
+  );
   return <CellFrame {...rest}>{content}</CellFrame>;
 }
