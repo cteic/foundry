@@ -11,7 +11,7 @@ jobs:
   checks:
     permissions:
       contents: read
-    uses: cteic/foundry/.github/workflows/checks.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    uses: cteic/foundry/.github/workflows/checks.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
     with:
       build-command: pnpm build
 
