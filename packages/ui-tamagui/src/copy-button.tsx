@@ -1,5 +1,5 @@
 import { styled, Text, View } from '@tamagui/core';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button, type ButtonProps } from './button.js';
 import { useAnnouncer, useCopyText, type CopyText } from './platform.js';
@@ -59,6 +59,46 @@ function accessibleName(label: string, context: string | undefined): string {
   return context === undefined || context === '' ? label : `${label} ${context}`;
 }
 
+interface CopyStatusState {
+  result: CopyResult;
+  /** Shows a result until the reset delay ends. Returns false once the button has unmounted. */
+  show: (status: 'copied' | 'failed') => boolean;
+  cancelReset: () => void;
+}
+
+/** The latest copy result and its reset timer, which stops when the button unmounts. */
+function useCopyStatus(resetAfterMs: number): CopyStatusState {
+  const [result, setResult] = useState<CopyResult>({ status: 'idle', count: 0 });
+  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      clearTimeout(resetTimer.current);
+    };
+  }, []);
+
+  function cancelReset() {
+    clearTimeout(resetTimer.current);
+  }
+
+  function show(status: 'copied' | 'failed'): boolean {
+    if (!isMounted.current) {
+      return false;
+    }
+    setResult((previous) => ({ status, count: previous.count + 1 }));
+    clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => {
+      setResult((previous) => ({ ...previous, status: 'idle' }));
+    }, resetAfterMs);
+    return true;
+  }
+
+  return { result, show, cancelReset };
+}
+
 export function CopyButton({
   value,
   label = 'Copy',
@@ -69,8 +109,7 @@ export function CopyButton({
   copy,
   ...rest
 }: CopyButtonProps) {
-  const [result, setResult] = useState<CopyResult>({ status: 'idle', count: 0 });
-  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { result, show, cancelReset } = useCopyStatus(resetAfterMs);
   const announce = useAnnouncer();
   const platformCopy = useCopyText();
   const messages: Record<CopyStatus, string> = {
@@ -80,13 +119,11 @@ export function CopyButton({
   };
 
   async function handleCopy() {
-    clearTimeout(resetTimer.current);
+    cancelReset();
     const status = await copyValue(copy ?? platformCopy, value);
-    setResult((previous) => ({ status, count: previous.count + 1 }));
-    announce?.(messages[status]);
-    resetTimer.current = setTimeout(() => {
-      setResult((previous) => ({ ...previous, status: 'idle' }));
-    }, resetAfterMs);
+    if (show(status)) {
+      announce?.(messages[status]);
+    }
   }
 
   return (
