@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Measures the built JavaScript of every package, gzipped. It exists so the
+// Measures the built JavaScript of each package, gzipped. It exists so the
 // self-test can run the Bundle size workflow against this repo, and it shows
 // the contract a measure script must meet: see docs/measurement.md.
 //
@@ -15,26 +15,36 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
-// A ceiling for the self-test, not a tuned budget. The packages measured
-// 25.5 kB on Node 24.16 with `pnpm build`, the same figure on five builds.
-const CEILING = 100 * 1024;
-const NAME = 'All package JS';
+// A per-package ceiling for the self-test, not a tuned budget. A single
+// ceiling on the total broke each time a package was added: four new packages
+// took the total from 52 kB to 144 kB in one day. On 2026-12-04 the largest
+// package, charts, measured 26.6 kB on Node 24 with `pnpm build`, so 40 kB
+// leaves about 50% headroom and still fails one package that bloats.
+const CEILING = 40 * 1024;
 
 function formatBytes(bytes) {
   return `${(bytes / 1024).toFixed(1)} kB`;
 }
 
-export function measure(buildDir) {
+function distSize(dist) {
   let size = 0;
-  for (const entry of readdirSync(buildDir, { withFileTypes: true })) {
-    const dist = join(buildDir, entry.name, 'dist');
-    if (!entry.isDirectory() || !existsSync(dist)) continue;
-    for (const file of readdirSync(dist, { withFileTypes: true, recursive: true })) {
-      if (!file.isFile() || !file.name.endsWith('.js')) continue;
-      size += gzipSync(readFileSync(join(file.parentPath, file.name))).byteLength;
-    }
+  for (const file of readdirSync(dist, { withFileTypes: true, recursive: true })) {
+    if (!file.isFile() || !file.name.endsWith('.js')) continue;
+    size += gzipSync(readFileSync(join(file.parentPath, file.name))).byteLength;
   }
-  return [{ name: NAME, size, budget: CEILING, status: size <= CEILING ? 'PASS' : 'FAIL' }];
+  return size;
+}
+
+/** One row per package that has a dist directory, sorted by name. */
+export function measure(buildDir) {
+  return readdirSync(buildDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(buildDir, entry.name, 'dist')))
+    .map((entry) => entry.name)
+    .sort()
+    .map((name) => {
+      const size = distSize(join(buildDir, name, 'dist'));
+      return { name, size, budget: CEILING, status: size <= CEILING ? 'PASS' : 'FAIL' };
+    });
 }
 
 function isMeasurement(value) {
