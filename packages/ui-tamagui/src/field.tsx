@@ -2,6 +2,14 @@ import { styled, Text, View } from '@tamagui/core';
 import { Input, type InputProps } from '@tamagui/input';
 import { useId } from 'react';
 
+import {
+  accessibleLabel,
+  fieldDescribedBy,
+  fieldMessageIds,
+  isPresent,
+  requiredSuffix,
+} from './lib/field-text.js';
+
 const FieldFrame = styled(View, { name: 'Field', gap: 'xs' });
 
 const FieldLabel = styled(Text, {
@@ -55,11 +63,6 @@ const FieldInput = styled(Input, {
   } as const,
 });
 
-function joinIds(ids: readonly (string | false | undefined)[]): string | undefined {
-  const present = ids.filter((id) => typeof id === 'string' && id !== '');
-  return present.length > 0 ? present.join(' ') : undefined;
-}
-
 export interface FieldProps extends Omit<InputProps, 'children' | 'disabled'> {
   disabled?: boolean | undefined;
   label: string;
@@ -68,10 +71,6 @@ export interface FieldProps extends Omit<InputProps, 'children' | 'disabled'> {
   required?: boolean | undefined;
   /** The word shown after the label of a required field. Pass a translation on a page not in English. */
   requiredText?: string | undefined;
-}
-
-function isPresent(text: string | undefined): text is string {
-  return text !== undefined && text !== '';
 }
 
 interface FieldMessageProps {
@@ -111,28 +110,23 @@ export function Field({
 }: FieldProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
-  const hintId = `${controlId}-hint`;
-  const errorId = `${controlId}-error`;
+  const { hintId, errorId } = fieldMessageIds(controlId);
 
   return (
     <FieldFrame>
       <FieldLabel htmlFor={controlId}>
         {label}
-        {required && <Text aria-hidden>{` (${requiredText})`}</Text>}
+        {required && <Text aria-hidden>{requiredSuffix(requiredText)}</Text>}
       </FieldLabel>
       <Hint id={hintId} text={hint} />
       <FieldInput
         id={controlId}
         invalid={isPresent(error)}
         disabled={disabled}
-        aria-label={label}
+        aria-label={accessibleLabel(label, required, requiredText)}
         aria-required={required}
         aria-invalid={isPresent(error)}
-        aria-describedby={joinIds([
-          isPresent(hint) && hintId,
-          isPresent(error) && errorId,
-          describedBy,
-        ])}
+        aria-describedby={fieldDescribedBy({ hintId, errorId, hint, error, describedBy })}
         {...rest}
       />
       <ErrorMessage id={errorId} text={error} />
