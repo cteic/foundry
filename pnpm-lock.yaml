@@ -56,6 +56,9 @@ importers:
       '@cteic/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
+      '@cteic/go-wasm':
+        specifier: workspace:*
+        version: link:../../packages/go-wasm
       '@cteic/playwright-config':
         specifier: workspace:*
         version: link:../../packages/playwright-config
@@ -192,6 +195,21 @@ importers:
         version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/fix-has-test:
+    devDependencies:
+      '@cteic/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/go-wasm:
     devDependencies:
       '@cteic/tsconfig':
         specifier: workspace:*
