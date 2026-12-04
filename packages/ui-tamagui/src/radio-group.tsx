@@ -154,18 +154,23 @@ function GroupContent({
 }
 
 /** The web group: a fieldset whose legend names it and whose description points at the hint and error. */
-function WebGroup(props: GroupFrameProps) {
-  const { ids } = props;
+function WebGroup({ ids, ...content }: GroupFrameProps) {
   return (
     <WebGroupFrame id={ids.controlId} {...describedByAttribute(ids.describedBy)}>
-      <GroupContent {...props} isLegend />
+      <GroupContent ids={ids} {...content} isLegend />
     </WebGroupFrame>
   );
 }
 
 /** The native group: a view with the radiogroup role, named by its label. */
-function NativeGroup(props: GroupFrameProps) {
-  const { ids, label, required, requiredText, disabled } = props;
+function NativeGroup({
+  ids,
+  label,
+  required,
+  requiredText,
+  disabled,
+  ...content
+}: GroupFrameProps) {
   return (
     <NativeGroupFrame
       id={ids.controlId}
@@ -176,7 +181,15 @@ function NativeGroup(props: GroupFrameProps) {
       aria-disabled={disabled}
       aria-describedby={ids.describedBy}
     >
-      <GroupContent {...props} isLegend={false} />
+      <GroupContent
+        ids={ids}
+        label={label}
+        required={required}
+        requiredText={requiredText}
+        disabled={disabled}
+        {...content}
+        isLegend={false}
+      />
     </NativeGroupFrame>
   );
 }
