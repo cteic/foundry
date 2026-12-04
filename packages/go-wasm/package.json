@@ -1,6 +1,6 @@
 {
   "name": "@cteic/go-wasm",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Typed loader for Go WebAssembly modules in the browser and Node: ready handshake, validated call boundary, typed errors, clean shutdown",
   "license": "MIT",
   "type": "module",

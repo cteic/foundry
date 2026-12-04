@@ -1,5 +1,11 @@
 # @cteic/charts
 
+## 1.1.1
+
+### Patch Changes
+
+- 6ffd8dd: Stop publishing the compiled React component tests in `dist`.
+
 ## 1.1.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @cteic/validate
 
+## 1.0.3
+
+### Patch Changes
+
+- b3ddcb6: Declare `"sideEffects": false` so a bundler drops the parsers an app does not import.
+
 ## 1.0.2
 
 ### Patch Changes

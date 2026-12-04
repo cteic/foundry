@@ -9,3 +9,5 @@ permissions: { contents: read }
 jobs:
   pr-clean:
     uses: cteic/foundry/.github/workflows/pr-clean.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
+    with:
+      claude-settings: false

@@ -3,9 +3,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "packageManager": "pnpm@11.5.2",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "pnpm": ">=12.23.0"
   },
   "scripts": {
     "build": "pnpm --recursive --filter './packages/*' run build",

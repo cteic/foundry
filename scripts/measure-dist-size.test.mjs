@@ -21,12 +21,37 @@ function buildDir(source) {
   return dir;
 }
 
-test('counts every .js file under each dist directory and nothing else', () => {
-  const [one] = measure(buildDir('export const a = 1;\n'));
-  const [empty] = measure(mkdtempSync(join(tmpdir(), 'measure-')));
-  assert.equal(one.status, 'PASS');
-  assert.ok(one.size > 0);
-  assert.equal(empty.size, 0);
+test('gives each built package its own row and skips folders with no dist', () => {
+  const rows = measure(buildDir('export const a = 1;\n'));
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    ['one']
+  );
+  assert.equal(rows[0].status, 'PASS');
+  assert.ok(rows[0].size > 0);
+  assert.deepEqual(measure(mkdtempSync(join(tmpdir(), 'measure-'))), []);
+});
+
+test('counts every .js file under a dist directory and nothing else', () => {
+  const dir = buildDir('export const a = 1;\n');
+  const [withNested] = measure(dir);
+  writeFileSync(join(dir, 'one', 'dist', 'nested', 'more.js'), '');
+  const [withoutNested] = measure(dir);
+  assert.ok(withNested.size > withoutNested.size);
+});
+
+test('a second package is measured against its own ceiling, not a shared total', () => {
+  const dir = buildDir('export const a = 1;\n');
+  mkdirSync(join(dir, 'two', 'dist'), { recursive: true });
+  writeFileSync(join(dir, 'two', 'dist', 'index.js'), 'export const b = 2;\n');
+  const rows = measure(dir);
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.status]),
+    [
+      ['one', 'PASS'],
+      ['two', 'PASS'],
+    ]
+  );
 });
 
 test('fails a build over the ceiling', () => {
