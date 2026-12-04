@@ -77,7 +77,7 @@ export const WithHint: Story = {
 export const Required: Story = {
   args: { required: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('combobox', { name: 'Country' })).toBeRequired();
+    await expect(canvas.getByRole('combobox', { name: 'Country (required)' })).toBeRequired();
   },
 };
 

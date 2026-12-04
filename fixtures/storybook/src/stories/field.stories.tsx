@@ -39,7 +39,7 @@ export const WithHint: Story = {
 export const Required: Story = {
   args: { required: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('textbox', { name: 'Email' })).toBeRequired();
+    await expect(canvas.getByRole('textbox', { name: 'Email (required)' })).toBeRequired();
   },
 };
 
