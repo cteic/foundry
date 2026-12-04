@@ -159,3 +159,24 @@ describe('Tabs', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
+
+it('links each tab to its own panel when two values differ only in a space or hyphen', () => {
+  render(
+    <TestProvider>
+      <Tabs defaultValue="a b">
+        <TabList label="Sections">
+          <Tab value="a b">Spaced</Tab>
+          <Tab value="a-b">Hyphenated</Tab>
+        </TabList>
+        <TabPanel value="a b">Spaced panel</TabPanel>
+        <TabPanel value="a-b">Hyphenated panel</TabPanel>
+      </Tabs>
+    </TestProvider>
+  );
+
+  const spaced = screen.getByRole('tab', { name: 'Spaced' });
+  const hyphenated = screen.getByRole('tab', { name: 'Hyphenated' });
+  expect(spaced.id).not.toBe(hyphenated.id);
+  expect(spaced.getAttribute('aria-controls')).not.toBe(hyphenated.getAttribute('aria-controls'));
+  expect(screen.getByRole('tabpanel', { name: 'Spaced' })).toHaveTextContent('Spaced panel');
+});

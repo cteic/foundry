@@ -1,6 +1,8 @@
 /** An id-safe form of a tab value, so a value with spaces still makes valid id references. */
 export function idPart(value: string): string {
-  return value.replace(/[^\w-]/g, '-');
+  return Array.from(value, (char) =>
+    /^\w$/.test(char) ? char : `-${(char.codePointAt(0) ?? 0).toString(16)}-`
+  ).join('');
 }
 
 export function tabId(baseId: string, value: string): string {
