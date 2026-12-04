@@ -3,7 +3,7 @@ import { TamaguiProvider } from '@tamagui/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { createUiConfig } from '@cteic/ui-tamagui';
+import { createUiConfig, PlatformProvider } from '@cteic/ui-tamagui';
 
 import { Demo } from './demo.js';
 
@@ -17,7 +17,9 @@ if (root === null) {
 createRoot(root).render(
   <StrictMode>
     <TamaguiProvider config={config} defaultTheme="light">
-      <Demo />
+      <PlatformProvider>
+        <Demo />
+      </PlatformProvider>
     </TamaguiProvider>
   </StrictMode>
 );
