@@ -34,7 +34,7 @@ const meta = {
     placeholder: 'Choose a country',
     onValueChange: fn(),
   },
-  render: (args) => <ControlledSelect {...args} />,
+  render: (args) => <ControlledSelect key={args.value ?? ''} {...args} />,
   decorators: [
     (Story) => (
       <div style={{ maxWidth: 360 }}>
