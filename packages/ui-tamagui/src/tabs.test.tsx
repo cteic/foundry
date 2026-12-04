@@ -180,3 +180,32 @@ it('links each tab to its own panel when two values differ only in a space or hy
   expect(spaced.getAttribute('aria-controls')).not.toBe(hyphenated.getAttribute('aria-controls'));
   expect(screen.getByRole('tabpanel', { name: 'Spaced' })).toHaveTextContent('Spaced panel');
 });
+
+it('keeps an enabled tab in the Tab order when the chosen tab becomes disabled', async () => {
+  const user = userEvent.setup();
+  function renderAccount(isProfileDisabled: boolean) {
+    return (
+      <TestProvider>
+        <button type="button">Before</button>
+        <Tabs value="profile">
+          <TabList label="Account sections">
+            <Tab value="profile" disabled={isProfileDisabled}>
+              Profile
+            </Tab>
+            <Tab value="billing">Billing</Tab>
+          </TabList>
+          <TabPanel value="profile">Your name and email</TabPanel>
+          <TabPanel value="billing">Your card and invoices</TabPanel>
+        </Tabs>
+      </TestProvider>
+    );
+  }
+  const { rerender } = render(renderAccount(false));
+  rerender(renderAccount(true));
+
+  await user.click(screen.getByRole('button', { name: 'Before' }));
+  await user.tab();
+
+  expect(tab('Billing')).toHaveFocus();
+  expect(tab('Billing')).toHaveAttribute('tabindex', '0');
+});

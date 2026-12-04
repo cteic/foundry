@@ -1,7 +1,23 @@
 import { styled, Text, View } from '@tamagui/core';
-import { createContext, use, useId, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useId,
+  useReducer,
+  type ActionDispatch,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
-import { nextTabIndex, panelId, tabId } from './lib/tabs.js';
+import {
+  nextTabIndex,
+  panelId,
+  tabEntries,
+  tabId,
+  tabStopValue,
+  type TabEntryAction,
+} from './lib/tabs.js';
 import { useControllableState } from './lib/use-controllable-state.js';
 
 const TabsFrame = styled(View, { name: 'Tabs', gap: 'md' });
@@ -88,7 +104,9 @@ const TabPanelFrame = styled(View, {
 interface TabsContextValue {
   baseId: string;
   value: string | undefined;
+  tabStop: string | undefined;
   select: (value: string) => void;
+  updateTabs: ActionDispatch<[action: TabEntryAction]>;
 }
 
 const TabsContext = createContext<TabsContextValue | undefined>(undefined);
@@ -120,8 +138,18 @@ export function Tabs({ value, defaultValue, onValueChange, children }: TabsProps
     }
   });
 
+  const [entries, updateTabs] = useReducer(tabEntries, []);
+
   return (
-    <TabsContext value={{ baseId, value: selected, select: setSelected }}>
+    <TabsContext
+      value={{
+        baseId,
+        value: selected,
+        tabStop: tabStopValue(selected, entries),
+        select: setSelected,
+        updateTabs,
+      }}
+    >
       <TabsFrame>{children}</TabsFrame>
     </TabsContext>
   );
@@ -185,7 +213,19 @@ export interface TabProps {
 export function Tab({ value, disabled = false, children }: TabProps) {
   const tabs = useTabs('Tab');
   const isSelected = tabs.value === value;
-  const isTabStop = isSelected || tabs.value === undefined;
+  const isTabStop = tabs.tabStop === undefined || tabs.tabStop === value;
+  const { updateTabs } = tabs;
+
+  useEffect(() => {
+    updateTabs({ type: 'add', value });
+    return () => {
+      updateTabs({ type: 'remove', value });
+    };
+  }, [updateTabs, value]);
+
+  useEffect(() => {
+    updateTabs({ type: 'disable', value, disabled });
+  }, [updateTabs, value, disabled]);
 
   function choose() {
     if (!disabled && !isSelected) {

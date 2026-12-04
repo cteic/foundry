@@ -29,3 +29,41 @@ export function nextTabIndex(key: string, current: number, count: number): numbe
   };
   return moves[key];
 }
+
+export interface TabEntry {
+  value: string;
+  disabled: boolean;
+}
+
+export type TabEntryAction =
+  | { type: 'add'; value: string }
+  | { type: 'remove'; value: string }
+  | { type: 'disable'; value: string; disabled: boolean };
+
+export function tabEntries(
+  entries: readonly TabEntry[],
+  action: TabEntryAction
+): readonly TabEntry[] {
+  if (action.type === 'add') {
+    return entries.some((entry) => entry.value === action.value)
+      ? entries
+      : [...entries, { value: action.value, disabled: false }];
+  }
+  if (action.type === 'remove') {
+    return entries.filter((entry) => entry.value !== action.value);
+  }
+  return entries.map((entry) =>
+    entry.value === action.value ? { ...entry, disabled: action.disabled } : entry
+  );
+}
+
+export function tabStopValue(
+  selected: string | undefined,
+  entries: readonly TabEntry[]
+): string | undefined {
+  const enabled = entries.filter((entry) => !entry.disabled);
+  if (enabled.some((entry) => entry.value === selected)) {
+    return selected;
+  }
+  return enabled[0]?.value ?? selected;
+}

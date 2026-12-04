@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { idPart, nextTabIndex, panelId, tabId } from './tabs.js';
+import { idPart, nextTabIndex, panelId, tabEntries, tabId, tabStopValue } from './tabs.js';
 
 describe('nextTabIndex', () => {
   it.each([
@@ -32,5 +32,51 @@ describe('idPart', () => {
 
   it('makes an id with no spaces from any value', () => {
     expect(idPart('a b/ü')).toMatch(/^[\w-]+$/);
+  });
+});
+
+describe('tabStopValue', () => {
+  const tabs = [
+    { value: 'profile', disabled: false },
+    { value: 'billing', disabled: true },
+    { value: 'security', disabled: false },
+  ];
+
+  it('keeps the chosen tab when it is enabled', () => {
+    expect(tabStopValue('security', tabs)).toBe('security');
+  });
+
+  it('falls back to the first enabled tab when the chosen tab is disabled', () => {
+    expect(tabStopValue('billing', tabs)).toBe('profile');
+  });
+
+  it('falls back to the first enabled tab when nothing is chosen', () => {
+    expect(tabStopValue(undefined, tabs)).toBe('profile');
+  });
+
+  it('keeps the chosen value before any tab has registered', () => {
+    expect(tabStopValue('billing', [])).toBe('billing');
+  });
+});
+
+describe('tabEntries', () => {
+  it('adds each tab once, in order, and updates disabled in place', () => {
+    const added = tabEntries(tabEntries([], { type: 'add', value: 'a' }), {
+      type: 'add',
+      value: 'b',
+    });
+    const again = tabEntries(added, { type: 'add', value: 'a' });
+    const disabled = tabEntries(again, { type: 'disable', value: 'a', disabled: true });
+
+    expect(disabled).toEqual([
+      { value: 'a', disabled: true },
+      { value: 'b', disabled: false },
+    ]);
+  });
+
+  it('removes a tab', () => {
+    expect(tabEntries([{ value: 'a', disabled: false }], { type: 'remove', value: 'a' })).toEqual(
+      []
+    );
   });
 });
