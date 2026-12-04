@@ -55,6 +55,15 @@ describe('Tabs', () => {
     expect(panel).toHaveTextContent('Your name and email');
   });
 
+  it('puts plain panel text in themed text, so it is not default black in dark mode', () => {
+    renderTabs();
+
+    const panel = screen.getByRole('tabpanel', { name: 'Profile' });
+    const text = screen.getByText('Your name and email');
+    expect(text).not.toBe(panel);
+    expect(panel).toContainElement(text);
+  });
+
   it('shows only the chosen panel', () => {
     renderTabs();
 
