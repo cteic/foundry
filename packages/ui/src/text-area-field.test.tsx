@@ -42,3 +42,16 @@ it('marks a required text box as required', () => {
 
   expect(textArea).toBeRequired();
 });
+
+it('exposes an error even when the caller sets aria-invalid to false', () => {
+  const { textArea } = renderTextArea({ error: 'Enter a note.', 'aria-invalid': false });
+
+  expect(textArea).toBeInvalid();
+});
+
+it('preserves the caller’s aria-invalid value without an error message', () => {
+  const { textArea } = renderTextArea({ 'aria-invalid': 'spelling' });
+
+  expect(textArea).toHaveAttribute('aria-invalid', 'spelling');
+  expect(textArea).not.toHaveAttribute('aria-describedby');
+});

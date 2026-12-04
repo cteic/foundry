@@ -15,6 +15,7 @@ export function SelectField({
   required,
   className,
   'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   ...rest
 }: SelectFieldProps) {
   return (
@@ -26,6 +27,7 @@ export function SelectField({
       required={required}
       className={className}
       describedBy={describedBy}
+      invalid={invalid}
     >
       {(control) => (
         <select

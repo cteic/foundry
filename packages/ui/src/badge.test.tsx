@@ -14,10 +14,10 @@ it('shows its label as text, so the status does not rely on colour alone', () =>
 
 it('passes accessibility attributes through to the element', () => {
   render(
-    <Badge tone="success" role="status">
+    <Badge tone="success" role="note">
       Synced
     </Badge>
   );
 
-  expect(screen.getByRole('status')).toHaveTextContent('Synced');
+  expect(screen.getByRole('note')).toHaveTextContent('Synced');
 });

@@ -55,3 +55,18 @@ export {
   type Theme,
   type ThemeOptions,
 } from './theme.ts';
+export {
+  generate,
+  outputFormats,
+  toCss,
+  toDesignTokens,
+  toDesignTokensJson,
+  toGo,
+  toKotlin,
+  toRust,
+  toSwift,
+  type CssOptions,
+  type GoOptions,
+  type KotlinOptions,
+  type OutputFormat,
+} from './generate/index.ts';

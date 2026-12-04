@@ -1,6 +1,6 @@
 {
   "name": "@cteic/tokens",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Design tokens as plain data, built on Radix Colors, with generators for CSS, Swift, Kotlin, Rust, Go and the W3C token format",
   "license": "MIT",
   "type": "module",
@@ -10,6 +10,9 @@
     "directory": "packages/tokens"
   },
   "sideEffects": false,
+  "bin": {
+    "cteic-tokens": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -34,6 +37,7 @@
   },
   "devDependencies": {
     "@cteic/tsconfig": "workspace:*",
+    "@types/node": "24.19.2",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
   }
