@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FieldShell } from './field-frame.js';
 import { PlatformProvider, type PickOption } from './platform.js';
 import { NativeSelectControl, SelectField, type SelectFieldProps } from './select-field.js';
 import { TestProvider } from './test-provider.js';
@@ -100,16 +101,6 @@ describe('SelectField on the web', () => {
   });
 });
 
-const CONTROL = {
-  id: 'country',
-  invalid: false,
-  disabled: false,
-  'aria-label': 'Country',
-  'aria-required': false,
-  'aria-invalid': false,
-  'aria-describedby': undefined,
-};
-
 interface NativeHarnessProps {
   initial?: string | undefined;
   required?: boolean | undefined;
@@ -117,19 +108,19 @@ interface NativeHarnessProps {
 
 function NativeHarness({ initial, required = false }: NativeHarnessProps) {
   const [value, setValue] = useState<string | undefined>(initial);
-  const control = required
-    ? { ...CONTROL, 'aria-label': 'Country (required)', 'aria-required': true }
-    : CONTROL;
   return (
-    <NativeSelectControl
-      control={control}
-      label="Country"
-      options={COUNTRIES}
-      value={value}
-      onValueChange={setValue}
-      placeholder="Choose a country"
-      name={undefined}
-    />
+    <FieldShell label="Country" required={required}>
+      {(control) => (
+        <NativeSelectControl
+          control={control}
+          label="Country"
+          options={COUNTRIES}
+          value={value}
+          onValueChange={setValue}
+          placeholder="Choose a country"
+        />
+      )}
+    </FieldShell>
   );
 }
 
@@ -187,7 +178,9 @@ describe('SelectField on native, run through the DOM', () => {
       </TestProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'Country, Choose a country' }));
+    const trigger = screen.getByRole('button', { name: 'Country, Choose a country' });
+    expect(trigger).not.toHaveAttribute('aria-expanded');
+    await user.click(trigger);
     expect(pickOption).toHaveBeenCalledWith({
       title: 'Country',
       options: COUNTRIES,

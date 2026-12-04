@@ -9,6 +9,7 @@ import {
   type FieldBaseProps,
   type FieldControlProps,
 } from './field-frame.js';
+import { triggerAccessibleName, triggerExpanded } from './lib/select-trigger.js';
 import { usePickOption, type SelectOption } from './platform.js';
 
 const WebSelect = styled(html.select, {
@@ -88,14 +89,20 @@ export interface SelectFieldProps extends FieldBaseProps {
   name?: string | undefined;
 }
 
-interface ControlProps {
+interface SelectControlProps {
   control: FieldControlProps;
-  label: string;
   options: readonly SelectOption[];
   value: string | undefined;
   onValueChange: ((value: string) => void) | undefined;
   placeholder: string;
+}
+
+interface WebSelectControlProps extends SelectControlProps {
   name: string | undefined;
+}
+
+export interface NativeSelectControlProps extends SelectControlProps {
+  label: string;
 }
 
 /** Drops keys whose value is undefined, for an element whose props do not accept undefined. */
@@ -112,7 +119,7 @@ function WebSelectControl({
   onValueChange,
   placeholder,
   name,
-}: ControlProps) {
+}: WebSelectControlProps) {
   const { 'aria-describedby': describedBy, ...rest } = control;
   return (
     <WebSelect
@@ -140,7 +147,7 @@ function WebSelectControl({
   );
 }
 
-interface OptionListProps {
+interface InlineOptionsProps {
   label: string;
   options: readonly SelectOption[];
   value: string | undefined;
@@ -148,7 +155,7 @@ interface OptionListProps {
 }
 
 /** The built-in list a native field opens when the app gives no picker: one radio per option. */
-function InlineOptions({ label, options, value, onChoose }: OptionListProps) {
+function InlineOptions({ label, options, value, onChoose }: InlineOptionsProps) {
   return (
     <OptionList role="radiogroup" aria-label={label}>
       {options.map((option) => {
@@ -183,10 +190,13 @@ export function NativeSelectControl({
   value,
   onValueChange,
   placeholder,
-}: ControlProps) {
+}: NativeSelectControlProps) {
   const pickOption = usePickOption();
   const [isOpen, setIsOpen] = useState(false);
   const chosen = options.find((option) => option.value === value);
+  const displayLabel = chosen?.label ?? placeholder;
+  const accessibleName = triggerAccessibleName(control['aria-label'], displayLabel);
+  const isExpanded = triggerExpanded(pickOption !== undefined, isOpen);
 
   function choose(next: string) {
     setIsOpen(false);
@@ -211,17 +221,15 @@ export function NativeSelectControl({
         invalid={control.invalid}
         disabled={control.disabled}
         role="button"
-        aria-label={`${control['aria-label']}, ${chosen?.label ?? placeholder}`}
-        aria-expanded={pickOption === undefined ? isOpen : undefined}
+        aria-label={accessibleName}
+        aria-expanded={isExpanded}
         aria-describedby={control['aria-describedby']}
         aria-disabled={control.disabled}
         onPress={() => {
           void handlePress();
         }}
       >
-        <TriggerText isPlaceholder={chosen === undefined}>
-          {chosen?.label ?? placeholder}
-        </TriggerText>
+        <TriggerText isPlaceholder={chosen === undefined}>{displayLabel}</TriggerText>
         <TriggerText aria-hidden>▾</TriggerText>
       </NativeTrigger>
       {isOpen && <InlineOptions label={label} options={options} value={value} onChoose={choose} />}
@@ -242,20 +250,16 @@ export function SelectField({
   name,
   ...field
 }: SelectFieldProps) {
-  const Control = isWeb ? WebSelectControl : NativeSelectControl;
   return (
     <FieldShell {...field}>
-      {(control) => (
-        <Control
-          control={control}
-          label={field.label}
-          options={options}
-          value={value}
-          onValueChange={onValueChange}
-          placeholder={placeholder}
-          name={name}
-        />
-      )}
+      {(control) => {
+        const props = { control, options, value, onValueChange, placeholder };
+        return isWeb ? (
+          <WebSelectControl {...props} name={name} />
+        ) : (
+          <NativeSelectControl {...props} label={field.label} />
+        );
+      }}
     </FieldShell>
   );
 }
