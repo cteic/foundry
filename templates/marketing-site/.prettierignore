@@ -1,0 +1,6 @@
+dist/
+.astro/
+dev-dist/
+coverage/
+playwright-report/
+test-results/

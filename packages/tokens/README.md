@@ -77,18 +77,50 @@ An override can break contrast. Call `auditTheme` on the result: it lists each f
 
 Animate only transform and opacity. Change colours at once, so text never sits on a half-changed background.
 
-## Targets
+## Generate code for another platform
 
-Every value is a literal, so any target can use it. Each target below needs a generator that writes the tokens in its own syntax. None is built yet.
+Every value is a literal, so any target can use it. A generator writes the tokens in a target's own syntax.
 
-| Target                      | Output                          | Constraint                                                            |
-| --------------------------- | ------------------------------- | --------------------------------------------------------------------- |
-| Web                         | CSS custom properties           | None                                                                  |
-| React Native                | This package, imported as it is | None                                                                  |
-| iOS widgets and watchOS     | Swift constants for SwiftUI     | A widget or watch app cannot run React Native                         |
-| Android widgets and Wear OS | Kotlin constants for Compose    | Same                                                                  |
-| Garmin watches              | Monkey C constants              | Some screens show 8 or 64 colours, so each role needs a nearest match |
-| Rust and Go apps            | A module of constants           | Sizes and colours only. Each UI kit draws its own components          |
-| HTML email                  | Inline hex and pixel values     | No CSS variables                                                      |
-| Terminal                    | The nearest of 256 colours      | Colour only                                                           |
-| Design tools                | W3C design token JSON           | None                                                                  |
+```sh
+pnpm exec cteic-tokens swift > Tokens.swift
+```
+
+The command prints the built-in themes. For your own themes, call a generator from a script:
+
+```ts
+import { writeFileSync } from 'node:fs';
+
+import { createTheme, toRust } from '@cteic/tokens';
+
+const light = createTheme({
+  name: 'light',
+  label: 'Light',
+  mode: 'light',
+  neutral: 'sand',
+  accent: 'amber',
+});
+writeFileSync('src/tokens.rs', toRust([light]));
+```
+
+| Format   | Function             | Output                                                                                    |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `css`    | `toCss`              | Custom properties. Space and font sizes are in rem, so they follow the reader's text size |
+| `json`   | `toDesignTokensJson` | W3C Design Tokens format, version 2025.10, for design tools                               |
+| `swift`  | `toSwift`            | SwiftUI constants, for an iOS widget or a watchOS app                                     |
+| `kotlin` | `toKotlin`           | Jetpack Compose constants, for an Android widget or a Wear OS app                         |
+| `rust`   | `toRust`             | A module with no dependencies. An Iced app maps `Rgb` to its own colour type              |
+| `go`     | `toGo`               | A file that uses only the standard library, formatted as `gofmt` formats it               |
+
+In the CSS, the first theme applies by default. The first dark theme applies when the system asks for dark and the page sets no theme. Set `data-cteic-theme="jade-dark"` on any element to force a theme there.
+
+Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. Go prefixes each colour with the theme, as in `IndigoLightPrimary`. The generators reject names that produce the same identifier or no valid identifier.
+
+A widget or a watch app cannot run React Native, so it draws its own components from these constants.
+
+## Targets without a generator yet
+
+| Target         | Output needed               | Constraint                                                            |
+| -------------- | --------------------------- | --------------------------------------------------------------------- |
+| Garmin watches | Monkey C constants          | Some screens show 8 or 64 colours, so each role needs a nearest match |
+| HTML email     | Inline hex and pixel values | No CSS variables                                                      |
+| Terminal       | The nearest of 256 colours  | Colour only                                                           |

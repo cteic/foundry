@@ -1,0 +1,30 @@
+# Supply-chain baseline from cteic/foundry. docs/install-policy.md in that repo
+# explains each setting, and `pnpm install-policy` fails when one drifts.
+
+# Refuse releases younger than 3 days.
+minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - '@cteic/*'
+minimumReleaseAgeStrict: true
+
+# Fail the install when a dependency has an install script nobody approved.
+strictDepBuilds: true
+
+# Fail the install when a release has weaker provenance than earlier ones.
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Published 2025-12-02 without provenance; the fork's later 4.x releases have
+  # it. workbox-build 7.4.1 (through vite-plugin-pwa) requires this exact line.
+  - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1'
+
+# Only direct dependencies may come from git or tarball URLs.
+blockExoticSubdeps: true
+
+engineStrict: true
+
+allowBuilds:
+  # esbuild downloads its platform binary in postinstall. Vite needs it.
+  esbuild: true
+  # sharp backs Astro's image optimisation, which the template does not use.
+  # Set it to true, with a reason, if you add astro:assets images.
+  sharp: false
