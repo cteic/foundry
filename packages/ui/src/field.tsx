@@ -14,6 +14,7 @@ export function Field({
   required,
   className,
   'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   ...rest
 }: FieldProps) {
   return (
@@ -25,6 +26,7 @@ export function Field({
       required={required}
       className={className}
       describedBy={describedBy}
+      invalid={invalid}
     >
       {(control) => <input {...control} {...rest} />}
     </FieldFrame>

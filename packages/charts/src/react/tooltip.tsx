@@ -7,13 +7,15 @@ export interface TooltipProps {
   y: number;
   visible: boolean;
   children: ReactNode;
+  width?: number;
+  height?: number;
 }
 
-export function ChartTooltip({ x, y, visible, children }: TooltipProps) {
+export function ChartTooltip({ x, y, visible, children, width = 140, height = 60 }: TooltipProps) {
   if (!visible) return null;
 
   return (
-    <foreignObject x={x + 10} y={y - 20} width={140} height={60}>
+    <foreignObject x={x + 10} y={y - 20} width={width} height={height}>
       <div
         style={{
           background: chartColors.tooltipBg,

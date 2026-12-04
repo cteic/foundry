@@ -61,3 +61,17 @@ it('marks a required input as required without adding the asterisk to its name',
 
   expect(input).toBeRequired();
 });
+
+it('exposes an error even when the caller sets aria-invalid to false', () => {
+  const { input } = renderField({ error: 'Enter a valid email.', 'aria-invalid': false });
+
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(input).toHaveAccessibleDescription('Enter a valid email.');
+});
+
+it('preserves the caller’s aria-invalid value without an error message', () => {
+  const { input } = renderField({ error: '', 'aria-invalid': 'grammar' });
+
+  expect(input).toHaveAttribute('aria-invalid', 'grammar');
+  expect(input).not.toHaveAttribute('aria-describedby');
+});

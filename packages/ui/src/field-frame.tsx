@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import { useId, type AriaAttributes, type ReactNode } from 'react';
 
+import { fieldDescription } from './lib/field-description.js';
 import { joinDefined } from './lib/join-defined.js';
 
 /** The props every field variant adds to its native control. */
@@ -16,7 +17,7 @@ export interface FieldControlProps {
   id: string;
   className: string;
   required: boolean | undefined;
-  'aria-invalid': boolean;
+  'aria-invalid': AriaAttributes['aria-invalid'];
   'aria-describedby': string | undefined;
 }
 
@@ -25,6 +26,7 @@ export interface FieldFrameProps extends FieldBaseProps {
   required: boolean | undefined;
   className: string | undefined;
   describedBy: string | undefined;
+  invalid: AriaAttributes['aria-invalid'];
   children: (control: FieldControlProps) => ReactNode;
 }
 
@@ -39,15 +41,17 @@ export function FieldFrame({
   id,
   required,
   className,
-  describedBy,
+  describedBy: describedByProp,
+  invalid = false,
   children,
 }: FieldFrameProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
-  const hintId = `${controlId}-hint`;
-  const errorId = `${controlId}-error`;
-  const hasHint = hint !== undefined && hint !== '';
-  const hasError = error !== undefined && error !== '';
+  const { hintId, errorId, hasHint, hasError, describedBy } = fieldDescription(controlId, {
+    hint,
+    error,
+    describedByProp,
+  });
 
   return (
     <div className={joinDefined(['cteic-field', className])}>
@@ -68,8 +72,8 @@ export function FieldFrame({
         id: controlId,
         className: 'cteic-field__input',
         required,
-        'aria-invalid': hasError,
-        'aria-describedby': joinDefined([hasHint && hintId, hasError && errorId, describedBy]),
+        'aria-invalid': hasError ? true : invalid,
+        'aria-describedby': describedBy,
       })}
       {hasError && (
         <p id={errorId} className="cteic-field__error">
