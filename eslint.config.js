@@ -4,7 +4,11 @@ import { react } from '@cteic/eslint-config/react';
 export default [
   ...createConfig({
     tsconfigRootDir: import.meta.dirname,
-    ignores: ['packages/eslint-config/src/fixtures/**'],
+    ignores: [
+      'packages/eslint-config/src/fixtures/**',
+      'packages/go-wasm/testdata/**',
+      'templates/**',
+    ],
     // Files over a size limit when the limits landed. Split one, then delete its line.
     oversized: [
       'packages/charts/src/core/area.ts',
@@ -36,5 +40,5 @@ export default [
       'scripts/toolchain-bench.mjs',
     ],
   }),
-  react({ files: ['packages/features/src/**/*.ts'] }),
+  react({ files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/features/src/**/*.ts'] }),
 ];
