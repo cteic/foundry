@@ -67,7 +67,7 @@ it('marks a required input and says so in words, not with a bare asterisk', () =
 
 it('stops a form submitting while a required input is empty', async () => {
   const { user } = renderField({ required: true });
-  const input = screen.getByRole('textbox', { name: 'Email' });
+  const input = screen.getByRole('textbox', { name: 'Email (required)' });
 
   expect(input).toHaveAttribute('required');
   expect(input).toBeInvalid();

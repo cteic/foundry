@@ -211,7 +211,7 @@ export function NativeSelectControl({
         invalid={control.invalid}
         disabled={control.disabled}
         role="button"
-        aria-label={`${label}, ${chosen?.label ?? placeholder}`}
+        aria-label={`${control['aria-label']}, ${chosen?.label ?? placeholder}`}
         aria-expanded={pickOption === undefined ? isOpen : undefined}
         aria-describedby={control['aria-describedby']}
         aria-disabled={control.disabled}
