@@ -1,135 +1,41 @@
-import { styled, Text, View } from '@tamagui/core';
+import { styled } from '@tamagui/core';
 import { Input, type InputProps } from '@tamagui/input';
-import { useId } from 'react';
 
-import {
-  accessibleLabel,
-  fieldDescribedBy,
-  fieldMessageIds,
-  isPresent,
-  requiredSuffix,
-} from './lib/field-text.js';
-
-const FieldFrame = styled(View, { name: 'Field', gap: 'xs' });
-
-const FieldLabel = styled(Text, {
-  name: 'FieldLabel',
-  render: 'label',
-  fontFamily: 'body',
-  fontSize: 'md',
-  fontWeight: '600',
-  color: 'text',
-});
-
-const FieldHint = styled(Text, {
-  name: 'FieldHint',
-  fontFamily: 'body',
-  fontSize: 'md',
-  color: 'textMuted',
-});
-
-const FieldError = styled(Text, {
-  name: 'FieldError',
-  fontFamily: 'body',
-  fontSize: 'md',
-  fontWeight: '600',
-  color: 'errorText',
-});
+import { controlStyle, controlVariants, FieldShell, type FieldBaseProps } from './field-frame.js';
 
 const FieldInput = styled(Input, {
   name: 'FieldInput',
-  minHeight: 'controlMd',
-  paddingHorizontal: 'sm',
-  borderRadius: 'sm',
-  borderWidth: 1,
-  borderColor: 'borderStrong',
-  backgroundColor: 'bg',
-  color: 'text',
-  fontFamily: 'body',
-  fontSize: 'md',
-  outlineColor: { 'focus-visible': 'focus' },
-  outlineWidth: { 'focus-visible': 2 },
-  outlineStyle: { 'focus-visible': 'solid' },
-  outlineOffset: { 'focus-visible': 2 },
-
-  variants: {
-    disabled: {
-      true: { cursor: 'not-allowed', borderStyle: 'dashed', backgroundColor: 'neutralBg' },
-    },
-    invalid: {
-      // A thicker border as well as a new colour, so the state does not rest on colour alone.
-      true: { borderColor: 'danger', borderWidth: 2 },
-    },
-  } as const,
+  ...controlStyle,
+  variants: controlVariants,
 });
 
-export interface FieldProps extends Omit<InputProps, 'children' | 'disabled'> {
-  disabled?: boolean | undefined;
-  label: string;
-  hint?: string | undefined;
-  error?: string | undefined;
-  required?: boolean | undefined;
-  /** The word shown after the label of a required field. Pass a translation on a page not in English. */
-  requiredText?: string | undefined;
-}
+export interface FieldProps
+  extends Omit<InputProps, 'children' | keyof FieldBaseProps>, FieldBaseProps {}
 
-interface FieldMessageProps {
-  id: string;
-  text: string | undefined;
-}
-
-function Hint({ id, text }: FieldMessageProps) {
-  return isPresent(text) ? <FieldHint id={id}>{text}</FieldHint> : null;
-}
-
-function ErrorMessage({ id, text }: FieldMessageProps) {
-  if (!isPresent(text)) {
-    return null;
-  }
-  return (
-    <FieldError id={id} role="alert">
-      {text}
-    </FieldError>
-  );
-}
-
-/**
- * A label, a text input, an optional hint and an optional error, wired together for screen
- * readers. On the web the label points at the input by id. On native the input carries the label.
- */
+/** A single-line text input with a label, an optional hint and an optional error. */
 export function Field({
   label,
   hint,
   error,
+  required,
+  requiredText,
+  disabled,
   id,
-  required = false,
-  requiredText = 'required',
-  disabled = false,
   'aria-describedby': describedBy,
   ...rest
 }: FieldProps) {
-  const generatedId = useId();
-  const controlId = id ?? generatedId;
-  const { hintId, errorId } = fieldMessageIds(controlId);
-
   return (
-    <FieldFrame>
-      <FieldLabel htmlFor={controlId}>
-        {label}
-        {required && <Text aria-hidden>{requiredSuffix(requiredText)}</Text>}
-      </FieldLabel>
-      <Hint id={hintId} text={hint} />
-      <FieldInput
-        id={controlId}
-        invalid={isPresent(error)}
-        disabled={disabled}
-        aria-label={accessibleLabel(label, required, requiredText)}
-        aria-required={required}
-        aria-invalid={isPresent(error)}
-        aria-describedby={fieldDescribedBy({ hintId, errorId, hint, error, describedBy })}
-        {...rest}
-      />
-      <ErrorMessage id={errorId} text={error} />
-    </FieldFrame>
+    <FieldShell
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      requiredText={requiredText}
+      disabled={disabled}
+      id={id}
+      aria-describedby={describedBy}
+    >
+      {(control) => <FieldInput {...control} {...rest} />}
+    </FieldShell>
   );
 }
