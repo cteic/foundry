@@ -17,6 +17,15 @@ describe('minorUnitDigits', () => {
   it('throws on a currency code that is not valid', () => {
     expect(() => minorUnitDigits('EURO')).toThrow(RangeError);
   });
+
+  it('throws on a three-letter code that is not a currency', () => {
+    expect(() => minorUnitDigits('ZZZ')).toThrow(RangeError);
+    expect(() => formatMoney(100, 'ZZZ')).toThrow(RangeError);
+  });
+
+  it('accepts a known code in lower case', () => {
+    expect(minorUnitDigits('jpy')).toBe(0);
+  });
 });
 
 describe('minorToDecimalString', () => {

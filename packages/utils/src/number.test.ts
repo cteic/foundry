@@ -40,6 +40,11 @@ describe('formatPercent', () => {
     expect(formatPercent(0.12345, { maximumFractionDigits: 2 })).toBe('12.35%');
   });
 
+  it('raises the default maximum to a larger minimum', () => {
+    expect(formatPercent(0.125, { minimumFractionDigits: 2 })).toBe('12.50%');
+    expect(formatPercent(0.125, { minimumFractionDigits: 0 })).toBe('12.5%');
+  });
+
   it('shows signs as asked', () => {
     expect(formatPercent(-0.05, { signDisplay: 'always' })).toBe('-5%');
     expect(formatPercent(0.05, { signDisplay: 'always' })).toBe('+5%');
