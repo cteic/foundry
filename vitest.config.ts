@@ -2,7 +2,11 @@ import { configDefaults } from 'vitest/config';
 
 import { createVitestConfig } from '@cteic/vitest-config';
 
-const testFiles = ['packages/*/src/**/*.test.ts', 'fixtures/*/*.test.ts'];
+const testFiles = [
+  'packages/*/src/**/*.test.ts',
+  'packages/*/src/**/*.test.tsx',
+  'fixtures/*/*.test.ts',
+];
 const compilerFixtures = [
   'fixtures/consumer/load.test.ts',
   'packages/eslint-config/src/index.test.ts',
