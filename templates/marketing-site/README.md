@@ -13,6 +13,8 @@ pnpm exec playwright install chromium
 pnpm build && pnpm size && pnpm test:e2e
 ```
 
+`.github/workflows/pr-clean.yml` sets `claude-settings: false`, because the template has no `.claude/settings.json`. If the site adds one with the keys from foundry's `claude/settings.json`, remove the `with:` key and the `claude-settings: false` line under it, so the check covers it.
+
 Commit `pnpm-lock.yaml` after the first install: CI installs with `--frozen-lockfile`. The template requires the published `@cteic/page-weight` 1.x and `@cteic/playwright-config` 1.1 or later. A local tarball smoke test does not verify that those releases are available on npm.
 
 ## Make it yours
