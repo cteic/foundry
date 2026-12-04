@@ -1,0 +1,31 @@
+{
+  "name": "@cteic/fixture-ui-native",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "ios": "expo run:ios",
+    "start": "expo start"
+  },
+  "dependencies": {
+    "@cteic/fixture-ui-demo": "workspace:*",
+    "@cteic/ui-tamagui": "workspace:*",
+    "@tamagui/animations-react-native": "3.3.3",
+    "@tamagui/core": "3.3.3",
+    "expo": "58.1.0",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "6.0.3"
+  },
+  "dependenciesMeta": {
+    "@cteic/fixture-ui-demo": {
+      "injected": true
+    },
+    "@cteic/ui-tamagui": {
+      "injected": true
+    }
+  }
+}
