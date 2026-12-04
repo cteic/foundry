@@ -8,7 +8,10 @@ on:
     paths:
       - '.github/workflows/**'
       - 'scripts/measure-dist-size.mjs'
+      - 'scripts/measure-wasm-size.mjs'
+      - 'packages/go-wasm/**'
       - 'fixtures/lighthouse/**'
+      - 'go/**'
   push:
     branches: [dev]
 
@@ -37,6 +40,21 @@ jobs:
       build-dir: packages
       measure-script: scripts/measure-dist-size.mjs
 
+  # Builds go/ to WebAssembly and checks each .wasm against the budgets in
+  # scripts/measure-wasm-size.mjs. The runner image ships a Go toolchain, and
+  # the toolchain directive in go/go.mod makes it fetch the pinned release.
+  wasm-size:
+    name: WebAssembly size
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/bundle-size.yml
+    with:
+      build-dir: packages/go-wasm/testdata
+      measure-script: scripts/measure-wasm-size.mjs
+      build-command: pnpm --filter @cteic/go-wasm build:wasm
+      report-name: wasm-size
+
   # The ceilings in the fixture config only prove the pass path. They are not
   # budgets for any real page.
   lighthouse:
@@ -49,3 +67,41 @@ jobs:
     with:
       url: https://example.com
       config: fixtures/lighthouse/lighthouserc.json
+
+  # The Go module in go/ is the consumer: it runs the full gate, then its
+  # WebAssembly entry point against a budget.
+  go-checks:
+    name: Go checks
+    permissions:
+      contents: read
+    uses: ./.github/workflows/go-checks.yml
+    with:
+      working-directory: go
+      wasm-package: cmd/policy-wasm
+      wasm-goos: js
+      # Measured 2026-12-02 with Go 1.27.4, -trimpath -ldflags='-s -w': 3,962,419
+      # bytes raw and 825,844 brotli (brotli 1.2.1, -q 11), the same on three builds. Go builds are
+      # reproducible, so the host OS does not change the figure. About 8% headroom.
+      wasm-max-raw-bytes: 4300000
+      wasm-max-brotli-bytes: 900000
+
+  # go-policy runs from this checkout, because go-policy-ref needs a commit
+  # the Go module proxy can fetch.
+  go-policy:
+    name: Go baseline drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - run: go run ./cmd/go-policy -C .. -module go

@@ -2,10 +2,11 @@
 
 SVG charts with no runtime dependencies. The library has two layers:
 
-| Entry point           | What it gives you                                                                               | Needs React   |
-| --------------------- | ----------------------------------------------------------------------------------------------- | ------------- |
-| `@cteic/charts/core`  | Scales, ticks and SVG path strings: linear and monotone lines, areas, depth steps, sparklines   | No            |
-| `@cteic/charts/react` | Components built on the core: `PriceChart`, `LineChart`, `AreaChart`, `DepthChart`, `Sparkline` | Yes, 18 or 19 |
+| Entry point             | What it gives you                                                                               | Needs React   |
+| ----------------------- | ----------------------------------------------------------------------------------------------- | ------------- |
+| `@cteic/charts/core`    | Scales, ticks and SVG path strings: linear and monotone lines, areas, depth steps, sparklines   | No            |
+| `@cteic/charts/diagram` | Box-and-arrow diagrams rendered to an SVG string at build time                                  | No            |
+| `@cteic/charts/react`   | Components built on the core: `PriceChart`, `LineChart`, `AreaChart`, `DepthChart`, `Sparkline` | Yes, 18 or 19 |
 
 Monotone lines use Fritsch-Carlson interpolation, so a curve never overshoots its data. A price line through 10, 30 and 25 never draws a peak above 30.
 
@@ -32,6 +33,41 @@ const scaleY = createLinearScale({ domain: [0, 40], range: [120, 0] });
 const d = generateLinePath(points, scaleX, scaleY, 'monotone');
 ```
 
+## Draw a diagram
+
+`renderDiagramSvg` turns a spec of nodes, lanes and edges into one SVG string. It runs anywhere: an Astro page, a server route or a build script. The output has no script and makes no requests.
+
+```ts
+import { renderDiagramSvg } from '@cteic/charts/diagram';
+
+const svg = renderDiagramSvg(
+  {
+    title: 'Request path',
+    description:
+      'A client calls the edge worker, which reads from the cache or, on a miss, the origin.',
+    nodes: [
+      { id: 'client', label: 'Client' },
+      { id: 'edge', label: 'Edge worker', detail: ['Caches reads'], tone: 'highlight' },
+      { id: 'cache', label: 'Cache' },
+      { id: 'origin', label: 'Origin', tone: 'muted' },
+    ],
+    lanes: [['client'], ['edge'], ['cache', 'origin']],
+    edges: [
+      { from: 'client', to: 'edge', label: 'request' },
+      { from: 'edge', to: 'cache' },
+      { from: 'edge', to: 'origin', style: 'dashed', label: 'on miss' },
+    ],
+  },
+  { idPrefix: 'request-path' }
+);
+```
+
+- **Lanes** run left to right. Pass `direction: 'vertical'` to run them top to bottom, which suits narrow screens.
+- **Accessibility:** the root has `role="img"` and is labelled by the spec's `title` and `description`. Write the description as the full sentence a screen reader user needs.
+- **Text width is checked.** A label that would overflow its box throws at build time and names the node. Shorten the text, add a detail line, or set `width` on that node.
+- **Theme** with CSS custom properties on any ancestor: `--cteic-diagram-highlight-fill`, `--cteic-diagram-edge` and the rest of `diagramCssVariables`.
+- **Ids:** `idPrefix` must be unique on the page, because the arrowhead marker is referenced by id.
+
 ## Render a chart in React
 
 ```tsx
@@ -48,3 +84,24 @@ export function BitcoinCard({ history }: { history: { x: number; y: number }[] }
 ```
 
 `PriceChart` fills its container's width and shows a crosshair and tooltip on hover. Colours default to `chartColors` and every component takes a `className`.
+
+### Candlesticks and indicators
+
+```tsx
+import type { Candle } from '@cteic/charts/core';
+import { CandlestickChart } from '@cteic/charts/react';
+
+export function MarketChart({ candles }: { candles: Candle[] }) {
+  return (
+    <CandlestickChart
+      data={candles}
+      variant="heikin-ashi"
+      bollinger
+      movingAverages={[{ kind: 'ema', period: 10 }]}
+      rsi
+    />
+  );
+}
+```
+
+Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original closing prices in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, and `macd` for custom charts.
