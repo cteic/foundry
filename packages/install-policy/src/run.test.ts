@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -19,6 +19,8 @@ strictDepBuilds: true
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 `;
+
+const renovate = JSON.stringify({ extends: ['github>cteic/foundry'] });
 
 let repo = '';
 
@@ -45,6 +47,8 @@ beforeEach(() => {
   repo = mkdtempSync(join(tmpdir(), 'install-policy-'));
   write('package.json', JSON.stringify({ packageManager: 'pnpm@11.5.2' }));
   write('pnpm-workspace.yaml', workspace);
+  mkdirSync(join(repo, '.github'));
+  write('renovate.json', renovate);
 });
 
 afterEach(() => {
@@ -83,6 +87,33 @@ describe('run', () => {
     const result = invoke();
     expect(result.code).toBe(exitCode.error);
     expect(result.stderr).toContain('pnpm-workspace.yaml not found');
+  });
+
+  it('exits 1 when renovate.json is missing', () => {
+    rmSync(join(repo, 'renovate.json'));
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('renovate.json: is missing');
+  });
+
+  it('reads .github/renovate.json too', () => {
+    rmSync(join(repo, 'renovate.json'));
+    write('.github/renovate.json', renovate);
+    expect(invoke().code).toBe(exitCode.pass);
+  });
+
+  it('exits 1 when renovate.json does not extend the shared preset', () => {
+    write('renovate.json', JSON.stringify({ extends: ['config:recommended'] }));
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('must extend "github>cteic/foundry"');
+  });
+
+  it('exits 1 on a two-document pnpm-lock.yaml', () => {
+    write('pnpm-lock.yaml', "---\nlockfileVersion: '9.0'\n---\nlockfileVersion: '9.0'\n");
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('pnpm-lock.yaml: holds 2 YAML documents');
   });
 
   it('exits 2 on an unknown flag', () => {

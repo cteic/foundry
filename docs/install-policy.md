@@ -1,10 +1,10 @@
 # Install policy
 
-Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. This covers installs that Renovate does not make: a developer or a coding agent running `pnpm add` by hand.
+Every cteic repo sets the same pnpm install settings in `pnpm-workspace.yaml` and extends the shared Renovate preset in `renovate.json`. They make `pnpm install` and `pnpm add` refuse brand-new releases and unapproved install scripts. Renovate waits 3 days before it proposes a release. The pnpm settings cover installs Renovate does not make: a developer or a coding agent running `pnpm add` by hand.
 
 pnpm cannot inherit workspace settings from a package. So foundry ships the baseline as a documented block plus a check, `@cteic/install-policy`, that fails CI when a repo drifts from it.
 
-These settings need pnpm 11. pnpm 11 reads them only from `pnpm-workspace.yaml`. It reads `.npmrc` for auth, registry, TLS and proxy settings only.
+These settings need pnpm 11 or later. cteic repos pin pnpm 12.23.0. pnpm reads the settings only from `pnpm-workspace.yaml`. It reads `.npmrc` for auth, registry, TLS and proxy settings only.
 
 ## The baseline
 
@@ -16,6 +16,7 @@ minimumReleaseAgeStrict: true
 strictDepBuilds: true
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
+pmOnFail: ignore
 allowBuilds:
   # esbuild downloads its platform binary in postinstall
   esbuild: true
@@ -33,6 +34,7 @@ allowBuilds:
 | `trustPolicy: no-downgrade`            | A version published with weaker trust evidence than earlier versions of the same package, for example without provenance after earlier releases came from trusted publishing   |
 | `blockExoticSubdeps: true`             | A transitive dependency that resolves to a git repo or tarball URL. Only direct dependencies may do that, and they show up in review                                           |
 | `dangerouslyAllowAllBuilds`            | Must not be `true`. It would run every install script without approval                                                                                                         |
+| `pmOnFail: ignore`                     | Nothing. It stops pnpm 12 writing a second YAML document into `pnpm-lock.yaml`. GitHub's dependency graph reads that file as zero dependencies, so security alerts go silent   |
 
 The check also fails these pnpm 10 settings, because pnpm 11 removed them and ignores them: `onlyBuiltDependencies`, `onlyBuiltDependenciesFile`, `neverBuiltDependencies`, `ignoredBuiltDependencies`, `ignoreDepScripts`. A repo that still has them looks protected but is not.
 
@@ -51,7 +53,8 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
 
 ## Adopt the baseline in a repo
 
-1. Pin pnpm 11 in `package.json`: `"packageManager": "pnpm@11.5.2"`. pnpm 9 and 10 do not support most of these settings.
+1. Pin pnpm in `package.json`: `"packageManager": "pnpm@12.23.0"` and `"engines": { "pnpm": ">=12.23.0" }`. pnpm 9 and 10 do not support most of these settings.
+   Then install that pnpm with `npm install -g pnpm@12.23.0` and check that `pnpm --version` prints `12.23.0`. The `packageManager` field does not install it, and `pmOnFail: ignore` stops an older pnpm from switching to it.
 2. Move the `pnpm` field from `package.json` into `pnpm-workspace.yaml` (`overrides`, `patchedDependencies`, `packageExtensions`, `auditConfig`). Move every non-auth setting out of `.npmrc` too, in camelCase: `engine-strict=true` becomes `engineStrict: true`. pnpm 11 ignores both old places.
 3. Paste the baseline block and run `pnpm install --frozen-lockfile`. pnpm checks every lockfile entry against the policy before it installs anything.
 4. Fix what it reports:
@@ -60,6 +63,8 @@ Earlier Nx releases carried provenance and the attacker published with a stolen 
    - A recent release flagged as a trust downgrade is the case the setting exists for. Do not exclude it until you know why.
 5. Run `pnpm install --no-frozen-lockfile` once. pnpm 11 records patch hashes in a new format, so the lockfile changes without any version moving. pnpm also writes `set this to true or false` placeholders into `allowBuilds`. Replace each with a decision, as in the next section.
 6. Run the repo's own format step on `pnpm-lock.yaml` if it formats YAML.
+7. Inspect the entire `pnpm-lock.yaml` and reject it if it contains more than one YAML document. The single document must contain `lockfileVersion: '9.0'`. A leading `---` can start the first document; check for additional documents later in the file. `pmOnFail: ignore` stops pnpm adding the extra document but does not remove one that is already there. If pnpm added a package manager document, remove that document and its opening marker, keeping the actual lockfile document. Run `pnpm install --frozen-lockfile` to confirm.
+8. Add `renovate.json` as in [Renovate](#renovate) and delete any `.github/dependabot.yml`.
 
 ## Approve a new build script
 
@@ -96,6 +101,19 @@ minimumReleaseAgeExclude:
 
 The check fails an entry outside `@cteic/` that has no comment. The same rule applies to `trustPolicyExclude` and `trustPolicyIgnoreAfter`.
 
+## Renovate
+
+Every repo has a `renovate.json` that extends the shared preset:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>cteic/foundry"]
+}
+```
+
+The preset in `default.json` waits 3 days before it proposes a release, so Renovate proposes the same releases pnpm accepts. It exempts `@cteic/*` from that wait. The [README](../README.md#use-the-renovate-preset) covers grouping, auto-merge and the canary app.
+
 ## Run the check
 
 ```sh
@@ -105,4 +123,8 @@ pnpm exec install-policy
 
 Exit code 0 means the repo matches the baseline. 1 means drift, with one line per setting. 2 means `pnpm-workspace.yaml` or `package.json` is missing or unreadable. Add `--json` for machine-readable output.
 
-The check also fails a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
+The check also fails:
+
+- a `packageManager` field older than pnpm 11, because older pnpm ignores `allowBuilds`.
+- a `pnpm-lock.yaml` with more than one YAML document.
+- a missing `renovate.json` (or `.github/renovate.json`), or one whose `extends` does not include `github>cteic/foundry`.
