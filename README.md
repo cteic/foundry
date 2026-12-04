@@ -2,18 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| Dependency updates | Renovate preset (`default.json`)                                                                       |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)           |
-| <<<<<<< HEAD       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog` and `@cteic/go-wasm` |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)       |
-| =======            |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog` and `@cteic/ui`      |
-
-> > > > > > > sync-go-4-wasm-loader
-> > > > > > > | CI | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                   |
+| CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
 ## Start a new product
 
@@ -154,18 +149,13 @@ Both forms also reject a commit message that credits a coding tool, through the 
 
 Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path strings with no React and no DOM. `@cteic/charts/react` wraps them in components: price, line, area, depth and sparkline charts. See [packages/charts/README.md](packages/charts/README.md).
 
-<<<<<<< HEAD
-
 ### `@cteic/go-wasm`
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
-=======
 
 ### `@cteic/page-weight`
 
 CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
-
-> > > > > > > sync-go-4-wasm-loader
 
 ### `@cteic/posthog`
 
@@ -183,12 +173,9 @@ Every repo sets the same pnpm install settings in `pnpm-workspace.yaml`. `pnpm i
 pnpm exec install-policy
 ```
 
-<<<<<<< HEAD
-
 ## Go baseline
 
 A Go module copies `go/.golangci.yml` and calls `go-checks.yml`. golangci-lint cannot inherit config from a package, so `go-policy` (`go/cmd/go-policy`) fails CI when a module drifts from the baseline, the same pattern as the install policy. [docs/go-baseline.md](docs/go-baseline.md) explains each linter and check. [agents/go.md](agents/go.md) holds the coding rules.
-=======
 
 ## Lockfile guard
 
@@ -204,8 +191,6 @@ pnpm exec lockfile-guard
 | `native`    | Does a committed `pnpm-lock.yaml` already carry a formatter's fingerprints?   |
 
 The second check is the one `format:check` cannot do. Once a lockfile has been reformatted and committed, Prettier is happy with it and reports nothing, while the next install still reverts the file.
-
-> > > > > > > sync-go-4-wasm-loader
 
 ## Use the Renovate preset
 
@@ -279,8 +264,6 @@ jobs:
       rust-working-directory: apps/desktop/src-tauri
 ```
 
-<<<<<<< HEAD
-
 ### Go checks
 
 `.github/workflows/go-checks.yml` is the Go gate: `gofmt`, `go vet`, golangci-lint, `go test -race` with coverage, `go mod tidy -diff` and `govulncheck`, all at pinned versions. Optional inputs add the `go-policy` drift check and a WebAssembly build with raw and brotli size budgets. [docs/go-baseline.md](docs/go-baseline.md) lists the inputs.
@@ -294,8 +277,6 @@ jobs:
     with:
       working-directory: .
 ```
-
-=======
 
 ### Pages deploy
 
@@ -323,8 +304,6 @@ jobs:
 ```
 
 A pull request from a fork has no secrets, so the `if` skips it.
-
-> > > > > > > sync-go-4-wasm-loader
 
 ### PR clean
 
