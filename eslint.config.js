@@ -40,5 +40,5 @@ export default [
       'scripts/toolchain-bench.mjs',
     ],
   }),
-  react({ files: ['packages/ui/src/**/*.{ts,tsx}'] }),
+  react({ files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/features/src/**/*.ts'] }),
 ];
