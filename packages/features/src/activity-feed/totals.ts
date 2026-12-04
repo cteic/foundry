@@ -15,6 +15,16 @@ interface RunningTotal {
   count: number;
 }
 
+function toBigInt(amountMinor: bigint | number): bigint {
+  if (typeof amountMinor === 'bigint') return amountMinor;
+  if (!Number.isSafeInteger(amountMinor)) {
+    throw new RangeError(
+      `Money is an integer number of minor units. Got ${String(amountMinor)}. Pass a bigint for amounts beyond Number.MAX_SAFE_INTEGER.`
+    );
+  }
+  return BigInt(amountMinor);
+}
+
 /**
  * Adds up the amounts of the items, one total per currency, sorted by currency code.
  * Items without an amount are skipped. Sums use `bigint`, so they never lose a cent.
@@ -29,7 +39,7 @@ export function summariseTotals(
     if (item.amount === undefined || !counted.includes(item.status)) continue;
     const previous = running.get(item.amount.currency) ?? { amountMinor: 0n, count: 0 };
     running.set(item.amount.currency, {
-      amountMinor: previous.amountMinor + BigInt(item.amount.amountMinor),
+      amountMinor: previous.amountMinor + toBigInt(item.amount.amountMinor),
       count: previous.count + 1,
     });
   }

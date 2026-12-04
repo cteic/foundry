@@ -61,15 +61,15 @@ export function groupByDay(
   options: GroupByDayOptions
 ): ActivitySection[] {
   const context = headingContext(options);
-  const sections: ActivitySection[] = [];
+  const sections = new Map<string, ActivitySection>();
   for (const item of sortNewestFirst(items)) {
     const key = toDayKey(item.timestamp, options.timeZone);
-    const current = sections.at(-1);
-    if (current?.key === key) {
-      current.items.push(item);
+    const current = sections.get(key);
+    if (current === undefined) {
+      sections.set(key, { key, ...headingFor(item, key, context), items: [item] });
     } else {
-      sections.push({ key, ...headingFor(item, key, context), items: [item] });
+      current.items.push(item);
     }
   }
-  return sections;
+  return [...sections.values()].sort((a, b) => b.key.localeCompare(a.key, 'en'));
 }

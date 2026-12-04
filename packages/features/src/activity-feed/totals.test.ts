@@ -33,6 +33,15 @@ describe('summariseTotals', () => {
     expect(total?.formatted).toBe('€230,584,300,921,369,395.20');
   });
 
+  it('throws on a numeric amount beyond the safe integer range', () => {
+    const unsafe = ITEMS.map((item) => ({
+      ...item,
+      status: 'confirmed' as const,
+      amount: { amountMinor: 2 ** 62, currency: 'EUR' },
+    }));
+    expect(() => summariseTotals(unsafe)).toThrow(RangeError);
+  });
+
   it('returns no totals when no item has an amount', () => {
     expect(summariseTotals(ITEMS.filter((item) => item.amount === undefined))).toEqual([]);
   });

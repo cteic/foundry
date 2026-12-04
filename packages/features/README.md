@@ -53,14 +53,17 @@ const item: ActivityItem = {
 ### Web component
 
 ```tsx
+'use client';
+
 import { useActivityFeed, type ActivityItem } from '@cteic/features';
 
 export function ActivityList({ items, now }: { items: ActivityItem[]; now: string }) {
   const feed = useActivityFeed({ items, now, timeZone: 'Europe/Dublin' });
-  if (feed.isEmpty) return <p>No activity yet</p>;
   return (
     <>
       <button onClick={() => feed.setFilter({ statuses: ['pending'] })}>Pending only</button>
+      <button onClick={() => feed.setFilter({})}>Show all</button>
+      {feed.isEmpty && <p>No activity yet</p>}
       {feed.sections.map((section) => (
         <section key={section.key}>
           <h2>{section.title}</h2>
@@ -85,12 +88,15 @@ import { useActivityFeed, type ActivityItem } from '@cteic/features';
 
 export function ActivityList({ items, now }: { items: ActivityItem[]; now: string }) {
   const feed = useActivityFeed({ items, now, timeZone: 'Europe/Dublin' });
-  if (feed.isEmpty) return <Text>No activity yet</Text>;
   return (
     <>
       <Pressable onPress={() => feed.setFilter({ statuses: ['pending'] })}>
         <Text>Pending only</Text>
       </Pressable>
+      <Pressable onPress={() => feed.setFilter({})}>
+        <Text>Show all</Text>
+      </Pressable>
+      {feed.isEmpty && <Text>No activity yet</Text>}
       <SectionList
         sections={feed.sections.map((section) => ({ ...section, data: section.items }))}
         keyExtractor={(item) => item.id}

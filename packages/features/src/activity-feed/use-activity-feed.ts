@@ -1,3 +1,5 @@
+'use client';
+
 import { useMemo, useState } from 'react';
 
 import { toDate, type DateInput, type PluralForms } from '@cteic/utils';

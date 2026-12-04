@@ -46,6 +46,24 @@ describe('groupByDay', () => {
     expect(groupByDay(items, { now, timeZone: 'Europe/Dublin' })[0]?.kind).toBe('yesterday');
   });
 
+  it('keeps one section per day when a clock change makes the days interleave', () => {
+    const base = ITEMS[0];
+    if (base === undefined) throw new Error('ITEMS is empty');
+    const items = [
+      { ...base, id: 'late', timestamp: '2009-11-01T03:30:00Z' },
+      { ...base, id: 'middle', timestamp: '2009-11-01T03:00:00Z' },
+      { ...base, id: 'early', timestamp: '2009-11-01T02:30:30Z' },
+    ];
+    const sections = groupByDay(items, {
+      now: '2009-11-01T12:00:00Z',
+      timeZone: 'America/St_Johns',
+    });
+    expect(outline(sections)).toEqual([
+      { key: '2009-11-01', kind: 'today', title: 'Today', ids: ['late', 'early'] },
+      { key: '2009-10-31', kind: 'yesterday', title: 'Yesterday', ids: ['middle'] },
+    ]);
+  });
+
   it('returns no sections for no items', () => {
     expect(groupByDay([], { now: NOW, timeZone: 'Europe/Dublin' })).toEqual([]);
   });
