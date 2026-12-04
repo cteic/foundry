@@ -28,10 +28,21 @@ function readTransitions(body: string): string[] {
 }
 
 function isColourTransition(value: string): boolean {
-  const trimmed = value.trim();
-  if (trimmed === 'none') return false;
+  if (COLOUR_PROPERTY.test(value)) return true;
+
   // A transition with no property name, such as `transition: 150ms`, applies to every property.
-  return COLOUR_PROPERTY.test(trimmed) || /^[\d.]+m?s\b/.test(trimmed);
+  let depth = 0;
+  let start = 0;
+  const startsWithTime = /^\s*[\d.]+m?s\b/;
+  for (const { 0: token, index } of value.matchAll(/[(),]/g)) {
+    if (token === '(') depth++;
+    else if (token === ')') depth--;
+    else if (depth === 0) {
+      if (startsWithTime.test(value.slice(start, index))) return true;
+      start = index + 1;
+    }
+  }
+  return startsWithTime.test(value.slice(start));
 }
 
 it('runs no colour transition on any element, so a theme change never drops contrast', () => {
@@ -42,12 +53,12 @@ it('runs no colour transition on any element, so a theme change never drops cont
   expect(offenders).toEqual([]);
 });
 
-it('catches the resting-state colour transition this test guards against', () => {
-  const broken = `.cteic-button { transition: background-color 150ms ease-out, border-color 150ms ease-out; }`;
+it.each<[string, boolean]>([
+  ['background-color 150ms ease-out, border-color 150ms ease-out', true],
+  ['transform 150ms ease-out, 150ms', true],
+  ['opacity var(--duration, 150ms), transform 150ms ease-out', false],
+])('checks transition shorthand %s for colour animation', (value, expected) => {
+  const [rule] = readRules(`.cteic-button { transition: ${value}; }`);
 
-  const rules = readRules(broken).filter((rule) =>
-    readTransitions(rule.body).some(isColourTransition)
-  );
-
-  expect(rules.map((rule) => rule.selector)).toEqual(['.cteic-button']);
+  expect(readTransitions(rule?.body ?? '').some(isColourTransition)).toBe(expected);
 });

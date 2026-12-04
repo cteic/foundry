@@ -1,0 +1,28 @@
+---
+import type { WorkData } from '../lib/work';
+import { workPath } from '../lib/work';
+
+interface WorkCardProps {
+  id: string;
+  data: WorkData;
+}
+
+type Props = WorkCardProps;
+
+const { id, data } = Astro.props;
+---
+
+<article class="work-card" data-work-card={id}>
+  <p class="work-card-meta">
+    {data.project} · {data.period}
+  </p>
+  <h3>
+    <a href={workPath(id)}>{data.headline}</a>
+  </h3>
+  {data.subtitle && <p>{data.subtitle}</p>}
+  <ul class="tags" aria-label="Tech">
+    {data.tech.slice(0, 4).map((t) => (
+      <li>{t}</li>
+    ))}
+  </ul>
+</article>

@@ -1,4 +1,12 @@
-import { isMap, isScalar, isSeq, parseDocument, type Document, type Node } from 'yaml';
+import {
+  isMap,
+  isScalar,
+  isSeq,
+  parseAllDocuments,
+  parseDocument,
+  type Document,
+  type Node,
+} from 'yaml';
 
 export interface Finding {
   setting: string;
@@ -102,7 +110,7 @@ function checkExactSettings(doc: Document, findings: Finding[]): void {
 
 function checkAllowBuilds(doc: Document, findings: Finding[]): void {
   const builds = doc.get('allowBuilds', true);
-  if (builds === undefined || builds === null) {
+  if (builds === undefined || builds === null || (isScalar(builds) && builds.value === null)) {
     return;
   }
   if (!isMap(builds)) {
@@ -191,6 +199,55 @@ export function checkPackageManager(manifest: unknown): Finding[] {
       {
         setting: 'packageManager',
         message: `must pin pnpm ${String(minimumPnpmMajor)} or later, for example "pnpm@11.5.2". Got ${JSON.stringify(field ?? null)}. Older pnpm ignores allowBuilds.`,
+      },
+    ];
+  }
+  return [];
+}
+
+export const renovatePreset = 'github>cteic/foundry';
+export const renovateFiles = ['renovate.json', '.github/renovate.json'] as const;
+
+export interface RenovateFile {
+  path: string;
+  text: string;
+}
+
+export function checkLockfile(text: string): Finding[] {
+  const documents = parseAllDocuments(text);
+  if (documents.length <= 1) {
+    return [];
+  }
+  return [
+    {
+      setting: 'pnpm-lock.yaml',
+      message: `holds ${String(documents.length)} YAML documents. GitHub's dependency graph reads it as zero dependencies, so security alerts go silent. Set pmOnFail: ignore in pnpm-workspace.yaml so pnpm stops adding one, then delete every document except the one with lockfileVersion and run pnpm install --frozen-lockfile.`,
+    },
+  ];
+}
+
+export function checkRenovate(file: RenovateFile | undefined): Finding[] {
+  if (file === undefined) {
+    return [
+      {
+        setting: 'renovate.json',
+        message: `is missing. Add it with "extends": ["${renovatePreset}"].`,
+      },
+    ];
+  }
+  const setting = file.path;
+  let config: unknown;
+  try {
+    config = JSON.parse(file.text);
+  } catch (error) {
+    return [{ setting, message: error instanceof Error ? error.message : String(error) }];
+  }
+  const presets = isRecord(config) ? config.extends : undefined;
+  if (!Array.isArray(presets) || !presets.includes(renovatePreset)) {
+    return [
+      {
+        setting,
+        message: `must extend "${renovatePreset}". Got ${JSON.stringify(presets ?? null)}.`,
       },
     ];
   }

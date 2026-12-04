@@ -1,0 +1,18 @@
+version: '2'
+run:
+  modules-download-mode: readonly
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint
+    - gochecknoglobals
+  settings:
+    errcheck:
+      check-blank: true
+    revive:
+      rules:
+        - name: exported
+formatters:
+  enable:
+    - gofmt

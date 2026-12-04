@@ -1,9 +1,8 @@
 import type { ComponentPropsWithRef } from 'react';
 
-import { joinDefined } from './lib/join-defined.js';
+import { buttonClasses, type ButtonSize, type ButtonVariant } from './lib/button-classes.js';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'sm' | 'md';
+export type { ButtonVariant, ButtonSize } from './lib/button-classes.js';
 
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: ButtonVariant | undefined;
@@ -17,11 +16,6 @@ export function Button({
   className,
   ...rest
 }: ButtonProps) {
-  const classes = joinDefined([
-    'cteic-button',
-    `cteic-button--${variant}`,
-    `cteic-button--${size}`,
-    className,
-  ]);
+  const classes = buttonClasses(variant, size, className);
   return <button type={type} className={classes} {...rest} />;
 }
