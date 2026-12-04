@@ -156,6 +156,41 @@ describe('minimal consumer', () => {
     expect(typeof react.Sparkline).toBe('function');
   });
 
+  it('@cteic/ui: exports components and resolves the stylesheet', async () => {
+    const ui = await import('@cteic/ui');
+    const stylesheet = await readFile(
+      fileURLToPath(import.meta.resolve('@cteic/ui/styles.css')),
+      'utf8'
+    );
+
+    expect(typeof ui.Button).toBe('function');
+    expect(typeof ui.CopyButton).toBe('function');
+    expect(
+      ui.truncateMiddle('0x71c7656ec7ab88b098defb751b7401b5f6d8976f', { head: 6, tail: 4 })
+    ).toBe('0x71c7\u2026976f');
+    expect(stylesheet).toContain('--cteic-color-primary');
+  });
+
+  it('@cteic/ui: every optional prop takes an explicit undefined under the strict React preset', () => {
+    const reactDir = join(fixtureDir, 'react');
+    const read = ts.readConfigFile(join(reactDir, 'tsconfig.json'), (path) =>
+      ts.sys.readFile(path)
+    );
+    const raw: unknown = read.config;
+    const parsed = ts.parseJsonConfigFileContent(raw, ts.sys, reactDir);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+
+    expect(parsed.options.exactOptionalPropertyTypes).toBe(true);
+    expect(parsed.fileNames.map((file) => file.slice(reactDir.length + 1))).toContain(
+      'ui-props.tsx'
+    );
+    expect(
+      ts
+        .getPreEmitDiagnostics(program)
+        .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+    ).toEqual([]);
+  });
+
   it('@cteic/posthog: every entry point loads without either SDK installed', async () => {
     const core = await import('@cteic/posthog');
     const web = await import('@cteic/posthog/web');
