@@ -127,16 +127,16 @@ it('keeps a later result up for the full reset delay when copies overlap', async
   const { copy, finish } = deferredCopy();
   render(
     <TestProvider>
-      <CopyButton value={HASH} label="Copy hash" resetAfterMs={1000} copy={copy} />
+      <CopyButton value={HASH} label="Copy hash" resetAfterMs={60_000} copy={copy} />
     </TestProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
 
   finish(0);
-  await act(() => vi.advanceTimersByTimeAsync(600));
+  await act(() => vi.advanceTimersByTimeAsync(36_000));
   finish(1);
-  await act(() => vi.advanceTimersByTimeAsync(400));
+  await act(() => vi.advanceTimersByTimeAsync(24_000));
 
   expect(screen.getByRole('status')).toHaveTextContent('Copied');
 });
@@ -172,14 +172,14 @@ it('clears the status message after the reset delay', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
   render(
     <TestProvider>
-      <CopyButton value={HASH} label="Copy hash" resetAfterMs={1000} />
+      <CopyButton value={HASH} label="Copy hash" resetAfterMs={60_000} />
     </TestProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
   expect(screen.getByRole('status')).toHaveTextContent('Copied');
 
   act(() => {
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(60_000);
   });
 
   expect(screen.getByRole('status')).toHaveTextContent('');
