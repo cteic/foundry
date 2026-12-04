@@ -104,9 +104,9 @@ interface CopyStatusTextProps {
 function CopyStatusText({ message, isLive }: CopyStatusTextProps) {
   if (!isLive) return <span className="cteic-copy__status">{message}</span>;
   return (
-    <span className="cteic-copy__status" role="status" aria-live="polite">
+    <output className="cteic-copy__status" aria-live="polite">
       {message}
-    </span>
+    </output>
   );
 }
 
