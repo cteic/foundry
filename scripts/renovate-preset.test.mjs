@@ -175,10 +175,20 @@ test('GitHub Actions stable minors, patches and digests merge once checks pass',
       updateType,
       currentVersion,
     });
-    assert.equal(result.groupName, 'github actions');
+    assert.equal(result.groupName, 'github actions (auto-merge)', updateType);
     assert.equal(result.automerge, true, updateType);
     assert.equal(result.platformAutomerge, false, updateType);
   }
+});
+
+test('Go toolchain updates wait for review', () => {
+  const rule = preset.packageRules.find((r) => r.groupName === 'go toolchain');
+  assert.equal(rule.automerge, false);
+  const nonMajor = preset.packageRules.findIndex((r) => r.groupName === 'non-major dependencies');
+  assert.ok(
+    preset.packageRules.indexOf(rule) > nonMajor,
+    'the toolchain rule must come after the non-major rule'
+  );
 });
 
 test('lockfile maintenance merges once checks pass', () => {

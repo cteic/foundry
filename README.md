@@ -215,8 +215,8 @@ The preset rolls out foundry releases faster than other updates, and merges what
 | Other minor and patch updates                   | One weekly `non-major dependencies` PR, after the usual 3-day release age. Merges on its own once checks pass |
 | Go module minor and patch                       | Same weekly group and 3-day release age, then `go mod tidy`                                                   |
 | `golang.org/x/*` (always 0.x)                   | One `golang.org/x` PR. Waits for review                                                                       |
-| Go `toolchain` directive                        | One `go toolchain` PR. Renovate leaves the `go` directive alone                                               |
-| GitHub Actions digest, patch, or minor from 1.0 | Merges on its own once checks pass                                                                            |
+| Go `toolchain` directive                        | One `go toolchain` PR. Waits for review. Renovate leaves the `go` directive alone                             |
+| GitHub Actions digest, patch, or minor from 1.0 | One `github actions (auto-merge)` PR. Merges on its own once checks pass                                      |
 | GitHub Actions minor on 0.x                     | Waits for review                                                                                              |
 | Lockfile maintenance                            | One weekly PR. Merges on its own once checks pass                                                             |
 | Any other major                                 | Its own PR with the `major` label. Waits for review                                                           |

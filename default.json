@@ -50,7 +50,8 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["patch", "digest", "pinDigest"],
       "automerge": true,
-      "platformAutomerge": false
+      "platformAutomerge": false,
+      "groupName": "github actions (auto-merge)"
     },
     {
       "description": "GitHub Actions minors merge on their own once checks pass, except on 0.x, where a minor can break. Majors wait for review.",
@@ -58,13 +59,15 @@
       "matchUpdateTypes": ["minor"],
       "matchCurrentVersion": "!/^v?0\\./",
       "automerge": true,
-      "platformAutomerge": false
+      "platformAutomerge": false,
+      "groupName": "github actions (auto-merge)"
     },
     {
-      "description": "Go: the toolchain directive in go.mod moves in its own PR, so a Go release is reviewed on purpose. Renovate leaves the go directive alone by default.",
+      "description": "Go: the toolchain directive in go.mod moves in its own PR, so a Go release is reviewed on purpose. Renovate leaves the go directive alone by default. It never merges on its own, even though the non-major rule above would.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang", "toolchain"],
-      "groupName": "go toolchain"
+      "groupName": "go toolchain",
+      "automerge": false
     },
     {
       "description": "Go: the Go team's golang.org/x modules stay on v0, so the non-major group above skips them. One PR moves them together.",
