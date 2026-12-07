@@ -17,7 +17,9 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-    uses: cteic/foundry/.github/workflows/pages-deploy.yml@e866f137b0ee283c11ae297a3e4e1ccb6f4d2f1d
+      # Lets pages-deploy comment the preview links on the pull request.
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/pages-deploy.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
     with:
       project-name: example-site
     secrets:
@@ -30,7 +32,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: cteic/foundry/.github/workflows/lighthouse.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    uses: cteic/foundry/.github/workflows/lighthouse.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
     with:
       url: ${{ needs.deploy.outputs.url }}
       paths: / /work/example/

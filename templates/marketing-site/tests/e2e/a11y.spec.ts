@@ -18,9 +18,12 @@ test.describe('Accessibility', () => {
     await expectNoA11yViolations(page);
   });
 
-  test('the first Tab press lands on the skip link', async ({ page }) => {
+  test('the first Tab press lands on the skip link', async ({ page, browserName }) => {
     await page.goto('/');
-    await page.keyboard.press('Tab');
+    // Safari on macOS moves focus to links with Option+Tab unless the user has
+    // turned on "Press Tab to highlight each item".
+    const isMacWebKit = browserName === 'webkit' && process.platform === 'darwin';
+    await page.keyboard.press(isMacWebKit ? 'Alt+Tab' : 'Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   });
 });
