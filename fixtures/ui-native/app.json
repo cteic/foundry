@@ -4,6 +4,11 @@
     "slug": "ui-native-demo",
     "version": "0.0.0",
     "newArchEnabled": true,
-    "ios": { "bundleIdentifier": "ie.cteic.uinativedemo" }
+    "ios": {
+      "bundleIdentifier": "ie.cteic.uinativedemo"
+    },
+    "android": {
+      "package": "ie.cteic.uinativedemo"
+    }
   }
 }

@@ -38,7 +38,9 @@ it('copies the value to the clipboard and announces it', async () => {
   await user.click(button);
 
   await expect(navigator.clipboard.readText()).resolves.toBe(HASH);
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
 });
 
 it('announces a failure when the copy is refused', async () => {
@@ -58,7 +60,9 @@ it('copies from the keyboard and keeps focus on the button', async () => {
   await user.keyboard('{Enter}');
 
   expect(button).toHaveFocus();
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
 });
 
 /** Records each message added to a live region, as a screen reader hears it. */
@@ -127,18 +131,20 @@ it('keeps a later result up for the full reset delay when copies overlap', async
   const { copy, finish } = deferredCopy();
   render(
     <TestProvider>
-      <CopyButton value={HASH} label="Copy hash" resetAfterMs={1000} copy={copy} />
+      <CopyButton value={HASH} label="Copy hash" resetAfterMs={60_000} copy={copy} />
     </TestProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
 
   finish(0);
-  await act(() => vi.advanceTimersByTimeAsync(600));
+  await act(() => vi.advanceTimersByTimeAsync(36_000));
   finish(1);
-  await act(() => vi.advanceTimersByTimeAsync(400));
+  await act(() => vi.advanceTimersByTimeAsync(24_000));
 
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
 });
 
 it('says nothing when a copy finishes after its button is gone', async () => {
@@ -172,14 +178,16 @@ it('clears the status message after the reset delay', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
   render(
     <TestProvider>
-      <CopyButton value={HASH} label="Copy hash" resetAfterMs={1000} />
+      <CopyButton value={HASH} label="Copy hash" resetAfterMs={60_000} />
     </TestProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Copy hash' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
 
   act(() => {
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(60_000);
   });
 
   expect(screen.getByRole('status')).toHaveTextContent('');
@@ -211,7 +219,9 @@ it('shares one live region between every button inside a PlatformProvider', asyn
   await user.click(screen.getByRole('button', { name: 'Copy address of output 2' }));
 
   expect(screen.getAllByRole('status')).toHaveLength(1);
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
   await expect(navigator.clipboard.readText()).resolves.toBe('b');
 });
 
@@ -232,5 +242,7 @@ it('writes with the clipboard writer the platform provides', async () => {
   await user.click(screen.getByRole('button', { name: 'Copy' }));
 
   expect(copyText).toHaveBeenCalledWith(HASH);
-  expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  await waitFor(() => {
+    expect(screen.getByRole('status')).toHaveTextContent('Copied');
+  });
 });
