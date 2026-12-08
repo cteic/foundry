@@ -165,6 +165,19 @@ describe('minimal consumer', () => {
     expect(typeof node.loadWasmExec).toBe('function');
   });
 
+  it('@cteic/mcp-kit: every entry point loads and the core needs no Node API', async () => {
+    const kit = await import('@cteic/mcp-kit');
+    const node = await import('@cteic/mcp-kit/node');
+    const testing = await import('@cteic/mcp-kit/testing');
+    const core = await readFile(fileURLToPath(import.meta.resolve('@cteic/mcp-kit')), 'utf8');
+
+    expect(kit.summary`Read ${3} items.`.text).toBe('Read 3 items.');
+    expect(kit.sanitiseUntrusted('a\u202Eb', 'memo').text).toBe('a[U+202E]b');
+    expect(typeof node.openFileJournal).toBe('function');
+    expect(typeof testing.connectInMemory).toBe('function');
+    expect(core).not.toContain('node:');
+  });
+
   it('@cteic/ui: exports components and resolves the stylesheet', async () => {
     const ui = await import('@cteic/ui');
     const stylesheet = await readFile(

@@ -1,4 +1,4 @@
-import { createConfig } from '@cteic/eslint-config';
+import { boundary, createConfig } from '@cteic/eslint-config';
 import { react } from '@cteic/eslint-config/react';
 
 export default [
@@ -41,4 +41,19 @@ export default [
     ],
   }),
   react({ files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/features/src/**/*.ts'] }),
+  {
+    ...boundary({
+      files: ['packages/mcp-kit/src/**/*.ts'],
+      imports: ['node:*'],
+      globals: ['process', 'Buffer'],
+      message:
+        'The @cteic/mcp-kit core also runs in browsers and Workers. Node code goes in node.ts, file-*.ts or testing.ts.',
+    }),
+    ignores: [
+      'packages/mcp-kit/src/node.ts',
+      'packages/mcp-kit/src/file-*.ts',
+      'packages/mcp-kit/src/testing.ts',
+      'packages/mcp-kit/src/**/*.test.ts',
+    ],
+  },
 ];
