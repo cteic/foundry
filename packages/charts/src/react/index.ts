@@ -17,3 +17,10 @@ export {
   type AcceleratorPaneOptions,
   type DmiOptions,
 } from './candlestick-chart.js';
+export {
+  SeriesChart,
+  type SeriesChartProps,
+  type ChartSeries,
+  type ChartMarker,
+} from './series-chart.js';
+export { StockToFlowChart, type StockToFlowChartProps } from './stock-to-flow-chart.js';

@@ -64,3 +64,61 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   }
   return ticks;
 }
+
+/**
+ * A base-10 log scale, for values that span several orders of magnitude.
+ * Both ends of the domain must be above zero. A value at or below zero has
+ * no logarithm, so it maps to the start of the range.
+ */
+export function createLogScale(config: ScaleConfig) {
+  const { domain, range } = config;
+  if (domain[0] <= 0 || domain[1] <= 0) {
+    throw new RangeError(
+      `a log scale needs a domain above zero, got [${String(domain[0])}, ${String(domain[1])}]`
+    );
+  }
+  const start = Math.log10(domain[0]);
+  const domainSpan = Math.log10(domain[1]) - start;
+  const rangeSpan = range[1] - range[0];
+
+  return (value: number): number => {
+    if (domainSpan === 0 || value <= 0) return range[0];
+    return range[0] + ((Math.log10(value) - start) / domainSpan) * rangeSpan;
+  };
+}
+
+/**
+ * The domain of the values above zero, padded by a share of its span in log
+ * space. Returns `[1, 10]` when no value is above zero.
+ */
+export function computeLogDomain(values: readonly number[], padding = 0): [number, number] {
+  const positive = values.filter((value) => value > 0);
+  if (positive.length === 0) return [1, 10];
+  const low = Math.log10(Math.min(...positive));
+  const high = Math.log10(Math.max(...positive));
+  const span = high - low || 1;
+  return [10 ** (low - span * padding), 10 ** (high + span * padding)];
+}
+
+/**
+ * Tick values for a log axis: every power of ten inside the domain. A domain
+ * that holds fewer than two powers of ten also gets the 2 and 5 multiples.
+ */
+export function logTicks(min: number, max: number): number[] {
+  if (min <= 0 || max <= 0 || min > max) return [];
+  const first = Math.floor(Math.log10(min));
+  const last = Math.ceil(Math.log10(max));
+  const candidates = (multiples: readonly number[]) => {
+    const ticks: number[] = [];
+    for (let exponent = first; exponent <= last; exponent++) {
+      for (const multiple of multiples) {
+        const tick = parseFloat((multiple * 10 ** exponent).toPrecision(12));
+        if (tick >= min && tick <= max) ticks.push(tick);
+      }
+    }
+    return ticks;
+  };
+
+  const powers = candidates([1]);
+  return powers.length >= 2 ? powers : candidates([1, 2, 5]);
+}

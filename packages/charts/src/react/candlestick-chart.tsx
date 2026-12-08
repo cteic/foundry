@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Candle } from '../core/types.js';
 import { CandlestickChartView } from './candlestick-chart-view.js';
 import { createCandleChartGeometry, getCandleHover } from './candlestick-geometry.js';
 import { resolveAppearance, resolveStudies } from './candlestick-options.js';
+import { useChartWidth } from './use-chart-width.js';
 
 export interface BollingerOptions {
   period?: number;
@@ -71,28 +72,7 @@ export interface CandlestickChartProps {
   className?: string;
 }
 
-const DEFAULT_WIDTH = 640;
 const NO_AVERAGES: MovingAverageOptions[] = [];
-
-function useChartWidth() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(DEFAULT_WIDTH);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return { containerRef, width };
-}
 
 function useChartGeometry(props: CandlestickChartProps, width: number, height: number) {
   const { data, variant, movingAverages = NO_AVERAGES } = props;

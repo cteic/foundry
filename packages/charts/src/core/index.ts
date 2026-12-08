@@ -16,6 +16,9 @@ export type {
 
 export {
   createLinearScale,
+  createLogScale,
+  computeLogDomain,
+  logTicks,
   computeDomain,
   computeDomainFromPoints,
   niceNumber,
@@ -59,3 +62,13 @@ export {
   type AwesomeOptions,
   type AcceleratorOptions,
 } from './trend-indicators.js';
+export {
+  BITCOIN_ERA_STARTS,
+  PLANB_2019_MODEL,
+  bitcoinSupply,
+  stockToFlow,
+  stockToFlowModelPrice,
+  stockToFlowModelSeries,
+  type StockToFlow,
+  type StockToFlowModel,
+} from './stock-to-flow.js';

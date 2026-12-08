@@ -120,3 +120,36 @@ Each indicator gets its own pane under the price, and `height` covers all of the
 | `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
 
 `plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the value of each visible indicator.
+
+### Compare lines, on a linear or log axis
+
+```tsx
+import { SeriesChart } from '@cteic/charts/react';
+
+<SeriesChart
+  series={[
+    { key: 'actual', label: 'Weekly distance', data: actual },
+    { key: 'plan', label: 'Plan', data: plan, dashed: true },
+  ]}
+  markers={[{ x: raceDay, label: 'Race' }]}
+  ariaLabel="Weekly distance against the training plan"
+/>;
+```
+
+`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. The first series drives the crosshair. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
+
+### Bitcoin stock-to-flow
+
+```tsx
+import { StockToFlowChart } from '@cteic/charts/react';
+
+<StockToFlowChart prices={dailyUsdPrices} />;
+```
+
+Pass the BTC price in USD with timestamps in milliseconds. The chart draws it on a log axis against the stock-to-flow model, with a marker at each halving.
+
+- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is exact at each halving and spread evenly between them.
+- **The model line** is the 2019 fit, market value = exp(14.6) x SF ^ 3.3, divided by supply. Pass `model` to use another fit.
+- **It is a historical curve fit, not a forecast.** Price has spent long periods far from the line. Say so wherever you show the chart.
+
+The core entry point exports `bitcoinSupply`, `stockToFlow`, `stockToFlowModelPrice` and `stockToFlowModelSeries`, plus `createLogScale`, `computeLogDomain` and `logTicks` for custom charts.

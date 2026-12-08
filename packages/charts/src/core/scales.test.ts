@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeDomain, createLinearScale, niceNumber, niceTicks } from './scales.js';
+import {
+  computeDomain,
+  computeLogDomain,
+  createLinearScale,
+  createLogScale,
+  logTicks,
+  niceNumber,
+  niceTicks,
+} from './scales.js';
 
 describe('createLinearScale', () => {
   it('maps domain to range linearly', () => {
@@ -58,5 +66,59 @@ describe('niceNumber', () => {
     expect(niceNumber(11, true)).toBe(10);
     expect(niceNumber(35, true)).toBe(50);
     expect(niceNumber(75, true)).toBe(100);
+  });
+});
+
+describe('createLogScale', () => {
+  it('spaces each power of ten evenly', () => {
+    const scale = createLogScale({ domain: [1, 1000], range: [0, 300] });
+    expect(scale(1)).toBe(0);
+    expect(scale(10)).toBeCloseTo(100);
+    expect(scale(100)).toBeCloseTo(200);
+    expect(scale(1000)).toBeCloseTo(300);
+  });
+
+  it('maps a value with no logarithm to the start of the range', () => {
+    const scale = createLogScale({ domain: [1, 100], range: [200, 0] });
+    expect(scale(0)).toBe(200);
+    expect(scale(-5)).toBe(200);
+  });
+
+  it('rejects a domain that touches zero', () => {
+    expect(() => createLogScale({ domain: [0, 10], range: [0, 1] })).toThrow(RangeError);
+  });
+
+  it('returns the start of the range for a single-value domain', () => {
+    expect(createLogScale({ domain: [5, 5], range: [10, 90] })(5)).toBe(10);
+  });
+});
+
+describe('computeLogDomain', () => {
+  it('ignores values at or below zero', () => {
+    expect(computeLogDomain([0, -3, 10, 1000])).toEqual([10, 1000]);
+  });
+
+  it('pads by a share of the span in log space', () => {
+    const [low, high] = computeLogDomain([10, 1000], 0.5);
+    expect(low).toBeCloseTo(1);
+    expect(high).toBeCloseTo(10_000);
+  });
+
+  it('falls back to one decade when nothing is above zero', () => {
+    expect(computeLogDomain([0, -1])).toEqual([1, 10]);
+  });
+});
+
+describe('logTicks', () => {
+  it('returns each power of ten inside the domain', () => {
+    expect(logTicks(0.05, 120_000)).toEqual([0.1, 1, 10, 100, 1000, 10_000, 100_000]);
+  });
+
+  it('adds the 2 and 5 multiples when the domain holds fewer than two powers', () => {
+    expect(logTicks(15, 80)).toEqual([20, 50]);
+  });
+
+  it('returns nothing for a domain that touches zero', () => {
+    expect(logTicks(0, 100)).toEqual([]);
   });
 });
