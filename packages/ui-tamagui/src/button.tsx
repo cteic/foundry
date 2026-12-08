@@ -1,5 +1,6 @@
 import { styled, Text, View, type GetProps } from '@tamagui/core';
 
+import { disabledOutline } from './field-frame.js';
 import { pressScale, transitionFor } from './motion.js';
 
 const ButtonFrame = styled(View, {
@@ -40,8 +41,7 @@ const ButtonFrame = styled(View, {
       // clear enough sign, and the shape reads the same in every variant and theme.
       true: {
         backgroundColor: { default: 'neutralBg', hover: 'neutralBg' },
-        borderStyle: 'dashed',
-        borderColor: 'borderStrong',
+        ...disabledOutline,
         cursor: 'not-allowed',
         scale: 1,
       },

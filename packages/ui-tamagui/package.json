@@ -27,7 +27,7 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@cteic/ui": "workspace:*",
+    "@cteic/tokens": "workspace:*",
     "@tamagui/input": "3.3.3"
   },
   "devDependencies": {

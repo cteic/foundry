@@ -6,8 +6,25 @@ import { VisuallyHidden } from './visually-hidden.js';
 export type Announce = (message: string) => void;
 export type CopyText = (text: string) => Promise<void>;
 
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface PickOptionRequest {
+  /** The field label, for the picker's title. */
+  title: string;
+  options: readonly SelectOption[];
+  /** The value selected now, if any. */
+  value: string | undefined;
+}
+
+/** Shows a native picker and resolves to the chosen value, or undefined when the person cancels. */
+export type PickOption = (request: PickOptionRequest) => Promise<string | undefined>;
+
 const AnnouncerContext = createContext<Announce | undefined>(undefined);
 const CopyTextContext = createContext<CopyText | undefined>(undefined);
+const PickOptionContext = createContext<PickOption | undefined>(undefined);
 
 interface Announcement {
   message: string;
@@ -23,6 +40,12 @@ export interface PlatformProviderProps {
   announce?: Announce | undefined;
   /** Writes text to the clipboard on native, for example `Clipboard.setStringAsync` from Expo. */
   copyText?: CopyText | undefined;
+  /**
+   * Shows a native picker for a select field on native, for example `ActionSheetIOS` from React
+   * Native on iOS. Without one, a select field opens a list of options under itself. The web
+   * always uses the browser's own select.
+   */
+  pickOption?: PickOption | undefined;
 }
 
 /**
@@ -30,7 +53,12 @@ export interface PlatformProviderProps {
  * writing to the clipboard. On the web it renders one polite live region for every component
  * inside it, so a page with many copy buttons has one region, not one per button.
  */
-export function PlatformProvider({ children, announce, copyText }: PlatformProviderProps) {
+export function PlatformProvider({
+  children,
+  announce,
+  copyText,
+  pickOption,
+}: PlatformProviderProps) {
   const [announcement, setAnnouncement] = useState<Announcement>({ message: '', count: 0 });
 
   function announceOnWeb(message: string) {
@@ -40,7 +68,7 @@ export function PlatformProvider({ children, announce, copyText }: PlatformProvi
   return (
     <AnnouncerContext value={isWeb ? announceOnWeb : announce}>
       <CopyTextContext value={copyText}>
-        {children}
+        <PickOptionContext value={pickOption}>{children}</PickOptionContext>
         {isWeb && (
           <VisuallyHidden role="status" aria-live="polite" aria-atomic>
             {/* A new key replaces the node, so the same message twice is announced twice. */}
@@ -65,4 +93,9 @@ async function writeWithClipboardApi(text: string): Promise<void> {
 /** The clipboard writer from the nearest `PlatformProvider`, or the browser Clipboard API. */
 export function useCopyText(): CopyText {
   return use(CopyTextContext) ?? writeWithClipboardApi;
+}
+
+/** The native picker from the nearest `PlatformProvider`, or undefined when the app gives none. */
+export function usePickOption(): PickOption | undefined {
+  return use(PickOptionContext);
 }
