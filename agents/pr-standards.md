@@ -185,4 +185,6 @@ Setting `git config` is the only control over authorship. A `.mailmap` does not 
 
 - Another client, employer or repo named in any commit, PR, issue or doc.
 - A secret in the client bundle (`NEXT_PUBLIC_*`, `VITE_*`, `EXPO_PUBLIC_*`). Secret-bearing calls go through a server route.
+- A code comment Pete did not ask for. See [clean-code.md](clean-code.md#comments).
+- Cleanup outside the PR's own change. See [code-cleanup.md](code-cleanup.md).
 - An em dash (U+2014).
