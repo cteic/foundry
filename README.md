@@ -203,25 +203,22 @@ Add `renovate.json` to a repo:
 }
 ```
 
-The preset rolls out foundry releases faster than other updates, and merges what passes checks so only failures and majors reach a person:
+The preset rolls out foundry releases faster than other updates. Renovate never merges: it opens PRs, and a person batches them into PRs of their own (see [No bot commits](#no-bot-commits)).
 
-| Update                                          | What Renovate does                                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Any `@cteic/*` release                          | One `foundry` PR, opened on any day, first in the queue, after 1 day                                          |
-| `@cteic/*` minor or patch from 1.0              | Merges on its own once checks pass                                                                            |
-| `@cteic/*` patch on 0.x                         | Merges on its own once checks pass                                                                            |
-| `@cteic/*` minor on 0.x, or any major           | Waits for review                                                                                              |
-| React or Next.js major                          | One PR that moves the framework and its types or companion packages                                           |
-| Other minor and patch updates                   | One weekly `non-major dependencies` PR, after the usual 3-day release age. Merges on its own once checks pass |
-| Go module minor and patch                       | Same weekly group and 3-day release age, then `go mod tidy`                                                   |
-| `golang.org/x/*` (always 0.x)                   | One `golang.org/x` PR. Waits for review                                                                       |
-| Go `toolchain` directive                        | One `go toolchain` PR. Waits for review. Renovate leaves the `go` directive alone                             |
-| GitHub Actions digest, patch, or minor from 1.0 | One `github actions (auto-merge)` PR. Merges on its own once checks pass                                      |
-| GitHub Actions minor on 0.x                     | Waits for review                                                                                              |
-| Lockfile maintenance                            | One weekly PR. Merges on its own once checks pass                                                             |
-| Any other major                                 | Its own PR with the `major` label. Waits for review                                                           |
+| Update                        | What Renovate does                                                        |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| Any `@cteic/*` release        | One `foundry` PR, opened on any day, first in the queue, after 1 day      |
+| React or Next.js major        | One PR that moves the framework and its types or companion packages       |
+| Other minor and patch updates | One weekly `non-major dependencies` PR, after the usual 3-day release age |
+| Go module minor and patch     | Same weekly group and 3-day release age, then `go mod tidy`               |
+| `golang.org/x/*` (always 0.x) | One `golang.org/x` PR                                                     |
+| Go `toolchain` directive      | One `go toolchain` PR. Renovate leaves the `go` directive alone           |
+| GitHub Actions updates        | One `github actions` PR                                                   |
+| Lockfile maintenance          | One weekly PR                                                             |
+| Any major                     | Its own PR with the `major` label                                         |
+| Security fix                  | Its own PR with the `security` label, opened at any time                  |
 
-Every package ships its first release as 1.0.0, so a breaking change is always a major. On 0.x, Changesets records a breaking change as a minor bump, which is why 0.x minors wait for review.
+Every package ships its first release as 1.0.0, so a breaking change is always a major. On 0.x, Changesets records a breaking change as a minor bump, so treat a 0.x minor as breaking when you review it.
 
 ### Staged rollout
 
@@ -246,11 +243,15 @@ npm deprecate @cteic/eslint-config@1.4.0 "Broken: use 1.4.1"
 
 Renovate does not upgrade an app to a deprecated version (`ignoreDeprecated` is on by default). Publish a fix, and apps move straight to it.
 
-### Auto-merge needs passing checks
+### No bot commits
 
-Renovate merges foundry PRs itself (`platformAutomerge: false`). It merges only after it sees passing checks. A repo with no checks never auto-merges, so its foundry PRs wait for review. GitHub's native auto-merge is off for these PRs, because it can merge before checks start when a branch has no required checks.
+Every commit on a cteic branch is authored by a person. Renovate's PRs are a notice, not a change to merge:
 
-To get auto-merge, an app runs real checks on every PR: the reusable [checks workflow](#ci) covers format, lint, typecheck, tests and build.
+1. Renovate opens its PRs on its schedule. It never merges them (`automerge: false`).
+2. A person gathers the open Renovate PRs in a repo into one branch, commits the updates as themselves, and opens one PR.
+3. Once that PR merges, the person closes the Renovate PRs it replaced.
+
+A repo that sets `automerge` in its own `renovate.json` breaks this rule. The preset test fails if any rule in `default.json` turns it back on.
 
 ## CI
 
