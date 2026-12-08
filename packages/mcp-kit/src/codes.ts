@@ -83,7 +83,7 @@ export interface FallbackCodes<Code extends string> {
 export function toToolFailure<Code extends string>(
   error: unknown,
   codes: CodeSet<Code>,
-  fallback: FallbackCodes<Code>
+  fallback: FallbackCodes<NoInfer<Code>>
 ): ToolFailure<Code> {
   if (isFailureOf(error, codes)) return error;
   const isTimeout =
