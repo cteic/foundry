@@ -213,7 +213,16 @@ export interface RenovateFile {
   text: string;
 }
 
-export function checkLockfile(text: string): Finding[] {
+export function checkLockfile(text: string | undefined): Finding[] {
+  if (text === undefined) {
+    return [
+      {
+        setting: 'pnpm-lock.yaml',
+        message:
+          'is missing. Run pnpm install and commit the lockfile. Without it, a Renovate pin picks the newest version in range instead of the installed one, and the preset merges pins on its own.',
+      },
+    ];
+  }
   const documents = parseAllDocuments(text);
   if (documents.length <= 1) {
     return [];
