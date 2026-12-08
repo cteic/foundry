@@ -77,7 +77,12 @@ function wire({ from, to, direction, transcript }: Link): void {
   let isClosed = false;
   from.send = (message) => {
     if (isClosed) return Promise.reject(new Error('transport is closed'));
-    const copy: unknown = JSON.parse(JSON.stringify(message));
+    let copy: unknown;
+    try {
+      copy = JSON.parse(JSON.stringify(message));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error('message is not JSON'));
+    }
     transcript?.record(direction, copy);
     queueMicrotask(() => to.onmessage?.(copy));
     return Promise.resolve();
