@@ -1,4 +1,4 @@
-import { computeAxisTicks } from '../core/axis.js';
+import { computeAxisTicks, type TickData } from '../core/axis.js';
 import { computeCandleGeometry, computeCandleWidth, toHeikinAshi } from '../core/candles.js';
 import {
   bollingerBands,
@@ -317,9 +317,16 @@ export function createPriceAxes(
   height: number,
   { formatTime, formatValue }: PriceAxesFormat
 ) {
+  // A nice tick can fall outside the domain. Drawn, it would land in the pane below or off the plot.
+  const isInside = (tick: TickData, [start, end]: [number, number]) =>
+    tick.value >= start && tick.value <= end;
   return {
     margin: { ...margin, bottom: height - geometry.priceBottom },
-    xTicks: computeAxisTicks(geometry.xDomain, geometry.scaleX, 6, formatTime),
-    yTicks: computeAxisTicks(geometry.yDomain, geometry.scaleY, 5, formatValue),
+    xTicks: computeAxisTicks(geometry.xDomain, geometry.scaleX, 6, formatTime).filter((tick) =>
+      isInside(tick, geometry.xDomain)
+    ),
+    yTicks: computeAxisTicks(geometry.yDomain, geometry.scaleY, 5, formatValue).filter((tick) =>
+      isInside(tick, geometry.yDomain)
+    ),
   };
 }
