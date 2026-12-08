@@ -70,3 +70,27 @@ export const Keyboard: Story = {
 };
 
 export const Dark: Story = { globals: { theme: 'dark' } };
+
+/** Panels holding plain strings, as an app would pass them. Their text takes the theme's colour. */
+export const PlainTextDark: Story = {
+  args: {
+    children: [
+      <TabList key="list" label="Account sections">
+        <Tab value="profile">Profile</Tab>
+        <Tab value="billing">Billing</Tab>
+      </TabList>,
+      <TabPanel key="profile" value="profile">
+        Your name and email
+      </TabPanel>,
+      <TabPanel key="billing" value="billing">
+        Your card and invoices
+      </TabPanel>,
+    ],
+  },
+  globals: { theme: 'dark' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('tabpanel', { name: 'Profile' })).toHaveTextContent(
+      'Your name and email'
+    );
+  },
+};
