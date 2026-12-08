@@ -173,6 +173,10 @@ describe('checkPackageManager', () => {
 });
 
 describe('checkLockfile', () => {
+  it('fails a missing lockfile', () => {
+    expect(checkLockfile(undefined)[0]?.message).toContain('is missing');
+  });
+
   it('passes a single-document lockfile', () => {
     expect(checkLockfile("lockfileVersion: '9.0'\n\nimporters: {}\n")).toEqual([]);
   });

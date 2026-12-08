@@ -37,11 +37,11 @@ Exit codes: 0 pass, 1 drift, 2 usage error or a missing or unreadable file.
 
 It also fails:
 
-| File             | Rule                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `package.json`   | `packageManager` is `pnpm@11` or later, because older pnpm ignores `allowBuilds`                                               |
-| `pnpm-lock.yaml` | If present, must not contain more than one YAML document. Multiple documents hide dependencies from GitHub's dependency graph. |
-| `renovate.json`  | Present at the root or in `.github/`, and its `extends` includes `github>cteic/foundry`                                        |
+| File             | Rule                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `package.json`   | `packageManager` is `pnpm@11` or later, because older pnpm ignores `allowBuilds`                                                                                               |
+| `pnpm-lock.yaml` | Present, and holds no more than one YAML document. Without it, Renovate pins the newest version in range. Multiple documents hide dependencies from GitHub's dependency graph. |
+| `renovate.json`  | Present at the root or in `.github/`, and its `extends` includes `github>cteic/foundry`                                                                                        |
 
 A comment counts when it sits on the entry's line or on the line above it.
 

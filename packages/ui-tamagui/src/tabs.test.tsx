@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
+import { Theme } from '@tamagui/core';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
+import { defaultDarkTheme } from '@cteic/tokens';
 
 import { Tab, TabList, TabPanel, Tabs, type TabsProps } from './tabs.js';
 import { TestProvider } from './test-provider.js';
@@ -53,6 +56,22 @@ describe('Tabs', () => {
     const panel = screen.getByRole('tabpanel', { name: 'Profile' });
     expect(tab('Profile')).toHaveAttribute('aria-controls', panel.id);
     expect(panel).toHaveTextContent('Your name and email');
+  });
+
+  it('renders plain panel text in the dark theme’s text colour', () => {
+    render(
+      <TestProvider>
+        <Theme name="dark">
+          <Tabs defaultValue="profile">
+            <TabPanel value="profile">Your name and email</TabPanel>
+          </Tabs>
+        </Theme>
+      </TestProvider>
+    );
+
+    expect(screen.getByText('Your name and email')).toHaveStyle({
+      color: defaultDarkTheme.colors.text,
+    });
   });
 
   it('shows only the chosen panel', () => {

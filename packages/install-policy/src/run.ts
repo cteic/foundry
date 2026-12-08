@@ -103,7 +103,7 @@ export function buildReport(root: string): Report {
   const findings = [
     ...checkWorkspace(workspace),
     ...checkPackageManager(manifest),
-    ...(lockfile === undefined ? [] : checkLockfile(lockfile)),
+    ...checkLockfile(lockfile),
     ...checkRenovate(renovate),
   ];
   return { root, pass: findings.length === 0, findings };
