@@ -6,22 +6,33 @@ import { createForecastHandler, createWarningsHandler } from './handlers.ts';
 
 const USER_AGENT = 'example.ie https://example.ie';
 const HOWTH = { latitude: 53.3786, longitude: -6.0583 };
+const FORECAST_URL =
+  'https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=53.3786;long=-6.0583';
+const RSS_URL = 'https://www.met.ie/warningsxml/rss.xml';
+const CAP_URL = 'https://cap.met.ie/a.xml';
 
-interface FakeFetch {
+type Answers = Record<string, () => Response>;
+
+interface FakeUpstream {
   fetch: typeof fetch;
-  calls: { url: string; headers: HeadersInit | undefined }[];
+  /** The answers the next request reads. Replace entries to change what Met Éireann sends. */
+  answers: Answers;
+  headersSent: (HeadersInit | undefined)[];
 }
 
 /** A fetch that answers each URL from a table, and 404 for anything else. */
-function fakeFetch(answers: Record<string, () => Response>): FakeFetch {
-  const calls: FakeFetch['calls'] = [];
-  async function fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const url = input instanceof Request ? input.url : String(input);
-    calls.push({ url, headers: init?.headers });
-    const answer = answers[url];
-    return Promise.resolve(answer === undefined ? new Response('', { status: 404 }) : answer());
-  }
-  return { fetch, calls };
+function fakeUpstream(answers: Answers): FakeUpstream {
+  const upstream: FakeUpstream = {
+    answers,
+    headersSent: [],
+    fetch: async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      upstream.headersSent.push(init?.headers);
+      const answer = upstream.answers[url];
+      return Promise.resolve(answer === undefined ? new Response('', { status: 404 }) : answer());
+    },
+  };
+  return upstream;
 }
 
 /** A Cache API stand-in that keeps entries in memory. */
@@ -41,14 +52,16 @@ function memoryCache(): OpenCache {
   };
 }
 
-const FORECAST_URL =
-  'https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=53.3786;long=-6.0583';
+/** A cache whose every call fails, as a broken runtime cache would. */
+const brokenCache: OpenCache = () => Promise.reject(new Error('cache unavailable'));
+
+function forecastOf(time: string, symbol: string): () => Response {
+  return () => new Response(forecastXml(hourXml(time, symbol, 6.3)));
+}
 
 describe('createForecastHandler', () => {
-  const xml = forecastXml(hourXml('2026-12-08T12:00:00Z', 'Cloud', 6.3));
-
   it('answers with the parsed hours and sends the user agent upstream', async () => {
-    const upstream = fakeFetch({ [FORECAST_URL]: () => new Response(xml) });
+    const upstream = fakeUpstream({ [FORECAST_URL]: forecastOf('2026-12-08T12:00:00Z', 'Cloud') });
     const handler = createForecastHandler({ ...HOWTH, userAgent: USER_AGENT, ...upstream });
     const response = await handler();
     expect(response.status).toBe(200);
@@ -56,51 +69,74 @@ describe('createForecastHandler', () => {
     expect(await response.json()).toEqual({
       hours: [{ time: '2026-12-08T12:00:00Z', condition: 'overcast', wind: 'breezy' }],
     });
-    expect(upstream.calls[0]?.headers).toMatchObject({ 'user-agent': USER_AGENT });
+    expect(upstream.headersSent[0]).toMatchObject({ 'user-agent': USER_AGENT });
   });
 
-  it('asks Met Éireann once while the shared copy is fresh', async () => {
-    const upstream = fakeFetch({ [FORECAST_URL]: () => new Response(xml) });
-    const openCache = memoryCache();
+  it('serves the shared copy while it is fresh, even after Met Éireann changes', async () => {
+    const upstream = fakeUpstream({ [FORECAST_URL]: forecastOf('2026-12-08T12:00:00Z', 'Cloud') });
     const handler = createForecastHandler({
       ...HOWTH,
       userAgent: USER_AGENT,
-      openCache,
+      openCache: memoryCache(),
       ...upstream,
     });
     await handler();
-    const second = await handler();
-    expect(upstream.calls).toHaveLength(1);
-    expect(await second.json()).toMatchObject({ hours: [{ condition: 'overcast' }] });
+    upstream.answers[FORECAST_URL] = forecastOf('2026-12-08T12:00:00Z', 'Rain');
+    expect(await (await handler()).json()).toMatchObject({ hours: [{ condition: 'overcast' }] });
   });
 
-  it('answers 502 with no hours, uncached, when Met Éireann fails', async () => {
-    const upstream = fakeFetch({});
-    const openCache = memoryCache();
+  it('answers 502 when Met Éireann fails, and recovers on the next request', async () => {
+    const upstream = fakeUpstream({});
     const handler = createForecastHandler({
       ...HOWTH,
       userAgent: USER_AGENT,
-      openCache,
+      openCache: memoryCache(),
+      ...upstream,
+    });
+    const failed = await handler();
+    expect(failed.status).toBe(502);
+    expect(failed.headers.get('cache-control')).toBe('public, max-age=60');
+    expect(await failed.json()).toEqual({ hours: [] });
+    upstream.answers[FORECAST_URL] = forecastOf('2026-12-08T12:00:00Z', 'Sun');
+    const recovered = await handler();
+    expect(recovered.status).toBe(200);
+    expect(await recovered.json()).toMatchObject({ hours: [{ condition: 'clear' }] });
+  });
+
+  it('keeps a separate shared copy for each limit', async () => {
+    const xml = forecastXml(
+      hourXml('2026-12-08T12:00:00Z', 'Cloud', 3),
+      hourXml('2026-12-08T13:00:00Z', 'Cloud', 3)
+    );
+    const upstream = fakeUpstream({ [FORECAST_URL]: () => new Response(xml) });
+    const openCache = memoryCache();
+    const base = { ...HOWTH, userAgent: USER_AGENT, openCache, ...upstream };
+    await createForecastHandler({ ...base, limit: 2 })();
+    const one = await createForecastHandler({ ...base, limit: 1 })();
+    expect(await one.json()).toMatchObject({ hours: [{ time: '2026-12-08T12:00:00Z' }] });
+  });
+
+  it('still answers when the runtime cache fails', async () => {
+    const upstream = fakeUpstream({ [FORECAST_URL]: forecastOf('2026-12-08T12:00:00Z', 'Fog') });
+    const handler = createForecastHandler({
+      ...HOWTH,
+      userAgent: USER_AGENT,
+      openCache: brokenCache,
       ...upstream,
     });
     const response = await handler();
-    expect(response.status).toBe(502);
-    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
-    expect(await response.json()).toEqual({ hours: [] });
-    await handler();
-    expect(upstream.calls).toHaveLength(2);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ hours: [{ condition: 'fog' }] });
   });
 });
 
 describe('createWarningsHandler', () => {
-  const CAP_URL = 'https://cap.met.ie/a.xml';
-  const RSS_URL = 'https://www.met.ie/warningsxml/rss.xml';
+  function warningsFeed(...links: string[]): Answers {
+    return { [RSS_URL]: () => new Response(rssWith(...links)), [CAP_URL]: () => new Response(CAP) };
+  }
 
   it('answers with the current warnings from the CAP files the feed links to', async () => {
-    const upstream = fakeFetch({
-      [RSS_URL]: () => new Response(rssWith(CAP_URL)),
-      [CAP_URL]: () => new Response(CAP),
-    });
+    const upstream = fakeUpstream(warningsFeed(CAP_URL));
     const handler = createWarningsHandler({
       userAgent: USER_AGENT,
       now: () => '2026-12-08T12:00:00Z',
@@ -113,11 +149,19 @@ describe('createWarningsHandler', () => {
     });
   });
 
-  it('drops a cached warning once it has expired', async () => {
-    const upstream = fakeFetch({
-      [RSS_URL]: () => new Response(rssWith(CAP_URL)),
-      [CAP_URL]: () => new Response(CAP),
+  it('never lets a visitor keep a warning past its expiry', async () => {
+    const upstream = fakeUpstream(warningsFeed(CAP_URL));
+    const handler = createWarningsHandler({
+      userAgent: USER_AGENT,
+      // The warning expires at 06:00, two minutes on.
+      now: () => '2026-12-09T05:58:00Z',
+      ...upstream,
     });
+    expect((await handler()).headers.get('cache-control')).toBe('public, max-age=120');
+  });
+
+  it('drops a shared copy of a warning once it has expired', async () => {
+    const upstream = fakeUpstream(warningsFeed(CAP_URL));
     let now = '2026-12-09T05:59:00Z';
     const handler = createWarningsHandler({
       userAgent: USER_AGENT,
@@ -127,18 +171,34 @@ describe('createWarningsHandler', () => {
     });
     expect(await (await handler()).json()).toMatchObject({ warnings: [{ event: 'Small Craft' }] });
     now = '2026-12-09T06:00:00Z';
-    expect(await (await handler()).json()).toEqual({ warnings: [] });
-    expect(upstream.calls).toHaveLength(2);
+    const expired = await handler();
+    expect(expired.status).toBe(200);
+    expect(await expired.json()).toEqual({ warnings: [] });
   });
 
-  it('fails the whole set with a 502 when one CAP file fails', async () => {
-    const upstream = fakeFetch({
-      [RSS_URL]: () => new Response(rssWith(CAP_URL, 'https://cap.met.ie/missing.xml')),
-      [CAP_URL]: () => new Response(CAP),
-    });
+  const failures: [string, Answers, number][] = [
+    ['one CAP file fails', warningsFeed(CAP_URL, 'https://cap.met.ie/missing.xml'), 45],
+    [
+      'a CAP file is malformed',
+      {
+        ...warningsFeed(CAP_URL),
+        [CAP_URL]: () => new Response(CAP.replace(/<expires>.*<\/expires>/, '')),
+      },
+      45,
+    ],
+    [
+      'the feed lists more warnings than the limit',
+      warningsFeed(CAP_URL, 'https://cap.met.ie/b.xml'),
+      1,
+    ],
+  ];
+
+  it.each(failures)('fails the whole set with a 502 when %s', async (_label, answers, max) => {
+    const upstream = fakeUpstream(answers);
     const handler = createWarningsHandler({
       userAgent: USER_AGENT,
       now: () => '2026-12-08T12:00:00Z',
+      maxWarnings: max,
       ...upstream,
     });
     const response = await handler();

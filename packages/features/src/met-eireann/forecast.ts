@@ -98,9 +98,9 @@ export function parseForecast(xml: string, limit = 12): ForecastHour[] {
     const speed = windAt.get(time) ?? windAt.get(to);
     if (speed === undefined || !Number.isFinite(speed)) continue;
     hours.push({ time, condition: conditionFromSymbol(symbol), wind: windFromSpeed(speed) });
-    if (hours.length >= limit) break;
   }
-  return hours.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  hours.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  return hours.slice(0, Math.max(0, limit));
 }
 
 /** The forecast hour that covers `now`, or undefined once the forecast has run out. */
@@ -112,9 +112,19 @@ export function hourAt(hours: readonly ForecastHour[], now: DateInput): Forecast
   });
 }
 
-/** Type guard for one hour of forecast JSON from an API. */
+function isInstant(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    toDate(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Type guard for one hour of forecast JSON from an API. `time` must be an ISO instant. */
 export function isForecastHour(value: unknown): value is ForecastHour {
-  if (!isRecord(value) || typeof value.time !== 'string') return false;
+  if (!isRecord(value) || !isInstant(value.time)) return false;
   const { condition, wind } = value;
   return (
     SKY_CONDITIONS.some((known) => known === condition) &&

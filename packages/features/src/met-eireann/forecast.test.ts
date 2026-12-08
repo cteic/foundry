@@ -80,6 +80,20 @@ describe('parseForecast', () => {
     expect(parseForecast('<html>503</html>')).toEqual([]);
   });
 
+  it('keeps the earliest hours when the XML lists them out of order', () => {
+    const xml = forecastXml(
+      hourXml('2026-12-08T14:00:00Z', 'Rain', 3),
+      hourXml('2026-12-08T12:00:00Z', 'Sun', 3)
+    );
+    expect(parseForecast(xml, 1)).toEqual([
+      { time: '2026-12-08T12:00:00Z', condition: 'clear', wind: 'calm' },
+    ]);
+  });
+
+  it('returns nothing for a limit of 0', () => {
+    expect(parseForecast(forecastXml(hourXml('2026-12-08T12:00:00Z', 'Sun', 3)), 0)).toEqual([]);
+  });
+
   it('stops at the limit', () => {
     const hours = Array.from({ length: 20 }, (_, i) =>
       hourXml(new Date(Date.UTC(2026, 11, 8, i)).toISOString().replace('.000', ''), 'Cloud', 3)
@@ -105,16 +119,19 @@ describe('hourAt', () => {
 
 describe('isForecastHour', () => {
   it('accepts a well-formed hour and rejects unknown values', () => {
-    expect(isForecastHour({ time: 'x', condition: 'fog', wind: 'calm' })).toBe(true);
-    expect(isForecastHour({ time: 'x', condition: 'hail', wind: 'calm' })).toBe(false);
+    const time = '2026-12-08T12:00:00Z';
+    expect(isForecastHour({ time, condition: 'fog', wind: 'calm' })).toBe(true);
+    expect(isForecastHour({ time, condition: 'hail', wind: 'calm' })).toBe(false);
+    expect(isForecastHour({ time: 'x', condition: 'fog', wind: 'calm' })).toBe(false);
     expect(isForecastHour('fog')).toBe(false);
   });
 });
 
 describe('readHours', () => {
   it('keeps well-formed hours from a response body', () => {
-    const body = { hours: [{ time: 'x', condition: 'rain', wind: 'windy' }, { time: 1 }] };
-    expect(readHours(body)).toEqual([{ time: 'x', condition: 'rain', wind: 'windy' }]);
+    const hour = { time: '2026-12-08T12:00:00Z', condition: 'rain', wind: 'windy' };
+    const body = { hours: [hour, { ...hour, time: 'x' }, { time: 1 }] };
+    expect(readHours(body)).toEqual([hour]);
     expect(readHours({ hours: 'nope' })).toEqual([]);
   });
 });

@@ -29,6 +29,17 @@ export function plainText(escapedHtml: string): string {
   return decodeEntities(text).trim();
 }
 
+/** The trimmed text of every `<name>` element, in order. */
+export function tags(xml: string, name: string): string[] {
+  const pattern = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'g');
+  return [...xml.matchAll(pattern)].map(([, text = '']) => text.trim());
+}
+
+/** The first `<info>` block, or the whole alert when it has none. Later blocks repeat it in other languages. */
+export function firstInfo(xml: string): string {
+  return /<info>[\s\S]*?<\/info>/.exec(xml)?.[0] ?? xml;
+}
+
 /** The trimmed text of the first `<name>` element, or undefined when there is none. */
 export function tag(xml: string, name: string): string | undefined {
   const match = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(xml);

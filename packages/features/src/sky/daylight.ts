@@ -91,7 +91,8 @@ export function isDaylightHour(hourStart: DateInput, location: GeoPoint): boolea
   const start = timeOrNaN(hourStart);
   if (Number.isNaN(start)) return false;
   const times = sunTimes(start + HOUR_MS / 2, location);
-  if (times.allDay) return true;
+  // Near polar day the hour can cross into a solar day with a sunset, so check both ends too.
+  if (times.allDay) return isDaylight(start, location) && isDaylight(start + HOUR_MS, location);
   if (times.sunrise === undefined || times.sunset === undefined) return false;
   return start >= times.sunrise && start + HOUR_MS <= times.sunset;
 }

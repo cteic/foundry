@@ -53,6 +53,11 @@ describe('isDaylightHour', () => {
     expect(isDaylightHour('2026-10-22T08:00:00Z', DONABATE)).toBe(true);
   });
 
+  it('keeps the whole-hour rule when the hour crosses into a day with no sunset', () => {
+    expect(isDaylightHour('2026-05-08T23:45:00Z', { latitude: 71.86, longitude: 0 })).toBe(false);
+    expect(isDaylightHour('2026-06-27T23:15:00Z', { latitude: 65.84, longitude: 0 })).toBe(false);
+  });
+
   it('fails closed for an invalid date and polar night, and allows midnight sun', () => {
     expect(isDaylightHour('invalid', DONABATE)).toBe(false);
     const svalbard = { latitude: 78, longitude: 15 };

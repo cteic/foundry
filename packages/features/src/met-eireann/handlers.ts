@@ -1,11 +1,11 @@
-import type { DateInput } from '@cteic/utils';
+import { toDate, type DateInput } from '@cteic/utils';
 
 import { cachedJson, jsonResponse, runtimeCache, type OpenCache } from './edge-cache.ts';
 import { forecastUrl, parseForecast } from './forecast.ts';
 import {
   capLinks,
   currentWarnings,
-  parseCap,
+  readCap,
   readWarnings,
   WARNINGS_RSS,
   type WeatherWarning,
@@ -45,7 +45,11 @@ export interface ForecastHandlerOptions extends HandlerOptions {
 export interface WarningsHandlerOptions extends HandlerOptions {
   /** The current moment, read on every request to drop warnings that have expired. */
   now: () => DateInput;
-  /** The most CAP files to read. Defaults to 30. */
+  /**
+   * The most CAP files to read. Defaults to 45, which with the RSS request
+   * fits Cloudflare's 50 subrequests per request on the free plan. A feed with
+   * more links fails with a 502, so a warning is never silently left out.
+   */
   maxWarnings?: number;
 }
 
@@ -62,14 +66,15 @@ function headersFor(userAgent: string): Record<string, string> {
 export function createForecastHandler(options: ForecastHandlerOptions): JsonHandler {
   const load = options.fetch ?? fetch;
   const url = forecastUrl(options);
+  const limit = options.limit ?? 12;
   const key =
     options.cacheKey ??
-    `met-eireann-forecast-${options.latitude.toFixed(4)}-${options.longitude.toFixed(4)}`;
+    `met-eireann-forecast-${options.latitude.toFixed(4)}-${options.longitude.toFixed(4)}-${String(limit)}`;
   async function loadForecast(): Promise<Response> {
     try {
       const upstream = await load(url, { headers: headersFor(options.userAgent) });
       if (!upstream.ok) return jsonResponse({ hours: [] }, 502, 60);
-      const hours = parseForecast(await upstream.text(), options.limit);
+      const hours = parseForecast(await upstream.text(), limit);
       return jsonResponse({ hours }, hours.length > 0 ? 200 : 502, 60);
     } catch {
       return jsonResponse({ hours: [] }, 502, 60);
@@ -87,25 +92,39 @@ export function createForecastHandler(options: ForecastHandlerOptions): JsonHand
     );
 }
 
+const DEFAULT_MAX_WARNINGS = 45;
+
+/** Seconds until the earliest warning in a body expires, or Infinity when there is none. */
+function secondsToFirstExpiry(body: unknown, now: number): number {
+  const expiries = readWarnings(body).map((warning) => Date.parse(warning.expires));
+  return expiries.length === 0 ? Infinity : (Math.min(...expiries) - now) / 1000;
+}
+
 /**
  * `GET` handler for `{ warnings: WeatherWarning[] }`: Met Éireann's current
  * warnings, soonest first. The edge refreshes them every 5 minutes, and every
- * response drops any that have expired since. If any CAP file fails, the
- * whole set fails with a 502, so a warning is never silently missing.
+ * response drops any that have expired since. A visitor's copy never outlives
+ * the earliest expiry in it. If any CAP file fails or is malformed, or the
+ * feed lists more than `maxWarnings`, the whole set fails with a 502, so a
+ * warning is never silently missing.
  */
 export function createWarningsHandler(options: WarningsHandlerOptions): JsonHandler {
   const load = options.fetch ?? fetch;
   const headers = headersFor(options.userAgent);
+  const maxWarnings = options.maxWarnings ?? DEFAULT_MAX_WARNINGS;
   async function loadWarning(link: string): Promise<WeatherWarning | undefined> {
     const response = await load(link, { headers });
     if (!response.ok) throw new Error(`CAP ${String(response.status)}`);
-    return parseCap(await response.text());
+    const outcome = readCap(await response.text());
+    if (outcome.kind === 'malformed') throw new Error(`Malformed CAP ${link}`);
+    return outcome.kind === 'warning' ? outcome.warning : undefined;
   }
   async function loadWarnings(): Promise<Response> {
     try {
       const rss = await load(WARNINGS_RSS, { headers });
       if (!rss.ok) return jsonResponse({ warnings: [] }, 502, 60);
-      const links = capLinks(await rss.text()).slice(0, options.maxWarnings ?? 30);
+      const links = capLinks(await rss.text());
+      if (links.length > maxWarnings) return jsonResponse({ warnings: [] }, 502, 60);
       const parsed = await Promise.all(links.map(loadWarning));
       const warnings = parsed.filter((warning) => warning !== undefined);
       return jsonResponse({ warnings }, 200, 60);
@@ -113,15 +132,18 @@ export function createWarningsHandler(options: WarningsHandlerOptions): JsonHand
       return jsonResponse({ warnings: [] }, 502, 60);
     }
   }
-  return () =>
-    cachedJson(
+  return () => {
+    const now = toDate(options.now()).getTime();
+    return cachedJson(
       {
-        key: options.cacheKey ?? 'met-eireann-warnings',
+        key: options.cacheKey ?? `met-eireann-warnings-${String(maxWarnings)}`,
         edgeSeconds: options.edgeSeconds ?? 5 * 60,
         browserSeconds: options.browserSeconds ?? 5 * 60,
         openCache: options.openCache ?? runtimeCache(),
-        transform: (body) => ({ warnings: currentWarnings(readWarnings(body), options.now()) }),
+        transform: (body) => ({ warnings: currentWarnings(readWarnings(body), now) }),
+        browserSecondsFor: (body) => secondsToFirstExpiry(body, now),
       },
       loadWarnings
     );
+  };
 }

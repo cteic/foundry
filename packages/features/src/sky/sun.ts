@@ -44,7 +44,9 @@ export function sunPosition(at: DateInput, location: GeoPoint): SunPosition {
     0.000907 * Math.sin(2 * gamma) -
     0.002697 * Math.cos(3 * gamma) +
     0.00148 * Math.sin(3 * gamma);
-  const hourAngleDeg = (hour * 60 + eqTime + 4 * location.longitude) / 4 - 180;
+  const rawHourAngleDeg = (hour * 60 + eqTime + 4 * location.longitude) / 4 - 180;
+  // Wrap into [-180, 180) so the sign means before or after local solar noon at any longitude.
+  const hourAngleDeg = ((((rawHourAngleDeg + 180) % 360) + 360) % 360) - 180;
   const latitude = location.latitude * RAD;
   const cosZenith =
     Math.sin(latitude) * Math.sin(declination) +

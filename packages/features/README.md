@@ -155,7 +155,7 @@ The moon phase counts from a known new moon with the mean cycle length. It can b
 
 Parsers for Met Éireann's point forecast and weather warnings, and request handlers that serve them as JSON. They use regular expressions, not `DOMParser`, so they run in Cloudflare Workers, Node and React Native.
 
-Met Éireann's licence for live forecast data has conditions. A site that shows the forecast must also show Met Éireann's current weather warnings, kept up to date and unchanged, and must carry Met Éireann's attribution statements. Read the licence before you ship. `parseCap` keeps every field the licence names as Met Éireann sent it. It only turns the description's HTML into plain text.
+Met Éireann's licence for live forecast data has conditions. A site that shows the forecast must also show Met Éireann's current weather warnings, kept up to date and unchanged, and must carry Met Éireann's attribution statements. Read the licence before you ship. `parseCap` keeps every field the licence names as Met Éireann sent it. It only turns the description's HTML into plain text, and joins a warning's areas with semicolons when it names more than one.
 
 | Export                                  | What it does                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------ |
@@ -166,6 +166,7 @@ Met Éireann's licence for live forecast data has conditions. A site that shows 
 | `hourAt(hours, now)`                    | The forecast hour that covers `now`, or undefined                              |
 | `capLinks(rss)`                         | The CAP links in the warnings RSS feed, from `cap.met.ie` only, once each      |
 | `parseCap(xml)`                         | One Yellow, Orange or Red warning. Undefined for a cancellation or exercise    |
+| `readCap(xml)`                          | `warning`, `ignored` (exercise, cancellation, below Yellow) or `malformed`     |
 | `currentWarnings(warnings, now)`        | Drops expired warnings and puts the soonest onset first                        |
 | `irishDateTime(iso, { timeZone })`      | `Tue 8 Dec, 10:00` in the time zone, the same in every runtime                 |
 | `readHours(body)`, `readWarnings(body)` | Type guards over a JSON response body. Malformed entries are dropped           |
@@ -174,7 +175,7 @@ Met Éireann's licence for live forecast data has conditions. A site that shows 
 
 ### Request handlers
 
-Each handler takes no arguments and returns a `Promise<Response>`. It calls Met Éireann itself, so visitors' IP addresses never reach Met Éireann. Where the runtime has the Cache API, as Cloudflare Workers and Pages do, one parsed copy is shared by every visitor. A failed upstream request answers 502 and is not cached.
+Each handler takes no arguments and returns a `Promise<Response>`. It calls Met Éireann itself, so visitors' IP addresses never reach Met Éireann. Where the runtime has the Cache API, as Cloudflare Workers and Pages do, one parsed copy is shared by every visitor. A failed upstream request answers 502. The shared copy never holds a failure, but browsers and other caches may reuse the 502 for 60 seconds. A cache that fails to open, read or write never stops a response: the handler asks Met Éireann instead.
 
 ```ts
 // functions/api/weather.ts, a Cloudflare Pages Function
@@ -197,7 +198,7 @@ export const onRequestGet = createWarningsHandler({
 });
 ```
 
-The warnings handler reads `now` on every request, so the shared copy never serves a warning after it expires. If any CAP file fails to load, the whole set fails, so a warning is never silently missing.
+The warnings handler reads `now` on every request, so the shared copy never serves a warning after it expires, and a visitor's copy lasts no longer than the earliest expiry in it. The whole set fails with a 502 if any CAP file fails to load or is malformed, or if the feed lists more than `maxWarnings` (default 45, which fits Cloudflare's 50 subrequests per request on the free plan). So a warning is never silently missing.
 
 In the browser, read the body with the type guards:
 

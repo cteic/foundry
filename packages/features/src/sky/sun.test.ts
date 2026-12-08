@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DONABATE, HOWTH } from './fixtures.ts';
+import { DONABATE, HOWTH, SYDNEY } from './fixtures.ts';
 import { isMoonPhase, SKY_PHASES, skyPhase, sunLift, sunPosition } from './sun.ts';
 import type { GeoPoint } from './types.ts';
 
@@ -37,6 +37,16 @@ describe('skyPhase over Donabate', () => {
     ['a late November sunrise', '2026-11-27T08:20:00Z', 'sunrise'],
   ])('makes %s the %s phase', (_label, iso, phase) => {
     expect(phaseAt(iso, DONABATE)).toBe(phase);
+  });
+});
+
+describe('skyPhase far from Greenwich', () => {
+  it('makes dawn in Sydney predawn, though it is the previous evening in UTC', () => {
+    expect(phaseAt('2026-12-21T18:30:00Z', SYDNEY)).toBe('predawn');
+  });
+
+  it('makes evening in Hawaii sunset, though it is the next morning in UTC', () => {
+    expect(phaseAt('2026-06-21T04:30:00Z', { latitude: 21.3, longitude: -157.8 })).toBe('sunset');
   });
 });
 

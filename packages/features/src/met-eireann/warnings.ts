@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, toDate, type DateInput } from '@cteic/utils';
 
-import { decodeEntities, plainText, tag } from './cap.ts';
+import { decodeEntities, firstInfo, plainText, tag, tags } from './cap.ts';
 import { isRecord } from './guards.ts';
 
 /**
@@ -41,18 +41,13 @@ export function capLinks(rss: string): string[] {
   return [...new Set(links.filter((link) => link.startsWith(CAP_HOST)))];
 }
 
-function warningLevel(xml: string): WarningLevel | undefined {
-  const awareness = /<valueName>awareness_level<\/valueName>\s*<value>([^<]+)<\/value>/.exec(xml);
-  const named = awareness?.[1]?.toLowerCase() ?? '';
-  return WARNING_LEVELS.find((level) => named.includes(level));
-}
+const AWARENESS_LEVEL = /<valueName>awareness_level<\/valueName>\s*<value>([^<]+)<\/value>/;
 
 /** Each required warning field and the CAP element it comes from. */
 const CAP_FIELDS = [
   ['id', 'identifier'],
   ['event', 'event'],
   ['headline', 'headline'],
-  ['area', 'areaDesc'],
   ['severity', 'severity'],
   ['certainty', 'certainty'],
   ['issued', 'sent'],
@@ -77,19 +72,48 @@ function capFields(xml: string): CapFields | undefined {
   return hasEveryField(fields) ? fields : undefined;
 }
 
-/** One CAP alert, or undefined when it is not an actual Yellow, Orange or Red warning. */
-export function parseCap(xml: string): WeatherWarning | undefined {
-  if (tag(xml, 'status') !== 'Actual' || tag(xml, 'msgType') === 'Cancel') return undefined;
+/** Every area the first `info` block names, once each, joined with semicolons. */
+function capArea(xml: string): string | undefined {
+  const areas = [...new Set(tags(firstInfo(xml), 'areaDesc').map(decodeEntities))];
+  return areas.length === 0 ? undefined : areas.join('; ');
+}
+
+/**
+ * What a CAP file holds: a warning to show, an alert to leave out on purpose
+ * (an exercise, a cancellation, or a level below Yellow), or a malformed file
+ * that is missing something a warning needs.
+ */
+export type CapOutcome =
+  { kind: 'warning'; warning: WeatherWarning } | { kind: 'ignored' } | { kind: 'malformed' };
+
+function isIgnored(xml: string): boolean {
+  return tag(xml, 'status') !== 'Actual' || tag(xml, 'msgType') === 'Cancel';
+}
+
+function awarenessLevel(xml: string): WarningLevel | 'other' | undefined {
+  const named = AWARENESS_LEVEL.exec(xml)?.[1]?.toLowerCase();
+  if (named === undefined) return undefined;
+  return WARNING_LEVELS.find((level) => named.includes(level)) ?? 'other';
+}
+
+/** Reads one CAP file and says whether it is a warning, ignored or malformed. */
+export function readCap(xml: string): CapOutcome {
+  if (tag(xml, 'status') === undefined) return { kind: 'malformed' };
+  if (isIgnored(xml)) return { kind: 'ignored' };
+  const level = awarenessLevel(xml);
+  if (level === 'other') return { kind: 'ignored' };
   const fields = capFields(xml);
-  const level = warningLevel(xml);
-  if (fields === undefined || level === undefined) return undefined;
-  const { id, event, headline, area, severity, certainty, issued, onset, expires } = fields;
-  return {
+  const area = capArea(xml);
+  if (level === undefined || fields === undefined || area === undefined) {
+    return { kind: 'malformed' };
+  }
+  const { id, event, headline, severity, certainty, issued, onset, expires } = fields;
+  const warning: WeatherWarning = {
     id,
     event: decodeEntities(event),
     headline: decodeEntities(headline),
     description: plainText(tag(xml, 'description') ?? ''),
-    area: decodeEntities(area),
+    area,
     severity,
     certainty,
     level,
@@ -97,6 +121,13 @@ export function parseCap(xml: string): WeatherWarning | undefined {
     onset,
     expires,
   };
+  return { kind: 'warning', warning };
+}
+
+/** One CAP alert, or undefined when it is not an actual Yellow, Orange or Red warning. */
+export function parseCap(xml: string): WeatherWarning | undefined {
+  const outcome = readCap(xml);
+  return outcome.kind === 'warning' ? outcome.warning : undefined;
 }
 
 /** Warnings that have not expired at `now`, soonest onset first. */

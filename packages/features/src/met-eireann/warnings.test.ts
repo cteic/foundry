@@ -8,6 +8,7 @@ import {
   irishDateTime,
   isWeatherWarning,
   parseCap,
+  readCap,
   readWarnings,
   type WeatherWarning,
 } from './warnings.ts';
@@ -33,6 +34,33 @@ describe('parseCap', () => {
     expect(parseCap(CAP.replace('<msgType>Update', '<msgType>Cancel'))).toBeUndefined();
     expect(parseCap(CAP.replace('<status>Actual', '<status>Exercise'))).toBeUndefined();
     expect(parseCap(CAP.replace('2; yellow; Moderate', '1; green; Minor'))).toBeUndefined();
+  });
+});
+
+describe('readCap', () => {
+  it('reads a warning, ignores alerts left out on purpose, and flags a malformed file', () => {
+    expect(readCap(CAP).kind).toBe('warning');
+    expect(readCap(CAP.replace('<status>Actual', '<status>Exercise')).kind).toBe('ignored');
+    expect(readCap(CAP.replace('2; yellow; Moderate', '1; green; Minor')).kind).toBe('ignored');
+    expect(readCap(CAP.replace(/<expires>.*<\/expires>/, '')).kind).toBe('malformed');
+    expect(readCap('<html>503</html>').kind).toBe('malformed');
+  });
+
+  it('keeps every area the warning names', () => {
+    const twoAreas = CAP.replace(
+      '</area>',
+      '</area><area><areaDesc>From Wicklow Head to Carnsore Point</areaDesc></area>'
+    );
+    expect(parseCap(twoAreas)?.area).toBe(
+      'From Slyne Head to Fair Head to Wicklow Head; From Wicklow Head to Carnsore Point'
+    );
+  });
+
+  it('reads the areas from the first info block only', () => {
+    const irish = '<info><areaDesc>Ó Cheann Léime</areaDesc></info></alert>';
+    expect(parseCap(CAP.replace('</alert>', irish))?.area).toBe(
+      'From Slyne Head to Fair Head to Wicklow Head'
+    );
   });
 });
 

@@ -38,30 +38,63 @@ export interface CachedJsonOptions {
   openCache?: OpenCache | undefined;
   /** Runs on every response body, cached or fresh, before it is sent. */
   transform?: (body: unknown) => unknown;
+  /** Shortens each visitor's copy for a body, such as to the earliest expiry in it. */
+  browserSecondsFor?: (body: unknown) => number;
 }
 
-/** A failed load is cached by the browser for this long, so it retries soon. */
+/** A failed load may be reused downstream for this long, so visitors retry soon. */
 const FAILURE_SECONDS = 60;
+
+/** The cache, or undefined when it cannot be opened. A broken cache never stops a response. */
+async function openQuietly(options: CachedJsonOptions): Promise<EdgeCache | undefined> {
+  try {
+    return await options.openCache?.(options.key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function matchQuietly(cache: EdgeCache, request: Request): Promise<Response | undefined> {
+  try {
+    return await cache.match(request);
+  } catch {
+    return undefined;
+  }
+}
+
+async function putQuietly(cache: EdgeCache, request: Request, stored: Response): Promise<void> {
+  try {
+    await cache.put(request, stored);
+  } catch {
+    // The visitor still gets the fresh response. The next request tries the cache again.
+  }
+}
+
+function maxAgeFor(options: CachedJsonOptions, response: Response, body: unknown): number {
+  if (!response.ok) return FAILURE_SECONDS;
+  const limit = options.browserSecondsFor?.(body) ?? options.browserSeconds;
+  return Math.max(0, Math.min(options.browserSeconds, Math.floor(limit)));
+}
 
 /**
  * Serves `load`'s JSON body from the shared cache, calling `load` only when the
- * cached copy has expired. A failed load (status not ok) is passed on, not cached.
+ * cached copy has expired. A failed load (status not ok) is passed on, not
+ * stored in the shared cache, and may be reused downstream for 60 seconds.
  */
 export async function cachedJson(
   options: CachedJsonOptions,
   load: () => Promise<Response>
 ): Promise<Response> {
-  const cache = await options.openCache?.(options.key);
+  const cache = await openQuietly(options);
   const request = new Request(`https://cache.internal/${encodeURIComponent(options.key)}`);
-  const cached = await cache?.match(request);
+  const cached = cache === undefined ? undefined : await matchQuietly(cache, request);
   const response = cached ?? (await load());
   if (cache !== undefined && cached === undefined && response.ok) {
     const stored = new Response(response.clone().body, response);
     stored.headers.set('cache-control', `public, max-age=${String(options.edgeSeconds)}`);
-    await cache.put(request, stored);
+    await putQuietly(cache, request, stored);
   }
   const body: unknown = await response.json();
   const sent = options.transform === undefined ? body : options.transform(body);
-  const maxAge = response.ok ? options.browserSeconds : FAILURE_SECONDS;
-  return jsonResponse(sent, response.status, maxAge);
+  return jsonResponse(sent, response.status, maxAgeFor(options, response, sent));
 }
