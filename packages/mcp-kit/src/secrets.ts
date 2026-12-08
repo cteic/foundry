@@ -6,7 +6,7 @@ const NAME_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/;
 const encoder = new TextEncoder();
 
 /**
- * The secret values this process holds: API keys, tokens, credentials, preimages. Register each
+ * The secret values this process holds: API keys, tokens, credentials, signing keys. Register each
  * one when it is loaded. The registry knows the common encodings of each value too, so a key that
  * reaches a log base64- or URL-encoded is still caught.
  *
@@ -69,4 +69,4 @@ function encodedForms(value: string): Set<string> {
 
 /** Object keys whose values are redacted whatever they hold, as a second line behind the registry. */
 export const SECRET_KEY_PATTERN =
-  /pass(word|phrase)?$|secret|token|api[-_]?key|authori[sz]ation|cookie|credential|preimage|private[-_]?key|mnemonic|seed/i;
+  /pass(word|phrase)?$|secret|token|api[-_]?key|authori[sz]ation|cookie|credential|private[-_]?key|mnemonic|seed/i;

@@ -1,7 +1,7 @@
 /**
- * Amounts are integers in the smallest unit the resource has: millisatoshi, cents, tokens,
- * API credits. Never a float, never a rounded larger unit: 30 charges of 999 msat are 29,970
- * msat, not 0 sat.
+ * Amounts are integers in the smallest unit the resource has: cents, thousandths of a credit,
+ * tokens. Never a float, never a rounded larger unit: 30 charges of 999 thousandths are 29,970
+ * thousandths, not 0 whole units.
  */
 export type Amount = bigint;
 

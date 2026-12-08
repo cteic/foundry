@@ -32,7 +32,7 @@ pnpm add @cteic/mcp-kit
 
 1. **A summary is the server's own sentence.** `summary` is a tagged template: numbers, bigints, booleans and `trusted()` strings only. `` summary`Got ${upstreamText}` `` does not compile. `toolResult` also refuses a summary that repeats a field marked untrusted, newlines and hidden characters included.
 2. **Third-party text is data.** `sanitiseUntrusted` reveals or removes control, bidi, zero-width, tag and other invisible characters, and caps the size in bytes. `toolResult` puts each untrusted field in a fence whose closing marker carries a random id, so text inside cannot end it.
-3. **Amounts are `bigint` in the smallest unit.** 30 charges of 999 msat are 29,970 msat, never 0 sat.
+3. **Amounts are `bigint` in the smallest unit.** 30 charges of 999 thousandths are 29,970 thousandths, never 0 whole units.
 4. **Reserve before you await.** `BudgetLedger.reserve` checks and records in one synchronous step. A timeout is `markUnknown()`, which stays counted. Only `release('never_sent' | 'definitive_failure')` frees a reservation.
 5. **One writer per journal.** `openFileJournal` takes a lock file. A second server on the same state directory throws `JournalLockedError` instead of spending a budget the first one already spent.
 
