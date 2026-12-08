@@ -62,6 +62,29 @@ describe('@cteic/eslint-config bans', () => {
   );
 });
 
+describe('cteic/filename-case', () => {
+  async function filenameSeverity(file: string): Promise<unknown> {
+    const config: unknown = await createEslint().calculateConfigForFile(file);
+    if (typeof config !== 'object' || config === null || !('rules' in config)) {
+      throw new Error(`No config for ${file}`);
+    }
+    const { rules } = config;
+    if (typeof rules !== 'object' || rules === null || !('cteic/filename-case' in rules)) {
+      return undefined;
+    }
+    const entry: unknown = rules['cteic/filename-case'];
+    return Array.isArray(entry) ? entry[0] : entry;
+  }
+
+  it('is off for an Astro component, which is PascalCase by convention', async () => {
+    expect(await filenameSeverity('src/components/SiteHeader.astro')).toBe(0);
+  });
+
+  it('still reports a PascalCase TypeScript file', async () => {
+    expect(await filenameSeverity('src/components/SiteHeader.ts')).toBe(2);
+  });
+});
+
 describe('boundary', () => {
   it('reports restricted imports and globals as errors', async () => {
     const messages = await lintFixture('boundary.ts', [

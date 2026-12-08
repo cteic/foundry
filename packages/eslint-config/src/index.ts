@@ -24,6 +24,8 @@ export interface BoundaryOptions {
 
 const typeScriptFiles = ['**/*.{ts,tsx,mts,cts}'];
 
+const astroFiles = ['**/*.astro'];
+
 const testFiles = [
   '**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
   '**/__tests__/**',
@@ -169,6 +171,7 @@ export function createConfig(options: CreateConfigOptions = {}): Config[] {
         'cteic/filename-case': 'error',
       },
     },
+    { files: astroFiles, rules: { 'cteic/filename-case': 'off' } },
     ...sizeConfigs(options),
   ];
 }
