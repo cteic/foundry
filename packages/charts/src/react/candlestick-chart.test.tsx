@@ -170,6 +170,21 @@ describe('CandlestickChart indicator panes', () => {
     expect(pane).toMatch(/<path[^>]*stroke="#ff0000"/);
   });
 
+  it('draws only the last visibleCount candles with indicators already warmed up', () => {
+    const markup = renderToStaticMarkup(
+      <CandlestickChart data={waveCandles} visibleCount={10} accelerator={fastAccelerator} />
+    );
+    const pane = paneMarkup(markup, 'accelerator');
+    // 10 candle bodies plus a full pane of 10 bars: the warm-up happened off screen
+    expect(count(pane, /<rect /g)).toBe(10);
+    expect(count(markup, /<rect /g)).toBe(20);
+  });
+
+  it('draws every candle when visibleCount is larger than the data', () => {
+    const markup = renderToStaticMarkup(<CandlestickChart data={candles} visibleCount={500} />);
+    expect(count(markup, /<rect /g)).toBe(30);
+  });
+
   it('leaves both panes out unless asked for', () => {
     const markup = renderToStaticMarkup(<CandlestickChart data={candles} />);
     expect(markup).not.toContain('data-pane="accelerator"');

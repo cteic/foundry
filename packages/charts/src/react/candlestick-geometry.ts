@@ -69,6 +69,8 @@ interface GeometryOptions {
   /** Leave out to hide the pane. */
   dmiPeriod?: number | undefined;
   dmiHeight?: number | undefined;
+  /** Draw only the last `visibleCount` candles. Indicators still warm up on the full data. */
+  visibleCount?: number | undefined;
   width: number;
   height: number;
 }
@@ -169,6 +171,33 @@ function computeStudies(options: GeometryOptions) {
 
 type Studies = ReturnType<typeof computeStudies>;
 
+/** Keep the last `count` entries of every study, so they line up with the visible candles. */
+function tailStudies(studies: Studies, count: number): Studies {
+  const tail = <T>(items: T[]): T[] => items.slice(-count);
+  const { bands, dmi: lines } = studies;
+  return {
+    bands: bands && {
+      middle: tail(bands.middle),
+      upper: tail(bands.upper),
+      lower: tail(bands.lower),
+    },
+    overlays: studies.overlays.map((overlay) => ({ ...overlay, series: tail(overlay.series) })),
+    rsi: studies.rsi && tail(studies.rsi),
+    accelerator: studies.accelerator && tail(studies.accelerator),
+    dmi: lines && {
+      plusDi: tail(lines.plusDi),
+      minusDi: tail(lines.minusDi),
+      adx: tail(lines.adx),
+    },
+  };
+}
+
+/** How many candles to draw: all of them unless `visibleCount` asks for fewer. */
+function resolveVisibleCount({ data, visibleCount }: GeometryOptions): number {
+  if (visibleCount === undefined) return data.length;
+  return Math.min(Math.max(Math.floor(visibleCount), 2), data.length);
+}
+
 /** Give each visible pane a frame under the price pane: RSI, then accelerator, then DMI. */
 function layoutPanes(studies: Studies, options: GeometryOptions) {
   const slots = [
@@ -214,9 +243,11 @@ export function createCandleChartGeometry(options: GeometryOptions) {
   const { data, variant, width } = options;
   if (data.length < 2) return null;
 
-  const candles = variant === 'heikin-ashi' ? toHeikinAshi(data) : data;
-  const times = data.map((candle) => candle.time);
-  const studies = computeStudies(options);
+  // Everything is worked out on the full data, then cut to the visible tail.
+  const count = resolveVisibleCount(options);
+  const candles = (variant === 'heikin-ashi' ? toHeikinAshi(data) : data).slice(-count);
+  const times = candles.map((candle) => candle.time);
+  const studies = tailStudies(computeStudies(options), count);
   const layout = layoutPanes(studies, options);
   const { priceBottom } = layout;
   const { bands, overlays } = studies;

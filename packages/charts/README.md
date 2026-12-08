@@ -121,6 +121,8 @@ Each indicator gets its own pane under the price, and `height` covers all of the
 
 `plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the value of each visible indicator.
 
+Pass `visibleCount` to draw only the most recent candles. The indicators are still worked out on all the data, so their panes start full instead of blank while they warm up.
+
 ### Compare lines, on a linear or log axis
 
 ```tsx

@@ -57,6 +57,11 @@ export interface CandlestickChartProps {
   accelerator?: boolean | AcceleratorPaneOptions;
   /** `true` for a 14-period pane with the +DI, -DI and ADX lines. */
   dmi?: boolean | DmiOptions;
+  /**
+   * Draw only the most recent candles. Pass more data than this so the
+   * indicators have history to warm up on and their panes start full.
+   */
+  visibleCount?: number;
   /** Total height in px, indicator panes included. */
   height?: number;
   risingColor?: string;
@@ -75,14 +80,23 @@ export interface CandlestickChartProps {
 const NO_AVERAGES: MovingAverageOptions[] = [];
 
 function useChartGeometry(props: CandlestickChartProps, width: number, height: number) {
-  const { data, variant, movingAverages = NO_AVERAGES } = props;
+  const { data, variant, visibleCount, movingAverages = NO_AVERAGES } = props;
   const studies = resolveStudies(props);
   // `studies` is a new object on every render, so the memo keys on its contents.
   const studiesKey = JSON.stringify(studies);
 
   return useMemo(
-    () => createCandleChartGeometry({ data, variant, movingAverages, ...studies, width, height }),
-    [data, variant, movingAverages, studiesKey, width, height]
+    () =>
+      createCandleChartGeometry({
+        data,
+        variant,
+        movingAverages,
+        visibleCount,
+        ...studies,
+        width,
+        height,
+      }),
+    [data, variant, movingAverages, visibleCount, studiesKey, width, height]
   );
 }
 
