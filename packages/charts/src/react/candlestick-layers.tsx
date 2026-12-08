@@ -9,6 +9,7 @@ import {
   type CandleChartGeometry,
   type getCandleHover,
 } from './candlestick-geometry.js';
+import { AcceleratorPane, DmiPane } from './candlestick-pane-layers.js';
 import { Crosshair } from './crosshair.js';
 import { Grid } from './grid.js';
 import { ChartTooltip } from './tooltip.js';
@@ -112,8 +113,32 @@ interface HoverLayerProps {
   formatValue: Formatter;
 }
 
+const TOOLTIP_BASE_HEIGHT = 112;
+const TOOLTIP_LINE_HEIGHT = 18;
+
+function formatReading(value: number | null, digits: number): string {
+  return value === null ? 'n/a' : value.toFixed(digits);
+}
+
+/** One tooltip line per visible indicator, in pane order. */
+function indicatorLines(hover: Hover): string[] {
+  const lines: string[] = [];
+  if (hover.rsi !== null) lines.push(`RSI ${hover.rsi.toFixed(1)}`);
+  if (hover.accelerator !== null) {
+    lines.push(`AC ${Number(hover.accelerator.toPrecision(3)).toString()}`);
+  }
+  if (hover.dmi) {
+    lines.push(
+      `+DI ${formatReading(hover.dmi.plusDi, 1)}  -DI ${formatReading(hover.dmi.minusDi, 1)}`,
+      `ADX ${formatReading(hover.dmi.adx, 1)}`
+    );
+  }
+  return lines;
+}
+
 function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }: HoverLayerProps) {
   const tooltip = getTooltipPosition(hover.body.x, width);
+  const lines = indicatorLines(hover);
   return (
     <>
       <Crosshair
@@ -129,7 +154,7 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
         y={tooltip.y}
         visible
         width={140}
-        height={hover.rsi === null ? 112 : 130}
+        height={TOOLTIP_BASE_HEIGHT + TOOLTIP_LINE_HEIGHT * lines.length}
       >
         <div style={tooltipBodyStyle}>
           <span style={tooltipTimeStyle}>{formatTime(hover.body.candle.time)}</span>
@@ -137,7 +162,9 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
           <span>H {formatValue(hover.body.candle.high)}</span>
           <span>L {formatValue(hover.body.candle.low)}</span>
           <span style={tooltipCloseStyle}>C {formatValue(hover.body.candle.close)}</span>
-          {hover.rsi !== null && <span>RSI {hover.rsi.toFixed(1)}</span>}
+          {lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
         </div>
       </ChartTooltip>
     </>
@@ -159,6 +186,46 @@ interface CandleLayersProps extends Omit<HoverLayerProps, 'hover'> {
   bandColor: string;
   risingColor: string;
   fallingColor: string;
+  plusDiColor: string;
+  minusDiColor: string;
+  adxColor: string;
+}
+
+type IndicatorPanesProps = Pick<
+  CandleLayersProps,
+  | 'geometry'
+  | 'width'
+  | 'risingColor'
+  | 'fallingColor'
+  | 'plusDiColor'
+  | 'minusDiColor'
+  | 'adxColor'
+>;
+
+function IndicatorPanes({ geometry, width, ...colors }: IndicatorPanesProps) {
+  return (
+    <>
+      {geometry.rsi && <RsiPane pane={geometry.rsi} width={width} />}
+      {geometry.accelerator && (
+        <AcceleratorPane
+          pane={geometry.accelerator}
+          width={width}
+          barWidth={geometry.bodyWidth}
+          risingColor={colors.risingColor}
+          fallingColor={colors.fallingColor}
+        />
+      )}
+      {geometry.dmi && (
+        <DmiPane
+          pane={geometry.dmi}
+          width={width}
+          plusDiColor={colors.plusDiColor}
+          minusDiColor={colors.minusDiColor}
+          adxColor={colors.adxColor}
+        />
+      )}
+    </>
+  );
 }
 
 export function CandleLayers({
@@ -169,8 +236,7 @@ export function CandleLayers({
   formatTime,
   formatValue,
   bandColor,
-  risingColor,
-  fallingColor,
+  ...colors
 }: CandleLayersProps) {
   const priceAxes = createPriceAxes(geometry, height, { formatTime, formatValue });
   return (
@@ -183,7 +249,11 @@ export function CandleLayers({
         margin={priceAxes.margin}
       />
       {geometry.bands && <Bands bands={geometry.bands} bandColor={bandColor} />}
-      <Candles bodies={geometry.bodies} risingColor={risingColor} fallingColor={fallingColor} />
+      <Candles
+        bodies={geometry.bodies}
+        risingColor={colors.risingColor}
+        fallingColor={colors.fallingColor}
+      />
       <MovingAverageLayers overlays={geometry.overlays} />
       <Axis
         domain={geometry.yDomain}
@@ -195,7 +265,7 @@ export function CandleLayers({
         formatTick={formatValue}
       />
 
-      {geometry.rsi && <RsiPane pane={geometry.rsi} width={width} />}
+      <IndicatorPanes geometry={geometry} width={width} {...colors} />
       <Axis
         domain={geometry.xDomain}
         scale={geometry.scaleX}

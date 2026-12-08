@@ -11,6 +11,7 @@ export type {
   IndicatorSeries,
   BollingerBands,
   MacdResult,
+  DmiResult,
 } from './types.js';
 
 export {
@@ -48,3 +49,13 @@ export {
   type Band,
   type XYScales,
 } from './indicators.js';
+export {
+  medianPrice,
+  awesomeOscillator,
+  acceleratorOscillator,
+  dmi,
+  type HighLow,
+  type HighLowClose,
+  type AwesomeOptions,
+  type AcceleratorOptions,
+} from './trend-indicators.js';

@@ -14,4 +14,6 @@ export {
   type BollingerOptions,
   type MovingAverageOptions,
   type RsiOptions,
+  type AcceleratorPaneOptions,
+  type DmiOptions,
 } from './candlestick-chart.js';

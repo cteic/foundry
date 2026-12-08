@@ -104,4 +104,19 @@ export function MarketChart({ candles }: { candles: Candle[] }) {
 }
 ```
 
-Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original closing prices in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, and `macd` for custom charts.
+Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original candles in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, `macd`, `awesomeOscillator`, `acceleratorOscillator` and `dmi` for custom charts.
+
+### Heikin Ashi with the Accelerator Oscillator and DMI
+
+```tsx
+<CandlestickChart data={candles} variant="heikin-ashi" accelerator dmi height={520} />
+```
+
+Each indicator gets its own pane under the price, and `height` covers all of them. The panes together take at most half of the plot.
+
+| Pane          | What it draws                                                              | How to read the colours                                                                             |
+| ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `accelerator` | Accelerator Oscillator bars around zero. Defaults: 5, 34 and 5 periods     | A bar takes `risingColor` when it is at or above the bar before it, `fallingColor` when it is below |
+| `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
+
+`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the value of each visible indicator.

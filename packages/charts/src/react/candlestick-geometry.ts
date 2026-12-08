@@ -10,10 +10,21 @@ import {
 } from '../core/indicators.js';
 import { generateLinePath } from '../core/line.js';
 import { computeDomain, createLinearScale } from '../core/scales.js';
-import type { BollingerBands, Candle, IndicatorSeries } from '../core/types.js';
+import { acceleratorOscillator, dmi } from '../core/trend-indicators.js';
+import type { BollingerBands, Candle, DmiResult, IndicatorSeries } from '../core/types.js';
 import { at } from '../utils/at.js';
 import { chartColors } from '../utils/color.js';
 import type { CandlestickChartProps, MovingAverageOptions } from './candlestick-chart.js';
+import {
+  createDmiPane,
+  createOscillatorPane,
+  fitPaneHeights,
+  margin,
+  stackPanes,
+  type PaneFrame,
+} from './candlestick-panes.js';
+
+export { margin };
 
 interface Overlay {
   key: string;
@@ -21,8 +32,6 @@ interface Overlay {
   series: IndicatorSeries;
 }
 
-export const margin = { top: 16, right: 16, bottom: 28, left: 64 };
-const PANE_GAP = 12;
 const CANDLE_GAP_RATIO = 0.3;
 const TOOLTIP_OFFSET = 8;
 const TOOLTIP_SPAN = 148;
@@ -32,8 +41,7 @@ function definedValues(series: IndicatorSeries): number[] {
 }
 
 export function boundRsiHeight(rsiHeight: number, height: number): number {
-  const available = height - margin.top - margin.bottom - PANE_GAP;
-  return Math.max(Math.min(rsiHeight, available / 2), 0);
+  return at(fitPaneHeights([rsiHeight], height), 0);
 }
 
 export function fitCandleWidth(centres: readonly number[], plotWidth: number): number {
@@ -55,8 +63,20 @@ interface GeometryOptions {
   movingAverages: MovingAverageOptions[];
   rsiPeriod: number | undefined;
   rsiHeight: number;
+  /** Fast, slow and signal periods. Leave out to hide the pane. */
+  acceleratorPeriods?: AcceleratorPeriods | undefined;
+  acceleratorHeight?: number | undefined;
+  /** Leave out to hide the pane. */
+  dmiPeriod?: number | undefined;
+  dmiHeight?: number | undefined;
   width: number;
   height: number;
+}
+
+export interface AcceleratorPeriods {
+  fastPeriod: number;
+  slowPeriod: number;
+  signalPeriod: number;
 }
 
 function createScales(
@@ -106,10 +126,10 @@ function createBandLayers(times: number[], bands: BollingerBands, { scaleX, scal
 function createRsiPane(
   times: number[],
   series: IndicatorSeries,
-  { scaleX, priceBottom, height }: { scaleX: Scales['scaleX']; priceBottom: number; height: number }
+  { scaleX, frame }: { scaleX: Scales['scaleX']; frame: PaneFrame }
 ) {
-  const rsiTop = priceBottom + PANE_GAP;
-  const rsiBottom = height - margin.bottom;
+  const rsiTop = frame.top;
+  const rsiBottom = frame.bottom;
   const scaleRsi = createLinearScale({ domain: [0, 100], range: [rsiBottom, rsiTop] });
 
   return {
@@ -121,60 +141,113 @@ function createRsiPane(
   };
 }
 
-export function createCandleChartGeometry(options: GeometryOptions) {
-  const {
-    data,
-    variant,
-    bollingerPeriod,
-    bollingerMultiplier,
-    movingAverages,
-    rsiPeriod,
-    rsiHeight,
-    width,
-    height,
-  } = options;
-  if (data.length < 2) return null;
-
-  const candles = variant === 'heikin-ashi' ? toHeikinAshi(data) : data;
-  const times = data.map((candle) => candle.time);
+/** Work out every indicator the options ask for, from the real candles. */
+function computeStudies(options: GeometryOptions) {
+  const { data, bollingerPeriod, bollingerMultiplier, movingAverages } = options;
   const closes = data.map((candle) => candle.close);
 
-  const bands =
-    bollingerPeriod === undefined
-      ? null
-      : bollingerBands(closes, bollingerPeriod, bollingerMultiplier);
   const overlays: Overlay[] = movingAverages.map((average, i) => ({
     key: `${average.kind}-${String(average.period)}-${String(i)}`,
     color: average.color ?? at(chartColors.movingAverage, i % chartColors.movingAverage.length),
     series: average.kind === 'ema' ? ema(closes, average.period) : sma(closes, average.period),
   }));
-  const rsiSeries = rsiPeriod === undefined ? null : rsi(closes, rsiPeriod);
 
-  const priceBottom =
-    height - margin.bottom - (rsiSeries ? boundRsiHeight(rsiHeight, height) + PANE_GAP : 0);
+  return {
+    bands:
+      bollingerPeriod === undefined
+        ? null
+        : bollingerBands(closes, bollingerPeriod, bollingerMultiplier),
+    overlays,
+    rsi: options.rsiPeriod === undefined ? null : rsi(closes, options.rsiPeriod),
+    accelerator:
+      options.acceleratorPeriods === undefined
+        ? null
+        : acceleratorOscillator(data, options.acceleratorPeriods),
+    dmi: options.dmiPeriod === undefined ? null : dmi(data, options.dmiPeriod),
+  };
+}
+
+type Studies = ReturnType<typeof computeStudies>;
+
+/** Give each visible pane a frame under the price pane: RSI, then accelerator, then DMI. */
+function layoutPanes(studies: Studies, options: GeometryOptions) {
+  const slots = [
+    { shown: studies.rsi !== null, height: options.rsiHeight },
+    { shown: studies.accelerator !== null, height: options.acceleratorHeight ?? 0 },
+    { shown: studies.dmi !== null, height: options.dmiHeight ?? 0 },
+  ];
+  const visible = slots.filter((slot) => slot.shown);
+  const { priceBottom, frames } = stackPanes(
+    visible.map((slot) => slot.height),
+    options.height
+  );
+
+  let next = 0;
+  const [rsiFrame, acceleratorFrame, dmiFrame] = slots.map((slot) =>
+    slot.shown ? (frames[next++] ?? null) : null
+  );
+  return {
+    priceBottom,
+    rsiFrame: rsiFrame ?? null,
+    acceleratorFrame: acceleratorFrame ?? null,
+    dmiFrame: dmiFrame ?? null,
+  };
+}
+
+function createPanes(
+  times: number[],
+  studies: Studies,
+  { scaleX, layout }: { scaleX: Scales['scaleX']; layout: ReturnType<typeof layoutPanes> }
+) {
+  const { rsiFrame, acceleratorFrame, dmiFrame } = layout;
+  return {
+    rsi: studies.rsi && rsiFrame && createRsiPane(times, studies.rsi, { scaleX, frame: rsiFrame }),
+    accelerator:
+      studies.accelerator &&
+      acceleratorFrame &&
+      createOscillatorPane(studies.accelerator, { times, scaleX, frame: acceleratorFrame }),
+    dmi: studies.dmi && dmiFrame && createDmiPane(studies.dmi, { times, scaleX, frame: dmiFrame }),
+  };
+}
+
+export function createCandleChartGeometry(options: GeometryOptions) {
+  const { data, variant, width } = options;
+  if (data.length < 2) return null;
+
+  const candles = variant === 'heikin-ashi' ? toHeikinAshi(data) : data;
+  const times = data.map((candle) => candle.time);
+  const studies = computeStudies(options);
+  const layout = layoutPanes(studies, options);
+  const { priceBottom } = layout;
+  const { bands, overlays } = studies;
 
   const scales = createScales(candles, times, { bands, overlays, width, priceBottom });
   const { scaleX, scaleY, plotWidth } = scales;
+  const bodyWidth = fitCandleWidth(times.map(scaleX), plotWidth);
   return {
     ...scales,
     priceBottom,
-    bodies: computeCandleGeometry(candles, {
-      scaleX,
-      scaleY,
-      bodyWidth: fitCandleWidth(times.map(scaleX), plotWidth),
-    }),
+    bodyWidth,
+    bodies: computeCandleGeometry(candles, { scaleX, scaleY, bodyWidth }),
     bands: bands && createBandLayers(times, bands, scales),
     overlays: overlays.map((overlay) => ({
       key: overlay.key,
       color: overlay.color,
       path: generateLinePath(seriesToPoints(times, overlay.series), scaleX, scaleY, 'linear'),
     })),
-
-    rsi: rsiSeries && createRsiPane(times, rsiSeries, { scaleX, priceBottom, height }),
+    ...createPanes(times, studies, { scaleX, layout }),
   };
 }
 
 export type CandleChartGeometry = NonNullable<ReturnType<typeof createCandleChartGeometry>>;
+
+function dmiAt(result: DmiResult, index: number) {
+  return {
+    plusDi: result.plusDi[index] ?? null,
+    minusDi: result.minusDi[index] ?? null,
+    adx: result.adx[index] ?? null,
+  };
+}
 
 export function getCandleHover(geometry: CandleChartGeometry | null, hoverX: number | null) {
   if (!geometry || hoverX === null) return null;
@@ -191,6 +264,8 @@ export function getCandleHover(geometry: CandleChartGeometry | null, hoverX: num
   return {
     body,
     rsi: geometry.rsi?.series[nearest] ?? null,
+    accelerator: geometry.accelerator?.series[nearest] ?? null,
+    dmi: geometry.dmi ? dmiAt(geometry.dmi.result, nearest) : null,
   };
 }
 
