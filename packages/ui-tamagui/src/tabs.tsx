@@ -101,6 +101,14 @@ const TabPanelFrame = styled(View, {
   } as const,
 });
 
+/** Plain text in a panel, in the theme's text colour. A bare string would be black in dark mode. */
+const TabPanelText = styled(Text, {
+  name: 'TabPanelText',
+  fontFamily: 'body',
+  fontSize: 'md',
+  color: 'text',
+});
+
 interface TabsContextValue {
   baseId: string;
   value: string | undefined;
@@ -270,7 +278,7 @@ export function TabPanel({ value, children }: TabPanelProps) {
       tabIndex={0}
       isHidden={!isSelected}
     >
-      {children}
+      {typeof children === 'string' ? <TabPanelText>{children}</TabPanelText> : children}
     </TabPanelFrame>
   );
 }
