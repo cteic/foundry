@@ -9,6 +9,7 @@ Product repos link to these files instead of restating them. One source means on
 | [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file      |
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
 | [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
+| [mcp.md](mcp.md)                           | MCP servers: transports, tool design, untrusted text, secrets, spending, tests  |
 
 ## Link from a product repo
 
@@ -42,6 +43,14 @@ Every repo with tests also adds:
 ## Testing
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/testing.md for every test. Do not restate it here.
+```
+
+A repo with an MCP server also adds:
+
+```markdown
+## MCP servers
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/mcp.md for every MCP server. Do not restate it here.
 ```
 
 A repo with Go code also adds:
