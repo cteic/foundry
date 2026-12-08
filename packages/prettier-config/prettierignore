@@ -31,3 +31,8 @@ deno.lock
 # Every other lockfile: Cargo.lock, composer.lock, flake.lock, poetry.lock,
 # uv.lock, Gemfile.lock. Prettier parses the JSON ones, so naming them matters.
 *.lock
+
+# Agent tooling. Some coding tools generate `.agents/` (for example, skills
+# converted from `.claude/commands/*.md`). The tool owns those files and
+# rewrites them, so a format check must not fail on them.
+.agents/
