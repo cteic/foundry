@@ -181,6 +181,19 @@ test('GitHub Actions stable minors, patches and digests merge once checks pass',
   }
 });
 
+test('a pin merges on its own for any package, and Renovate does the merge', () => {
+  for (const dep of [
+    { name: 'zod', updateType: 'pin', currentVersion: '^4.1.0' },
+    { name: '@cteic/eslint-config', updateType: 'pin', currentVersion: '^0.3.0' },
+    { name: 'react', updateType: 'pin', currentVersion: '^19.2.0' },
+    { name: 'actions/example', manager: 'github-actions', updateType: 'pinDigest' },
+  ]) {
+    const result = settle(dep);
+    assert.equal(result.automerge, true, dep.name);
+    assert.equal(result.platformAutomerge, false, dep.name);
+  }
+});
+
 test('Go toolchain updates wait for review', () => {
   const rule = preset.packageRules.find((r) => r.groupName === 'go toolchain');
   assert.equal(rule.automerge, false);

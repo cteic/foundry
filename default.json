@@ -115,6 +115,12 @@
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "platformAutomerge": false
+    },
+    {
+      "description": "A pin writes the exact version or digest already installed, so no resolved version changes. Pins merge on their own once checks pass, so a new repo's first run needs no review.",
+      "matchUpdateTypes": ["pin", "pinDigest"],
+      "automerge": true,
+      "platformAutomerge": false
     }
   ]
 }
