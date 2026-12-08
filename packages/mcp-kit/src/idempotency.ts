@@ -75,6 +75,15 @@ export class IdempotencyStore<Outcome extends JsonValue> {
     return { state: 'unresolved' };
   }
 
+  /** What `begin` would find, without starting anything. */
+  peek(key: string, args: JsonValue): BeginResult<Outcome>['state'] | 'new' {
+    const known = this.#fingerprints.get(key);
+    if (known === undefined) return 'new';
+    if (known !== canonicalJson(args)) return 'conflict';
+    if (this.#outcomes.has(key)) return 'done';
+    return this.#pending.has(key) ? 'in_flight' : 'unresolved';
+  }
+
   /** Records an outcome for a key left unresolved by a restart, once a person or a lookup knows it. */
   resolve(key: string, outcome: Outcome): void {
     if (!this.#fingerprints.has(key) || this.#outcomes.has(key) || this.#pending.has(key)) {

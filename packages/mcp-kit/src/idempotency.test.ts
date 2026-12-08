@@ -84,6 +84,16 @@ describe('IdempotencyStore', () => {
     expect(store.begin('k1', { amount: 2 }).state).toBe('started');
   });
 
+  it('peeks without starting', () => {
+    const { store } = createStore();
+
+    expect(store.peek('k1', {})).toBe('new');
+    expect(store.peek('k1', {})).toBe('new');
+    store.begin('k1', {});
+    expect(store.peek('k1', {})).toBe('in_flight');
+    expect(store.peek('k1', { other: 1 })).toBe('conflict');
+  });
+
   it('refuses to settle a key twice', () => {
     const { store } = createStore();
     const begun = store.begin('k1', {});
