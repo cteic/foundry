@@ -141,6 +141,18 @@ describe('rule sets', () => {
   });
 });
 
+describe('empty patterns', () => {
+  it('allows an empty object pattern as a parameter, the Playwright fixture form', async () => {
+    expect(await lintFixture('empty-pattern-parameter.ts')).toEqual([]);
+  });
+
+  it('still reports an empty pattern outside a parameter list', async () => {
+    const messages = await lintFixture('empty-pattern.ts');
+
+    expect(messages.map((message) => message.ruleId)).toEqual(['no-empty-pattern']);
+  });
+});
+
 describe('size limits', () => {
   it('lets a test file run to 500 lines', async () => {
     expect(await lintFixture('long.spec.ts')).toEqual([]);

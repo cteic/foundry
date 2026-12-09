@@ -142,6 +142,18 @@ describe('minimal consumer', () => {
     expect(stdout).toContain('consumer smoke');
   });
 
+  it('@cteic/playwright-config/bdd: generates a suite from a Gherkin feature', async () => {
+    const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+    const bddgen = fileURLToPath(
+      new URL('dist/cli/index.js', import.meta.resolve('playwright-bdd/package.json'))
+    );
+    const options = { cwd: join(fixtureDir, 'bdd'), env: { ...process.env, CI: '' } };
+    await run(process.execPath, [bddgen], options);
+    const { stdout } = await run(process.execPath, [playwrightCli, 'test', '--list'], options);
+
+    expect(stdout).toContain('Two plus two');
+  });
+
   it('@cteic/charts: core draws paths without React, react exports components', async () => {
     const core = await import('@cteic/charts/core');
     const react = await import('@cteic/charts/react');

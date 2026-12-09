@@ -32,7 +32,7 @@ Each package is published to npm under `@cteic`.
 | `@cteic/eslint-config`     | Flat config with `enum`, `as`, non-null `!` and `any` banned as errors, plus a `boundary()` helper      |
 | `@cteic/prettier-config`   | One format config with sorted, grouped imports, plus a shared ignore list for lockfiles                 |
 | `@cteic/vitest-config`     | Node runner defaults, v8 coverage and an optional coverage floor                                        |
-| `@cteic/playwright-config` | CI retries and reporters, plus screenshot defaults for visual regression                                |
+| `@cteic/playwright-config` | CI retries and reporters, screenshot defaults for visual regression, and a Gherkin (BDD) preset         |
 | `@cteic/commitlint-config` | Conventional Commits, with an optional list of allowed scopes                                           |
 
 ### `@cteic/tsconfig`
@@ -130,6 +130,16 @@ import { expectNoA11yViolations } from '@cteic/playwright-config/a11y';
 test('home has no accessibility violations', async ({ page }) => {
   await page.goto('/');
   await expectNoA11yViolations(page);
+});
+```
+
+`@cteic/playwright-config/bdd` generates tests from Gherkin features with `playwright-bdd`, on top of the same defaults. It reads `e2e/features/**/*.feature` and `e2e/steps/**/*.ts`, keeps screenshots in `e2e/__screenshots__`, and fails when a step has no definition. It needs `playwright-bdd` installed. Add `.features-gen/` to `.gitignore` and `.prettierignore`: playwright-bdd regenerates it on every run.
+
+```ts
+import { createPlaywrightBddConfig } from '@cteic/playwright-config/bdd';
+
+export default createPlaywrightBddConfig({
+  overrides: { use: { baseURL: 'http://localhost:3000' } },
 });
 ```
 
