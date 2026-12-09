@@ -104,4 +104,19 @@ export function MarketChart({ candles }: { candles: Candle[] }) {
 }
 ```
 
-Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original closing prices in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, and `macd` for custom charts.
+Pass candles in time order with timestamps in milliseconds. Use `variant="candles"` for standard OHLC candles. `bollinger` uses 20 periods and two standard deviations by default, and `rsi` adds a 14-period pane. Indicators use the original candles in either chart mode. The core entry point also exports `sma`, `ema`, `bollingerBands`, `rsi`, `macd`, `awesomeOscillator`, `acceleratorOscillator` and `dmi` for custom charts.
+
+### Heikin Ashi with the Accelerator Oscillator and DMI
+
+```tsx
+<CandlestickChart data={candles} variant="heikin-ashi" accelerator dmi height={520} />
+```
+
+Each indicator gets its own pane under the price, and `height` covers all of them. After the gaps between panes, the price keeps at least half of the plot. On a short chart the gaps and panes shrink first.
+
+| Pane          | What it draws                                                              | How to read the colours                                                                             |
+| ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `accelerator` | Accelerator Oscillator bars around zero. Defaults: 5, 34 and 5 periods     | A bar takes `risingColor` when it is at or above the bar before it, `fallingColor` when it is below |
+| `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
+
+`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. A reading appears only after its indicator has warmed up, and hover leaves it out before then: the default accelerator needs 38 candles. Hover does not show Bollinger Band or moving-average values.

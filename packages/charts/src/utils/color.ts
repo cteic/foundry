@@ -15,4 +15,5 @@ export const chartColors = {
   band: '#f5a623',
   movingAverage: ['#f5a623', '#ab47bc', '#26c6da'],
   oscillator: '#ab47bc',
+  trendStrength: '#26c6da',
 } as const;

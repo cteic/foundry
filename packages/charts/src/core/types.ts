@@ -72,3 +72,9 @@ export interface MacdResult {
   signal: IndicatorSeries;
   histogram: IndicatorSeries;
 }
+
+export interface DmiResult {
+  plusDi: IndicatorSeries;
+  minusDi: IndicatorSeries;
+  adx: IndicatorSeries;
+}
