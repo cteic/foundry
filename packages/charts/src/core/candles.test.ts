@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeCandleGeometry, computeCandleWidth, toHeikinAshi } from './candles.js';
+import {
+  computeCandleGeometry,
+  computeCandleWidth,
+  toHeikinAshi,
+  visibleTailLength,
+} from './candles.js';
 import type { Candle } from './types.js';
 
 const candles: Candle[] = [
@@ -81,5 +86,18 @@ describe('computeCandleWidth', () => {
   it('never goes below 1px', () => {
     expect(computeCandleWidth(1000, 100)).toBe(1);
     expect(computeCandleWidth(0, 100)).toBe(1);
+  });
+});
+
+describe('visibleTailLength', () => {
+  it('draws every candle unless asked for fewer', () => {
+    expect(visibleTailLength(30)).toBe(30);
+    expect(visibleTailLength(30, 10)).toBe(10);
+  });
+
+  it('never asks for more candles than exist, or fewer than two', () => {
+    expect(visibleTailLength(30, 500)).toBe(30);
+    expect(visibleTailLength(30, 0)).toBe(2);
+    expect(visibleTailLength(30, 7.9)).toBe(7);
   });
 });

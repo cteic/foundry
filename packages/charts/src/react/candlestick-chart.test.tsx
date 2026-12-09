@@ -170,6 +170,48 @@ describe('CandlestickChart indicator panes', () => {
     expect(pane).toMatch(/<path[^>]*stroke="#ff0000"/);
   });
 
+  it('draws only the last visibleCount candles with indicators already warmed up', () => {
+    const markup = renderToStaticMarkup(
+      <CandlestickChart data={waveCandles} visibleCount={10} accelerator={fastAccelerator} />
+    );
+    const pane = paneMarkup(markup, 'accelerator');
+    // 10 candle bodies plus a full pane of 10 bars: the warm-up happened off screen
+    expect(count(pane, /<rect /g)).toBe(10);
+    expect(count(markup, /<rect /g)).toBe(20);
+  });
+
+  it('colours the first visible bar against the bar just off screen', () => {
+    // Median prices 10, 11, 20, 30, 41 with periods 1, 2 and 2 give
+    // accelerator values null, null, 2, 0.25, 0.25. The first visible 0.25
+    // fell from 2, so it takes the falling colour.
+    const flat: Candle[] = [10, 11, 20, 30, 41].map((price, i) => ({
+      time: Date.UTC(2026, 0, i + 1),
+      open: price,
+      high: price,
+      low: price,
+      close: price,
+    }));
+    const pane = paneMarkup(
+      renderToStaticMarkup(
+        <CandlestickChart
+          data={flat}
+          visibleCount={2}
+          accelerator={{ fastPeriod: 1, slowPeriod: 2, signalPeriod: 2 }}
+          risingColor="#00ff00"
+          fallingColor="#ff0000"
+        />
+      ),
+      'accelerator'
+    );
+    const fills = Array.from(pane.matchAll(/<rect[^>]*fill="([^"]+)"/g), (match) => match[1]);
+    expect(fills).toEqual(['#ff0000', '#00ff00']);
+  });
+
+  it('draws every candle when visibleCount is larger than the data', () => {
+    const markup = renderToStaticMarkup(<CandlestickChart data={candles} visibleCount={500} />);
+    expect(count(markup, /<rect /g)).toBe(30);
+  });
+
   it('leaves both panes out unless asked for', () => {
     const markup = renderToStaticMarkup(<CandlestickChart data={candles} />);
     expect(markup).not.toContain('data-pane="accelerator"');

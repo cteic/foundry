@@ -69,6 +69,8 @@ interface PaneContext {
   times: readonly number[];
   scaleX: (value: number) => number;
   frame: PaneFrame;
+  /** The value just before the first one drawn, so the first bar's colour is right. */
+  previousValue?: number | null;
 }
 
 export interface OscillatorBar {
@@ -82,12 +84,12 @@ export interface OscillatorBar {
 
 function oscillatorBars(
   series: IndicatorSeries,
-  { times, scaleX }: PaneContext,
+  { times, scaleX, previousValue }: PaneContext,
   scale: (value: number) => number
 ): OscillatorBar[] {
   const zeroY = scale(0);
   const bars: OscillatorBar[] = [];
-  let previous = 0;
+  let previous = previousValue ?? 0;
 
   for (let i = 0; i < series.length && i < times.length; i++) {
     const value = series[i] ?? null;

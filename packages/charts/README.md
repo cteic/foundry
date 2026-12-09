@@ -120,3 +120,38 @@ Each indicator gets its own pane under the price, and `height` covers all of the
 | `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
 
 `plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. A reading appears only after its indicator has warmed up, and hover leaves it out before then: the default accelerator needs 38 candles. Hover does not show Bollinger Band or moving-average values.
+
+Pass `visibleCount` to draw only the most recent candles. The indicators are still worked out on all the data, so their panes start full instead of blank while they warm up.
+
+### Compare lines, on a linear or log axis
+
+```tsx
+import { SeriesChart } from '@cteic/charts/react';
+
+<SeriesChart
+  series={[
+    { key: 'actual', label: 'Weekly distance', data: actual },
+    { key: 'plan', label: 'Plan', data: plan, dashed: true },
+  ]}
+  markers={[{ x: raceDay, label: 'Race' }]}
+  ariaLabel="Weekly distance against the training plan"
+/>;
+```
+
+`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. A series with fewer than two plottable points is left out. The first series that remains drives the crosshair and sets the time shown in the tooltip, so if the first series is left out, the next one sets the time. Every other series reports its point nearest that position, so when the series have different timestamps a reading can come from a nearby date. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
+
+### Bitcoin stock-to-flow
+
+```tsx
+import { StockToFlowChart } from '@cteic/charts/react';
+
+<StockToFlowChart prices={dailyUsdPrices} />;
+```
+
+Pass the BTC price in USD with timestamps in milliseconds. The chart draws it on a log axis against the stock-to-flow model, with a marker at each halving.
+
+- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is an estimate: each era's coins are spread evenly between halving dates, taken as midnight UTC on the halving day. On a halving date it is off by up to one day of issuance. Between halvings blocks do not arrive at an even rate, so the error can be larger.
+- **The model line** is the 2019 fit, market value = exp(14.6) x SF ^ 3.3, divided by supply. Pass `model` to use another fit.
+- **It is a historical curve fit, not a forecast.** Price has spent long periods far from the line. Say so wherever you show the chart.
+
+The core entry point exports `bitcoinSupply`, `stockToFlow`, `stockToFlowModelPrice` and `stockToFlowModelSeries`, plus `createLogScale`, `computeLogDomain` and `logTicks` for custom charts.

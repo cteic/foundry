@@ -16,6 +16,9 @@ export type {
 
 export {
   createLinearScale,
+  createLogScale,
+  computeLogDomain,
+  logTicks,
   computeDomain,
   computeDomainFromPoints,
   niceNumber,
@@ -34,6 +37,7 @@ export {
   toHeikinAshi,
   computeCandleGeometry,
   computeCandleWidth,
+  visibleTailLength,
   type CandleGeometry,
   type CandleScales,
 } from './candles.js';
@@ -59,3 +63,13 @@ export {
   type AwesomeOptions,
   type AcceleratorOptions,
 } from './trend-indicators.js';
+export {
+  BITCOIN_ERA_STARTS,
+  PLANB_2019_MODEL,
+  bitcoinSupply,
+  stockToFlow,
+  stockToFlowModelPrice,
+  stockToFlowModelSeries,
+  type StockToFlow,
+  type StockToFlowModel,
+} from './stock-to-flow.js';

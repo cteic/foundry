@@ -242,8 +242,7 @@ export function CandleLayers({
         orientation="left"
         position={margin.left}
         length={geometry.priceBottom - margin.top}
-        tickCount={5}
-        formatTick={formatValue}
+        ticks={priceAxes.yTicks}
       />
 
       <IndicatorPanes geometry={geometry} width={width} {...colors} />
@@ -253,8 +252,7 @@ export function CandleLayers({
         orientation="bottom"
         position={height - margin.bottom}
         length={width - margin.left - margin.right}
-        tickCount={6}
-        formatTick={formatTime}
+        ticks={priceAxes.xTicks}
       />
 
       {hover && <HoverLayer {...{ hover, geometry, width, height, formatTime, formatValue }} />}

@@ -1,5 +1,10 @@
-import { computeAxisTicks } from '../core/axis.js';
-import { computeCandleGeometry, computeCandleWidth, toHeikinAshi } from '../core/candles.js';
+import { computeAxisTicks, type TickData } from '../core/axis.js';
+import {
+  computeCandleGeometry,
+  computeCandleWidth,
+  toHeikinAshi,
+  visibleTailLength,
+} from '../core/candles.js';
 import {
   bollingerBands,
   ema,
@@ -23,6 +28,7 @@ import {
   stackPanes,
   type PaneFrame,
 } from './candlestick-panes.js';
+import { tailStudies } from './candlestick-tail.js';
 
 export { margin };
 
@@ -69,6 +75,8 @@ interface GeometryOptions {
   /** Leave out to hide the pane. */
   dmiPeriod?: number | undefined;
   dmiHeight?: number | undefined;
+  /** Draw only the last `visibleCount` candles. Indicators still warm up on the full data. */
+  visibleCount?: number | undefined;
   width: number;
   height: number;
 }
@@ -167,7 +175,7 @@ function computeStudies(options: GeometryOptions) {
   };
 }
 
-type Studies = ReturnType<typeof computeStudies>;
+export type Studies = ReturnType<typeof computeStudies>;
 
 /** Give each visible pane a frame under the price pane: RSI, then accelerator, then DMI. */
 function layoutPanes(studies: Studies, options: GeometryOptions) {
@@ -197,7 +205,15 @@ function layoutPanes(studies: Studies, options: GeometryOptions) {
 function createPanes(
   times: number[],
   studies: Studies,
-  { scaleX, layout }: { scaleX: Scales['scaleX']; layout: ReturnType<typeof layoutPanes> }
+  {
+    scaleX,
+    layout,
+    previousAccelerator,
+  }: {
+    scaleX: Scales['scaleX'];
+    layout: ReturnType<typeof layoutPanes>;
+    previousAccelerator: number | null;
+  }
 ) {
   const { rsiFrame, acceleratorFrame, dmiFrame } = layout;
   return {
@@ -205,7 +221,12 @@ function createPanes(
     accelerator:
       studies.accelerator &&
       acceleratorFrame &&
-      createOscillatorPane(studies.accelerator, { times, scaleX, frame: acceleratorFrame }),
+      createOscillatorPane(studies.accelerator, {
+        times,
+        scaleX,
+        frame: acceleratorFrame,
+        previousValue: previousAccelerator,
+      }),
     dmi: studies.dmi && dmiFrame && createDmiPane(studies.dmi, { times, scaleX, frame: dmiFrame }),
   };
 }
@@ -214,9 +235,15 @@ export function createCandleChartGeometry(options: GeometryOptions) {
   const { data, variant, width } = options;
   if (data.length < 2) return null;
 
-  const candles = variant === 'heikin-ashi' ? toHeikinAshi(data) : data;
-  const times = data.map((candle) => candle.time);
-  const studies = computeStudies(options);
+  // Everything is worked out on the full data, then cut to the visible tail.
+  const count = visibleTailLength(data.length, options.visibleCount);
+  const candles = (variant === 'heikin-ashi' ? toHeikinAshi(data) : data).slice(-count);
+  const times = candles.map((candle) => candle.time);
+  const allStudies = computeStudies(options);
+  const studies = tailStudies(allStudies, count);
+  // The value just off screen decides whether the first visible bar rose or fell.
+  const hidden = data.length - count;
+  const previousAccelerator = hidden > 0 ? (allStudies.accelerator?.[hidden - 1] ?? null) : null;
   const layout = layoutPanes(studies, options);
   const { priceBottom } = layout;
   const { bands, overlays } = studies;
@@ -235,7 +262,7 @@ export function createCandleChartGeometry(options: GeometryOptions) {
       color: overlay.color,
       path: generateLinePath(seriesToPoints(times, overlay.series), scaleX, scaleY, 'linear'),
     })),
-    ...createPanes(times, studies, { scaleX, layout }),
+    ...createPanes(times, studies, { scaleX, layout, previousAccelerator }),
   };
 }
 
@@ -286,9 +313,16 @@ export function createPriceAxes(
   height: number,
   { formatTime, formatValue }: PriceAxesFormat
 ) {
+  // A nice tick can fall outside the domain. Drawn, it would land in the pane below or off the plot.
+  const isInside = (tick: TickData, [start, end]: [number, number]) =>
+    tick.value >= start && tick.value <= end;
   return {
     margin: { ...margin, bottom: height - geometry.priceBottom },
-    xTicks: computeAxisTicks(geometry.xDomain, geometry.scaleX, 6, formatTime),
-    yTicks: computeAxisTicks(geometry.yDomain, geometry.scaleY, 5, formatValue),
+    xTicks: computeAxisTicks(geometry.xDomain, geometry.scaleX, 6, formatTime).filter((tick) =>
+      isInside(tick, geometry.xDomain)
+    ),
+    yTicks: computeAxisTicks(geometry.yDomain, geometry.scaleY, 5, formatValue).filter((tick) =>
+      isInside(tick, geometry.yDomain)
+    ),
   };
 }

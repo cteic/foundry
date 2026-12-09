@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Candle } from '../core/types.js';
 import { CandlestickChartView } from './candlestick-chart-view.js';
 import { createCandleChartGeometry, getCandleHover } from './candlestick-geometry.js';
 import { resolveAppearance, resolveStudies } from './candlestick-options.js';
+import { useChartWidth } from './use-chart-width.js';
 
 export interface BollingerOptions {
   period?: number;
@@ -56,6 +57,11 @@ export interface CandlestickChartProps {
   accelerator?: boolean | AcceleratorPaneOptions;
   /** `true` for a 14-period pane with the +DI, -DI and ADX lines. */
   dmi?: boolean | DmiOptions;
+  /**
+   * Draw only the most recent candles. Pass more data than this so the
+   * indicators have history to warm up on and their panes start full.
+   */
+  visibleCount?: number;
   /** Total height in px, indicator panes included. */
   height?: number;
   risingColor?: string;
@@ -71,38 +77,26 @@ export interface CandlestickChartProps {
   className?: string;
 }
 
-const DEFAULT_WIDTH = 640;
 const NO_AVERAGES: MovingAverageOptions[] = [];
 
-function useChartWidth() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(DEFAULT_WIDTH);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return { containerRef, width };
-}
-
 function useChartGeometry(props: CandlestickChartProps, width: number, height: number) {
-  const { data, variant, movingAverages = NO_AVERAGES } = props;
+  const { data, variant, visibleCount, movingAverages = NO_AVERAGES } = props;
   const studies = resolveStudies(props);
   // `studies` is a new object on every render, so the memo keys on its contents.
   const studiesKey = JSON.stringify(studies);
 
   return useMemo(
-    () => createCandleChartGeometry({ data, variant, movingAverages, ...studies, width, height }),
-    [data, variant, movingAverages, studiesKey, width, height]
+    () =>
+      createCandleChartGeometry({
+        data,
+        variant,
+        movingAverages,
+        visibleCount,
+        ...studies,
+        width,
+        height,
+      }),
+    [data, variant, movingAverages, visibleCount, studiesKey, width, height]
   );
 }
 
