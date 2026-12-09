@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { Candle } from '../core/types.js';
 import { CandlestickChartView } from './candlestick-chart-view.js';
 import { createCandleChartGeometry, getCandleHover } from './candlestick-geometry.js';
-import { resolveAppearance, resolveBollinger, resolveRsi } from './candlestick-options.js';
+import { resolveAppearance, resolveStudies } from './candlestick-options.js';
+import { useChartWidth } from './use-chart-width.js';
 
 export interface BollingerOptions {
   period?: number;
@@ -22,6 +23,20 @@ export interface RsiOptions {
   height?: number;
 }
 
+export interface AcceleratorPaneOptions {
+  fastPeriod?: number;
+  slowPeriod?: number;
+  signalPeriod?: number;
+  /** Height of the pane in px. */
+  height?: number;
+}
+
+export interface DmiOptions {
+  period?: number;
+  /** Height of the pane in px. */
+  height?: number;
+}
+
 export interface CandlestickChartProps {
   /** OHLC candles in time order. */
   data: Candle[];
@@ -35,113 +50,68 @@ export interface CandlestickChartProps {
   movingAverages?: MovingAverageOptions[];
   /** `true` for a 14-period RSI pane under the price pane. */
   rsi?: boolean | RsiOptions;
+  /**
+   * `true` for an Accelerator Oscillator pane with 5, 34 and 5 periods.
+   * A bar takes `risingColor` when it is at or above the bar before it.
+   */
+  accelerator?: boolean | AcceleratorPaneOptions;
+  /** `true` for a 14-period pane with the +DI, -DI and ADX lines. */
+  dmi?: boolean | DmiOptions;
+  /**
+   * Draw only the most recent candles. Pass more data than this so the
+   * indicators have history to warm up on and their panes start full.
+   */
+  visibleCount?: number;
+  /** Total height in px, indicator panes included. */
   height?: number;
   risingColor?: string;
   fallingColor?: string;
   bandColor?: string;
+  /** Defaults to `risingColor`. */
+  plusDiColor?: string;
+  /** Defaults to `fallingColor`. */
+  minusDiColor?: string;
+  adxColor?: string;
   formatValue?: (value: number) => string;
   formatTime?: (value: number) => string;
   className?: string;
 }
 
-const DEFAULT_WIDTH = 640;
 const NO_AVERAGES: MovingAverageOptions[] = [];
 
-function useChartWidth() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(DEFAULT_WIDTH);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return { containerRef, width };
-}
-
-function useChartGeometry({
-  data,
-  width,
-  height,
-  variant,
-  bollinger,
-  rsi: rsiOption,
-  movingAverages = NO_AVERAGES,
-}: Pick<CandlestickChartProps, 'data' | 'variant' | 'movingAverages'> & {
-  width: number;
-  height: number;
-  bollinger: CandlestickChartProps['bollinger'];
-  rsi: CandlestickChartProps['rsi'];
-}) {
-  const bollingerConfig = resolveBollinger(bollinger);
-  const rsiConfig = resolveRsi(rsiOption);
-  const bollingerPeriod = bollingerConfig?.period;
-  const bollingerMultiplier = bollingerConfig?.multiplier;
-  const rsiPeriod = rsiConfig?.period;
-  const rsiHeight = rsiConfig?.height ?? 0;
+function useChartGeometry(props: CandlestickChartProps, width: number, height: number) {
+  const { data, variant, visibleCount, movingAverages = NO_AVERAGES } = props;
+  const studies = resolveStudies(props);
+  // `studies` is a new object on every render, so the memo keys on its contents.
+  const studiesKey = JSON.stringify(studies);
 
   return useMemo(
     () =>
       createCandleChartGeometry({
         data,
         variant,
-        bollingerPeriod,
-        bollingerMultiplier,
         movingAverages,
-        rsiPeriod,
-        rsiHeight,
+        visibleCount,
+        ...studies,
         width,
         height,
       }),
-    [
-      data,
-      variant,
-      bollingerPeriod,
-      bollingerMultiplier,
-      movingAverages,
-      rsiPeriod,
-      rsiHeight,
-      width,
-      height,
-    ]
+    [data, variant, movingAverages, visibleCount, studiesKey, width, height]
   );
 }
 
 /**
  * An interactive OHLC chart: standard or Heikin Ashi candles, optional
- * Bollinger Bands and moving-average overlays, and an optional RSI pane.
+ * Bollinger Bands and moving-average overlays, and optional RSI,
+ * Accelerator Oscillator and DMI panes stacked under the price.
  * Width tracks its container. Hover snaps a crosshair to the nearest candle
- * and shows its open, high, low and close.
+ * and shows its open, high, low and close, plus each visible indicator.
  */
-export function CandlestickChart({
-  data,
-  variant = 'candles',
-  bollinger,
-  movingAverages = NO_AVERAGES,
-  rsi: rsiOption,
-  height = 360,
-  className,
-  ...appearance
-}: CandlestickChartProps) {
+export function CandlestickChart(props: CandlestickChartProps) {
+  const { height = 360, className, ...appearance } = props;
   const { containerRef, width } = useChartWidth();
   const [hoverX, setHoverX] = useState<number | null>(null);
-  const geometry = useChartGeometry({
-    data,
-    width,
-    height,
-    variant,
-    bollinger,
-    rsi: rsiOption,
-    movingAverages,
-  });
+  const geometry = useChartGeometry(props, width, height);
   const hover = useMemo(() => getCandleHover(geometry, hoverX), [geometry, hoverX]);
 
   return (

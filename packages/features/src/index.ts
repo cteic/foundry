@@ -22,3 +22,4 @@ export {
   type ActivityFeed,
   type UseActivityFeedOptions,
 } from './activity-feed/use-activity-feed.ts';
+export { useSky, type UseSkyOptions } from './react/use-sky.ts';

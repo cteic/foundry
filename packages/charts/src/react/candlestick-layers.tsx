@@ -9,6 +9,8 @@ import {
   type CandleChartGeometry,
   type getCandleHover,
 } from './candlestick-geometry.js';
+import { AcceleratorPane, DmiPane } from './candlestick-pane-layers.js';
+import { indicatorLines } from './candlestick-readings.js';
 import { Crosshair } from './crosshair.js';
 import { Grid } from './grid.js';
 import { ChartTooltip } from './tooltip.js';
@@ -112,8 +114,12 @@ interface HoverLayerProps {
   formatValue: Formatter;
 }
 
+const TOOLTIP_BASE_HEIGHT = 112;
+const TOOLTIP_LINE_HEIGHT = 18;
+
 function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }: HoverLayerProps) {
   const tooltip = getTooltipPosition(hover.body.x, width);
+  const lines = indicatorLines(hover);
   return (
     <>
       <Crosshair
@@ -129,7 +135,7 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
         y={tooltip.y}
         visible
         width={140}
-        height={hover.rsi === null ? 112 : 130}
+        height={TOOLTIP_BASE_HEIGHT + TOOLTIP_LINE_HEIGHT * lines.length}
       >
         <div style={tooltipBodyStyle}>
           <span style={tooltipTimeStyle}>{formatTime(hover.body.candle.time)}</span>
@@ -137,7 +143,9 @@ function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }:
           <span>H {formatValue(hover.body.candle.high)}</span>
           <span>L {formatValue(hover.body.candle.low)}</span>
           <span style={tooltipCloseStyle}>C {formatValue(hover.body.candle.close)}</span>
-          {hover.rsi !== null && <span>RSI {hover.rsi.toFixed(1)}</span>}
+          {lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
         </div>
       </ChartTooltip>
     </>
@@ -159,6 +167,46 @@ interface CandleLayersProps extends Omit<HoverLayerProps, 'hover'> {
   bandColor: string;
   risingColor: string;
   fallingColor: string;
+  plusDiColor: string;
+  minusDiColor: string;
+  adxColor: string;
+}
+
+type IndicatorPanesProps = Pick<
+  CandleLayersProps,
+  | 'geometry'
+  | 'width'
+  | 'risingColor'
+  | 'fallingColor'
+  | 'plusDiColor'
+  | 'minusDiColor'
+  | 'adxColor'
+>;
+
+function IndicatorPanes({ geometry, width, ...colors }: IndicatorPanesProps) {
+  return (
+    <>
+      {geometry.rsi && <RsiPane pane={geometry.rsi} width={width} />}
+      {geometry.accelerator && (
+        <AcceleratorPane
+          pane={geometry.accelerator}
+          width={width}
+          barWidth={geometry.bodyWidth}
+          risingColor={colors.risingColor}
+          fallingColor={colors.fallingColor}
+        />
+      )}
+      {geometry.dmi && (
+        <DmiPane
+          pane={geometry.dmi}
+          width={width}
+          plusDiColor={colors.plusDiColor}
+          minusDiColor={colors.minusDiColor}
+          adxColor={colors.adxColor}
+        />
+      )}
+    </>
+  );
 }
 
 export function CandleLayers({
@@ -169,8 +217,7 @@ export function CandleLayers({
   formatTime,
   formatValue,
   bandColor,
-  risingColor,
-  fallingColor,
+  ...colors
 }: CandleLayersProps) {
   const priceAxes = createPriceAxes(geometry, height, { formatTime, formatValue });
   return (
@@ -183,7 +230,11 @@ export function CandleLayers({
         margin={priceAxes.margin}
       />
       {geometry.bands && <Bands bands={geometry.bands} bandColor={bandColor} />}
-      <Candles bodies={geometry.bodies} risingColor={risingColor} fallingColor={fallingColor} />
+      <Candles
+        bodies={geometry.bodies}
+        risingColor={colors.risingColor}
+        fallingColor={colors.fallingColor}
+      />
       <MovingAverageLayers overlays={geometry.overlays} />
       <Axis
         domain={geometry.yDomain}
@@ -191,19 +242,17 @@ export function CandleLayers({
         orientation="left"
         position={margin.left}
         length={geometry.priceBottom - margin.top}
-        tickCount={5}
-        formatTick={formatValue}
+        ticks={priceAxes.yTicks}
       />
 
-      {geometry.rsi && <RsiPane pane={geometry.rsi} width={width} />}
+      <IndicatorPanes geometry={geometry} width={width} {...colors} />
       <Axis
         domain={geometry.xDomain}
         scale={geometry.scaleX}
         orientation="bottom"
         position={height - margin.bottom}
         length={width - margin.left - margin.right}
-        tickCount={6}
-        formatTick={formatTime}
+        ticks={priceAxes.xTicks}
       />
 
       {hover && <HoverLayer {...{ hover, geometry, width, height, formatTime, formatValue }} />}

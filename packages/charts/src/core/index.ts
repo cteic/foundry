@@ -11,10 +11,14 @@ export type {
   IndicatorSeries,
   BollingerBands,
   MacdResult,
+  DmiResult,
 } from './types.js';
 
 export {
   createLinearScale,
+  createLogScale,
+  computeLogDomain,
+  logTicks,
   computeDomain,
   computeDomainFromPoints,
   niceNumber,
@@ -33,6 +37,7 @@ export {
   toHeikinAshi,
   computeCandleGeometry,
   computeCandleWidth,
+  visibleTailLength,
   type CandleGeometry,
   type CandleScales,
 } from './candles.js';
@@ -48,3 +53,23 @@ export {
   type Band,
   type XYScales,
 } from './indicators.js';
+export {
+  medianPrice,
+  awesomeOscillator,
+  acceleratorOscillator,
+  dmi,
+  type HighLow,
+  type HighLowClose,
+  type AwesomeOptions,
+  type AcceleratorOptions,
+} from './trend-indicators.js';
+export {
+  BITCOIN_ERA_STARTS,
+  PLANB_2019_MODEL,
+  bitcoinSupply,
+  stockToFlow,
+  stockToFlowModelPrice,
+  stockToFlowModelSeries,
+  type StockToFlow,
+  type StockToFlowModel,
+} from './stock-to-flow.js';

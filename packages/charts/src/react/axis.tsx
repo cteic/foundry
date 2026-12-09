@@ -1,4 +1,4 @@
-import { computeAxisTicks } from '../core/axis.js';
+import { computeAxisTicks, type TickData } from '../core/axis.js';
 import { chartColors } from '../utils/color.js';
 
 export interface AxisProps {
@@ -8,6 +8,8 @@ export interface AxisProps {
   position: number;
   tickCount?: number;
   formatTick?: (value: number) => string;
+  /** Ticks to draw as given, such as the powers of ten on a log axis. Replaces the computed ticks. */
+  ticks?: TickData[];
   length: number;
   color?: string;
 }
@@ -17,11 +19,11 @@ export function Axis({
   scale,
   orientation,
   position,
-  tickCount = 5,
-  formatTick,
   color = chartColors.text,
+  ...options
 }: AxisProps) {
-  const ticks = computeAxisTicks(domain, scale, tickCount, formatTick);
+  const ticks =
+    options.ticks ?? computeAxisTicks(domain, scale, options.tickCount ?? 5, options.formatTick);
 
   if (orientation === 'bottom') {
     return (
