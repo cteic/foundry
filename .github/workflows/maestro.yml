@@ -166,10 +166,13 @@ jobs:
           workspaces=(ios/*.xcworkspace)
           workspace=${workspaces[0]}
           scheme=$(basename "$workspace" .xcworkspace)
+          # Ad-hoc signing ("-") needs no certificate. An unsigned build
+          # (CODE_SIGNING_ALLOWED=NO) has no keychain access, so anything kept
+          # in expo-secure-store silently fails to save.
           xcodebuild -quiet -workspace "$workspace" -scheme "$scheme" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
           apps=(build/Build/Products/Release-iphonesimulator/*.app)
           echo "APP_PATH=$PWD/${apps[0]}" >> "$GITHUB_ENV"
       - name: Build the Android app
