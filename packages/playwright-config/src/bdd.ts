@@ -20,12 +20,13 @@ export const bddDefaults: BddPaths = {
 };
 
 /**
- * Keeps screenshots next to the features they belong to. Without it, they land
- * under the generated output directory, which is gitignored and rebuilt on
- * every run.
+ * Keeps screenshots in e2e/__screenshots__ beside the features. Playwright
+ * resolves a relative template against the config file's folder, so the
+ * location holds whatever outputDir is. Without it, screenshots land in the
+ * generated output folder, which is gitignored and rewritten by every bddgen.
  */
 export const bddSnapshotPathTemplate =
-  '{testDir}/../e2e/__screenshots__/{testFilePath}/{arg}{-projectName}{-platform}{ext}';
+  'e2e/__screenshots__/{testFilePath}/{arg}{-projectName}{-platform}{ext}';
 
 export interface PlaywrightBddOptions {
   paths?: Partial<BddPaths>;

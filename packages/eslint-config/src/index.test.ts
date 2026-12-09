@@ -48,6 +48,7 @@ describe('@cteic/eslint-config bans', () => {
     ['naming-convention.ts', '@typescript-eslint/naming-convention'],
     ['interface-prefix.ts', '@typescript-eslint/naming-convention'],
     ['BadName.ts', 'cteic/filename-case'],
+    ['empty-pattern.ts', 'no-empty-pattern'],
   ])('%s reports only %s, as an error', async (file, rule) => {
     const messages = await lintFixture(file);
 
@@ -144,12 +145,6 @@ describe('rule sets', () => {
 describe('empty patterns', () => {
   it('allows an empty object pattern as a parameter, the Playwright fixture form', async () => {
     expect(await lintFixture('empty-pattern-parameter.ts')).toEqual([]);
-  });
-
-  it('still reports an empty pattern outside a parameter list', async () => {
-    const messages = await lintFixture('empty-pattern.ts');
-
-    expect(messages.map((message) => message.ruleId)).toEqual(['no-empty-pattern']);
   });
 });
 
