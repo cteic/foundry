@@ -1,5 +1,6 @@
 Feature: Consumer adds numbers
-  The web suite is generated from this feature by playwright-bdd.
+  The same feature drives the web suite through playwright-bdd and names
+  the Maestro flow in .maestro/consumer.yaml.
 
   Scenario: Two plus two
     Given the number 2
