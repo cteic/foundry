@@ -22,6 +22,7 @@ export function dragStep(
       candles: 0,
     };
   }
+  if (current.slotWidth <= 0) return { restart: null, candles: 0 };
   return { restart: null, candles: -(current.x - drag.x) / current.slotWidth };
 }
 
@@ -116,8 +117,8 @@ export function useTradingInteraction({ chartView, geometry, height }: Interacti
       onPointerUp: (event: PointerEvent<SVGSVGElement>) => {
         if (event.pointerId === dragging?.pointerId) setDragging(null);
       },
-      onPointerLeave: () => {
-        setDragging(null);
+      onPointerLeave: (event: PointerEvent<SVGSVGElement>) => {
+        if (event.pointerId === dragging?.pointerId) setDragging(null);
         setPointer(null);
       },
       onDoubleClick: () => {
