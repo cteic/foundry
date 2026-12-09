@@ -203,8 +203,11 @@ jobs:
           if [[ -z "$SERVICES_READY_URL" ]]; then
             exit 0
           fi
-          for _ in $(seq 1 60); do
-            if curl -fsS -o /dev/null "$SERVICES_READY_URL"; then
+          # A service can accept the connection and never answer, so each
+          # request has its own limit and the whole wait has a deadline.
+          deadline=$((SECONDS + 120))
+          while (( SECONDS < deadline )); do
+            if curl -fsS --connect-timeout 5 --max-time 10 -o /dev/null "$SERVICES_READY_URL"; then
               exit 0
             fi
             sleep 2
@@ -217,7 +220,10 @@ jobs:
           cat > "$RUNNER_TEMP/run-flows.sh" <<'SCRIPT'
           set -euo pipefail
           mkdir -p "$MAESTRO_OUTPUT"
-          args=(test "$FLOWS_DIRECTORY" --format junit --output "$MAESTRO_OUTPUT/report.xml" --test-output-dir "$MAESTRO_OUTPUT")
+          # --debug-output puts maestro.log with the report. Maestro writes the
+          # log before it reads --test-output-dir, so it is otherwise left out.
+          args=(test "$FLOWS_DIRECTORY" --format junit --output "$MAESTRO_OUTPUT/report.xml"
+            --test-output-dir "$MAESTRO_OUTPUT" --debug-output "$MAESTRO_OUTPUT" --flatten-debug-output)
           if [[ -n "$INCLUDE_TAGS" ]]; then
             args+=(--include-tags "$INCLUDE_TAGS")
           fi
