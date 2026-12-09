@@ -1,5 +1,11 @@
 # @cteic/eslint-config
 
+## 3.0.2
+
+### Patch Changes
+
+- 67d7e9c: Turn `cteic/filename-case` off for `.astro` files. Astro components are PascalCase by convention, such as `SiteHeader.astro`, so v3 failed every Astro site on its existing components.
+
 ## 3.0.1
 
 ### Patch Changes
