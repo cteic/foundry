@@ -2,26 +2,38 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parse } from 'yaml';
 
-const base = await readFile(join(import.meta.dirname, '..', 'coderabbit', 'base.yaml'), 'utf8');
+const base = parse(
+  await readFile(join(import.meta.dirname, '..', 'coderabbit', 'base.yaml'), 'utf8')
+);
 
 // Each finishing touch that can push a commit or open a pull request.
 const committing = ['autofix', 'fix_ci', 'resolve_merge_conflict', 'simplify', 'unit_tests'];
 
-function enabledUnder(parent, key) {
-  const block = base.match(new RegExp(`^ {2}${parent}:\\n((?: {4}.*\\n|\\s*\\n)*)`, 'm'));
-  assert.ok(block, `reviews.${parent} is missing from base.yaml`);
-  const entry = block[1].match(new RegExp(`^ {4}${key}:\\n {6}enabled: (\\w+)$`, 'm'));
-  assert.ok(entry, `reviews.${parent}.${key}.enabled is missing from base.yaml`);
-  return entry[1];
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function enabledAt(path) {
+  let node = base;
+  for (const key of path) {
+    assert.ok(isRecord(node) && key in node, `${path.join('.')}.enabled is missing from base.yaml`);
+    node = node[key];
+  }
+  assert.ok(
+    isRecord(node) && 'enabled' in node,
+    `${path.join('.')}.enabled is missing from base.yaml`
+  );
+  return node.enabled;
 }
 
 test('the base turns off every finishing touch that commits', () => {
   for (const key of committing) {
-    assert.equal(enabledUnder('finishing_touches', key), 'false', `${key} must be off`);
+    assert.equal(enabledAt(['reviews', 'finishing_touches', key]), false, `${key} must be off`);
   }
 });
 
 test('the base turns off automatic approvals', () => {
-  assert.match(base, /^ {2}auto_approvals:\n {4}enabled: false$/m);
+  assert.equal(enabledAt(['reviews', 'auto_approvals']), false, 'auto_approvals must be off');
 });
