@@ -62,6 +62,11 @@ describe('tradingHover', () => {
     expect(required(tradingHover(geometry, { x: 5_000, y: 100 }, 560)).index).toBe(99);
   });
 
+  it('reads no price when the price pane has no height', () => {
+    const tiny = required(geometryFor(waveCandles(120), { height: 32 }));
+    expect(required(tradingHover(tiny, { x: 400, y: 8 }, 32)).price).toBeNull();
+  });
+
   it('is null without a pointer', () => {
     expect(tradingHover(geometry, null, 560)).toBeNull();
   });
