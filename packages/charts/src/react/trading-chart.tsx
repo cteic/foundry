@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 
 import type { Candle } from '../core/types.js';
 import { chartColors } from '../utils/color.js';
@@ -111,6 +111,37 @@ function useTradingModel(props: TradingChartProps, width: number) {
   return { chartView, studies, format, geometry, height };
 }
 
+interface TradingChartFrameProps {
+  frameRef: (node: HTMLDivElement | null) => void;
+  title: string;
+  height: number;
+  className: string | undefined;
+  onKeyDown: TradingInteraction['onKeyDown'];
+  children: ReactNode;
+}
+
+function TradingChartFrame({
+  frameRef,
+  title,
+  height,
+  className,
+  onKeyDown,
+  children,
+}: TradingChartFrameProps) {
+  return (
+    <div
+      ref={frameRef}
+      className={className}
+      tabIndex={0}
+      aria-label={`${title} chart. Plus and minus zoom, arrow keys scroll, Home returns to the latest candle.`}
+      onKeyDown={onKeyDown}
+      style={{ width: '100%', height, position: 'relative' }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function TradingChart(props: TradingChartProps) {
   const { containerRef, width } = useChartWidth();
   const model = useTradingModel(props, width);
@@ -118,16 +149,15 @@ export function TradingChart(props: TradingChartProps) {
   const title = props.title ?? 'Price';
 
   return (
-    <div
-      ref={(node) => {
+    <TradingChartFrame
+      frameRef={(node) => {
         containerRef.current = node;
         interaction.setWheelTarget(node);
       }}
+      title={title}
+      height={model.height}
       className={props.className}
-      tabIndex={0}
-      aria-label={`${title} chart. Plus and minus zoom, arrow keys scroll, Home returns to the latest candle.`}
       onKeyDown={interaction.onKeyDown}
-      style={{ width: '100%', height: model.height, position: 'relative', outline: 'none' }}
     >
       {model.geometry && (
         <TradingChartView
@@ -143,6 +173,6 @@ export function TradingChart(props: TradingChartProps) {
         apply={model.chartView.apply}
         top={(model.geometry?.priceBottom ?? ZOOM_CONTROLS_HEIGHT) - ZOOM_CONTROLS_HEIGHT}
       />
-    </div>
+    </TradingChartFrame>
   );
 }

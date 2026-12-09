@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Candle } from '../core/types.js';
 import { wheelAnchor } from './trading-chart-interaction.js';
+import { ALL_TRADING_STUDIES } from './trading-chart-studies.js';
 import { TradingChart } from './trading-chart.js';
 
 const DAY_MS = 86_400_000;
@@ -25,13 +26,24 @@ function count(markup: string, pattern: RegExp): number {
 
 describe('TradingChart', () => {
   it('draws the latest 120 candles with every preset study', () => {
-    const markup = renderToStaticMarkup(<TradingChart data={candles} title="BTC/USD" />);
-    expect(markup).toContain('data-layer="bollinger"');
-    for (const pane of ['volume', 'awesome', 'rsi']) {
-      expect(markup).toContain(`data-pane="${pane}"`);
-    }
+    const indexOf = (ms: number) => Math.round((ms - Date.UTC(2026, 0, 1)) / DAY_MS);
+    const markup = renderToStaticMarkup(
+      <TradingChart data={candles} title="BTC/USD" formatTime={(ms) => `d${String(indexOf(ms))}`} />
+    );
     const candleLayer = /<g data-layer="candles">(.*?)<\/g><g data-pane/.exec(markup)?.[1] ?? '';
     expect(count(candleLayer, /<rect /g)).toBe(120);
+    const tickDays = Array.from(markup.matchAll(/>d(\d+)</g), (match) => Number(match[1]));
+    expect(tickDays.length).toBeGreaterThan(0);
+    expect(tickDays.every((day) => day >= 80 && day < 200)).toBe(true);
+    expect(markup).toMatch(/data-layer="bollinger"><path d="M[^"]+Z"/);
+    const volume = /<g data-pane="volume">(.*?)<\/g>/.exec(markup)?.[1] ?? '';
+    expect(count(volume, /<rect /g)).toBe(120);
+    expect(markup).toMatch(/data-pane="awesome"><rect /);
+    expect(markup).toMatch(/data-pane="rsi">.*?<path d="M[^"]+L/);
+  });
+
+  it('cannot be changed through the exported default studies', () => {
+    expect(Object.isFrozen(ALL_TRADING_STUDIES)).toBe(true);
   });
 
   it('leaves out the studies that are switched off', () => {
