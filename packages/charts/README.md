@@ -138,7 +138,7 @@ import { SeriesChart } from '@cteic/charts/react';
 />;
 ```
 
-`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. The first series drives the crosshair and sets the time shown in the tooltip. Every other series reports its point nearest that position, so when the series have different timestamps a reading can come from a nearby date. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
+`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. A series with fewer than two plottable points is left out. The first series that remains drives the crosshair and sets the time shown in the tooltip, so if the first series is left out, the next one sets the time. Every other series reports its point nearest that position, so when the series have different timestamps a reading can come from a nearby date. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
 
 ### Bitcoin stock-to-flow
 
@@ -150,7 +150,7 @@ import { StockToFlowChart } from '@cteic/charts/react';
 
 Pass the BTC price in USD with timestamps in milliseconds. The chart draws it on a log axis against the stock-to-flow model, with a marker at each halving.
 
-- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is an estimate: each era's coins are spread evenly between halving dates, taken as midnight UTC on the halving day, so it can be off by up to one day of issuance.
+- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is an estimate: each era's coins are spread evenly between halving dates, taken as midnight UTC on the halving day. On a halving date it is off by up to one day of issuance. Between halvings blocks do not arrive at an even rate, so the error can be larger.
 - **The model line** is the 2019 fit, market value = exp(14.6) x SF ^ 3.3, divided by supply. Pass `model` to use another fit.
 - **It is a historical curve fit, not a forecast.** Price has spent long periods far from the line. Say so wherever you show the chart.
 
