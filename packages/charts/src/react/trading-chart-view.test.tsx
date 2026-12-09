@@ -5,6 +5,7 @@ import type { Candle } from '../core/types.js';
 import { createTradingGeometry } from './trading-chart-geometry.js';
 import { dragStep } from './trading-chart-interaction.js';
 import { resolveTradingColors, resolveTradingFormat } from './trading-chart-options.js';
+import { timeTagLayout } from './trading-chart-overlays.js';
 import { tradingHover } from './trading-chart-readings.js';
 import { ALL_TRADING_STUDIES, computeTradingStudies } from './trading-chart-studies.js';
 import { crosshairLabels, TradingChartView } from './trading-chart-view.js';
@@ -22,6 +23,10 @@ const candles: Candle[] = Array.from({ length: 200 }, (_, i) => {
     volume: 10 + (i % 7),
   };
 });
+
+function tagText(markup: string, name: string): string | null {
+  return new RegExp(`data-tag="${name}".*?<text[^>]*>([^<]*)</text>`).exec(markup)?.[1] ?? null;
+}
 
 function renderView(pointer: { x: number; y: number } | null) {
   const studies = computeTradingStudies(candles, {
@@ -70,15 +75,29 @@ describe('TradingChartView', () => {
     if (!hover) throw new Error('expected hover');
     const labels = crosshairLabels(hover, { studies, format });
     expect(markup).toContain('data-layer="crosshair"');
-    expect(labels.price).toBe(format.formatValue(hover.price ?? 0));
-    expect(markup).toContain(labels.time);
+    expect(tagText(markup, 'price')).toBe(format.formatValue(hover.price ?? 0));
+    expect(tagText(markup, 'time')).toBe(labels.time);
     expect(hover.x).toBe(geometry.scaleX(hover.index));
   });
 
   it('drops the price tag when the pointer is over an indicator pane', () => {
-    const { hover, studies, format } = renderView({ x: 450, y: 540 });
+    const { markup, hover } = renderView({ x: 450, y: 540 });
     if (!hover) throw new Error('expected hover');
-    expect(crosshairLabels(hover, { studies, format }).price).toBeNull();
+    expect(markup).toContain('data-layer="crosshair"');
+    expect(tagText(markup, 'price')).toBeNull();
+    expect(tagText(markup, 'time')).not.toBeNull();
+  });
+});
+
+describe('timeTagLayout', () => {
+  it('centres the tag on the crosshair inside a wide chart', () => {
+    expect(timeTagLayout(450, 900)).toEqual({ x: 394, width: 112 });
+  });
+
+  it('keeps the tag inside a chart narrower than the tag', () => {
+    const tag = timeTagLayout(60, 120);
+    expect(tag.x).toBeGreaterThanOrEqual(0);
+    expect(tag.x + tag.width).toBeLessThanOrEqual(120);
   });
 });
 
@@ -87,7 +106,7 @@ describe('dragStep', () => {
 
   it('pans by the candles the pointer has moved across', () => {
     const step = dragStep(
-      { x: 300, view, actionCount: 2 },
+      { x: 300, view, actionCount: 2, pointerId: 1 },
       { x: 360, view, actionCount: 2, slotWidth: 6 }
     );
     expect(step).toEqual({ restart: null, candles: -10 });
@@ -96,9 +115,12 @@ describe('dragStep', () => {
   it('restarts from the new view when a zoom happened during the drag', () => {
     const zoomed = { count: 80, offset: 30 };
     const step = dragStep(
-      { x: 300, view, actionCount: 2 },
+      { x: 300, view, actionCount: 2, pointerId: 1 },
       { x: 360, view: zoomed, actionCount: 3, slotWidth: 6 }
     );
-    expect(step).toEqual({ restart: { x: 360, view: zoomed, actionCount: 3 }, candles: 0 });
+    expect(step).toEqual({
+      restart: { x: 360, view: zoomed, actionCount: 3, pointerId: 1 },
+      candles: 0,
+    });
   });
 });
