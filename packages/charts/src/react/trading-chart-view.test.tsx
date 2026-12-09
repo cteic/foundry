@@ -77,7 +77,11 @@ describe('TradingChartView', () => {
     expect(markup).toContain('data-layer="crosshair"');
     expect(tagText(markup, 'price')).toBe(format.formatValue(hover.price ?? 0));
     expect(tagText(markup, 'time')).toBe(labels.time);
-    expect(hover.x).toBe(geometry.scaleX(hover.index));
+    const lines = /data-layer="crosshair"[^>]*>(.*?)<g data-tag/.exec(markup)?.[1] ?? '';
+    const x = String(geometry.scaleX(hover.index));
+    expect(lines).toContain(`x1="${x}" x2="${x}"`);
+    expect(lines).toContain(`y1="${String(hover.y)}" y2="${String(hover.y)}"`);
+    expect(hover.y).toBe(100);
   });
 
   it('drops the price tag when the pointer is over an indicator pane', () => {
@@ -110,6 +114,14 @@ describe('dragStep', () => {
       { x: 360, view, actionCount: 2, slotWidth: 6 }
     );
     expect(step).toEqual({ restart: null, candles: -10 });
+  });
+
+  it('moves no candles on a chart too narrow to hold one', () => {
+    const step = dragStep(
+      { x: 300, view, actionCount: 2, pointerId: 1 },
+      { x: 300, view, actionCount: 2, slotWidth: 0 }
+    );
+    expect(step).toEqual({ restart: null, candles: 0 });
   });
 
   it('restarts from the new view when a zoom happened during the drag', () => {
