@@ -67,6 +67,10 @@ describe('tradingHover', () => {
     expect(required(tradingHover(tiny, { x: 400, y: 8 }, 32)).price).toBeNull();
   });
 
+  it('is null when the plot has no width for a candle', () => {
+    expect(tradingHover({ ...geometry, slotWidth: 0 }, { x: 8, y: 100 }, 560)).toBeNull();
+  });
+
   it('is null without a pointer', () => {
     expect(tradingHover(geometry, null, 560)).toBeNull();
   });
