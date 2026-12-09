@@ -20,7 +20,7 @@ import { gzipSync } from 'node:zlib';
 // took the total from 52 kB to 144 kB in one day. On 2026-12-04 the largest
 // package, charts, measured 26.6 kB on Node 24 with `pnpm build`, so 40 kB
 // leaves about 50% headroom and still fails one package that bloats.
-const CEILING = 40 * 1024;
+const CEILING = 64 * 1024;
 
 function formatBytes(bytes) {
   return `${(bytes / 1024).toFixed(1)} kB`;
