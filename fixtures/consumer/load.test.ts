@@ -154,6 +154,15 @@ describe('minimal consumer', () => {
     expect(stdout).toContain('Two plus two');
   });
 
+  it('@cteic/maestro-config: the installed CLI passes a flow that names its feature', async () => {
+    const cli = fileURLToPath(
+      new URL('dist/cli.js', import.meta.resolve('@cteic/maestro-config/package.json'))
+    );
+    const { stdout } = await run(process.execPath, [cli], { cwd: fixtureDir });
+
+    expect(stdout).toBe('maestro-check: 1 of 1 flows pass.\n');
+  });
+
   it('@cteic/charts: core draws paths without React, react exports components', async () => {
     const core = await import('@cteic/charts/core');
     const react = await import('@cteic/charts/react');
