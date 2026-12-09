@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const defineBddConfig = vi.fn((config: { outputDir: string }) =>
   resolve('/project', config.outputDir)
@@ -7,11 +7,12 @@ const defineBddConfig = vi.fn((config: { outputDir: string }) =>
 
 vi.mock('playwright-bdd', () => ({ defineBddConfig }));
 
-const { bddDefaults, createPlaywrightBddConfig } = await import('./bdd.js');
+const { createPlaywrightBddConfig } = await import('./bdd.js');
 
 // Expands a template the way Playwright does: tokens first, then the result is
-// resolved against the config file's folder. Generation itself is checked end
-// to end by the consumer fixture, which runs bddgen and lists the suite.
+// resolved against the config file's folder. Generation is checked end to end
+// by the consumer fixtures, which run bddgen on the default folders, a custom
+// folder and a feature with a missing step.
 function screenshotPath(template: string | undefined, testDir: string): string {
   if (template === undefined) throw new Error('No snapshotPathTemplate');
   const filled = template
@@ -28,26 +29,10 @@ const EXPECTED_SCREENSHOT =
   '/project/e2e/__screenshots__/features/home.feature.spec.js/home-chromium-linux.png';
 
 describe('createPlaywrightBddConfig', () => {
-  beforeEach(() => {
-    defineBddConfig.mockClear();
-  });
-
-  it('passes the default feature and step folders to playwright-bdd', () => {
+  it('runs the generated tests from the output folder', () => {
     const config = createPlaywrightBddConfig({ env: {} });
 
-    expect(defineBddConfig).toHaveBeenCalledWith({
-      ...bddDefaults,
-      missingSteps: 'fail-on-gen',
-    });
     expect(config.testDir).toBe('/project/.features-gen');
-  });
-
-  it('passes other feature folders to playwright-bdd', () => {
-    createPlaywrightBddConfig({ paths: { features: './specs/**/*.feature' }, env: {} });
-
-    expect(defineBddConfig).toHaveBeenCalledWith(
-      expect.objectContaining({ features: './specs/**/*.feature', steps: bddDefaults.steps })
-    );
   });
 
   it('keeps screenshots in e2e/__screenshots__ with the default output folder', () => {

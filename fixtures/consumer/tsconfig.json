@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "e2e", "bdd", "*.ts"]
+  "include": ["src", "e2e", "bdd", "bdd-custom", "bdd-missing-step", "*.ts"]
 }
