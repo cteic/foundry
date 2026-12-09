@@ -95,6 +95,11 @@ describe('formatChange', () => {
     expect(formatChange(5, 100, String)).toBe('+5 (+5.00%)');
   });
 
+  it('signs the change once when the base is negative', () => {
+    expect(formatChange(1, -10, String)).toBe('+1 (+10.00%)');
+    expect(formatChange(-1, -10, String)).toBe('-1 (-10.00%)');
+  });
+
   it('reads zero percent from a zero base', () => {
     expect(formatChange(1, 0, String)).toBe('+1 (+0.00%)');
   });
