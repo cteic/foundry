@@ -84,6 +84,25 @@ reviews:
         `pull_request_target` used with a checkout of untrusted head code.
     # BEGIN repo-specific path_instructions (extra path_instructions items)
     # END repo-specific path_instructions
+  # Bots never commit to cteic branches: every commit is authored by a
+  # person. Each finishing touch below can push a commit or open a pull
+  # request, and each is on by default, so the base turns them all off.
+  # Reviews and inline suggestions are unaffected.
+  finishing_touches:
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    simplify:
+      enabled: false
+    unit_tests:
+      enabled: false
+  # Off by default today. Set here so a change of default cannot approve a
+  # pull request without a person.
+  auto_approvals:
+    enabled: false
   # BEGIN repo-specific reviews (extra keys under reviews, such as pre_merge_checks)
   # END repo-specific reviews
   tools:
