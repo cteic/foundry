@@ -119,7 +119,8 @@ function volumePane({ options, indices, scaleX, frame }: PaneInput, rising: bool
   const { volume, volumeAverage } = options.studies;
   if (!volume) return null;
   const visible = slice(volume, options.window);
-  const peak = visible.reduce((max, value) => Math.max(max, value), 0) || 1;
+  const visibleAverage = volumeAverage ? definedValues(slice(volumeAverage, options.window)) : [];
+  const peak = [...visible, ...visibleAverage].reduce((max, value) => Math.max(max, value), 0) || 1;
   const scale = createLinearScale({
     domain: [0, peak * VOLUME_HEADROOM],
     range: [frame.bottom, frame.top],

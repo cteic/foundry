@@ -103,6 +103,17 @@ describe('createTradingGeometry', () => {
     expect(geometry.rsi).not.toBeNull();
   });
 
+  it('keeps the volume average inside its pane when volume collapses', () => {
+    const collapsing = data.map((candle, i) => ({ ...candle, volume: i < 90 ? 1000 : 1 }));
+    const geometry = required(geometryFor(collapsing, { start: 90, end: 100 }));
+    const pane = required(geometry.volume);
+    const ys = Array.from(pane.averagePath.matchAll(/[ML][\d.-]+,([\d.-]+)/g), (match) =>
+      Number(match[1])
+    );
+    expect(ys.length).toBeGreaterThan(0);
+    expect(ys.every((y) => y >= pane.top && y <= pane.bottom)).toBe(true);
+  });
+
   it('has no volume pane when the candles carry no volume', () => {
     expect(required(geometryFor(waveCandles(120, false))).volume).toBeNull();
   });

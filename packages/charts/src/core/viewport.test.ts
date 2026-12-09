@@ -76,6 +76,10 @@ describe('panView', () => {
     expect(panView({ count: 100, offset: 30 }, 10, 500)).toEqual({ count: 100, offset: 20 });
   });
 
+  it('moves from the view on screen when the data has shrunk under it', () => {
+    expect(panView({ count: 120, offset: 80 }, 5, 150)).toEqual({ count: 120, offset: 25 });
+  });
+
   it('stops at both ends of the data', () => {
     expect(panView({ count: 100, offset: 0 }, 50, 500).offset).toBe(0);
     expect(panView({ count: 100, offset: 0 }, -900, 500).offset).toBe(400);

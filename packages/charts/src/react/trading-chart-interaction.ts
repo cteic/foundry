@@ -8,6 +8,20 @@ import { viewActionForKey, wheelZoomFactor, type useChartView } from './use-char
 interface DragStart {
   x: number;
   view: ChartView;
+  actionCount: number;
+}
+
+export function dragStep(
+  drag: DragStart,
+  current: Omit<DragStart, 'x'> & { x: number; slotWidth: number }
+) {
+  if (current.actionCount !== drag.actionCount) {
+    return {
+      restart: { x: current.x, view: current.view, actionCount: current.actionCount },
+      candles: 0,
+    };
+  }
+  return { restart: null, candles: -(current.x - drag.x) / current.slotWidth };
 }
 
 interface InteractionModel {
@@ -21,13 +35,30 @@ export function wheelAnchor(clientX: number, rect: { left: number; width: number
   return plotWidth > 0 ? (clientX - rect.left - tradingMargin.left) / plotWidth : 1;
 }
 
+interface DragContext {
+  dragging: DragStart;
+  setDragging: (drag: DragStart) => void;
+  chartView: InteractionModel['chartView'];
+  slotWidth: number;
+}
+
+function continueDrag({ dragging, setDragging, chartView, slotWidth }: DragContext, x: number) {
+  const { view, actionCount } = chartView;
+  const step = dragStep(dragging, { x, view, actionCount, slotWidth });
+  if (step.restart) setDragging(step.restart);
+  else chartView.panFrom(dragging.view, step.candles);
+}
+
 function useWheelZoom(target: HTMLDivElement | null, chartView: InteractionModel['chartView']) {
   const latest = useRef(chartView);
-  latest.current = chartView;
+  useEffect(() => {
+    latest.current = chartView;
+  });
   useEffect(() => {
     if (!target) return undefined;
     const element = target;
     function onWheel(event: WheelEvent) {
+      if (event.deltaY === 0) return;
       event.preventDefault();
       const anchor = wheelAnchor(event.clientX, element.getBoundingClientRect());
       latest.current.apply({ kind: 'zoom', factor: wheelZoomFactor(event.deltaY) }, anchor);
@@ -39,16 +70,16 @@ function useWheelZoom(target: HTMLDivElement | null, chartView: InteractionModel
   }, [target]);
 }
 
+function localPoint(event: PointerEvent<SVGSVGElement>): Pointer {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
 export function useTradingInteraction({ chartView, geometry, height }: InteractionModel) {
   const [pointer, setPointer] = useState<Pointer | null>(null);
   const [dragging, setDragging] = useState<DragStart | null>(null);
   const [wheelTarget, setWheelTarget] = useState<HTMLDivElement | null>(null);
   useWheelZoom(wheelTarget, chartView);
-
-  function localPoint(event: PointerEvent<SVGSVGElement>): Pointer {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  }
 
   return {
     hover: geometry ? tradingHover(geometry, pointer, height) : null,
@@ -63,12 +94,19 @@ export function useTradingInteraction({ chartView, geometry, height }: Interacti
     svgHandlers: {
       onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        setDragging({ x: localPoint(event).x, view: chartView.view });
+        setDragging({
+          x: localPoint(event).x,
+          view: chartView.view,
+          actionCount: chartView.actionCount,
+        });
       },
       onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
         const point = localPoint(event);
         if (dragging && geometry) {
-          chartView.panFrom(dragging.view, -(point.x - dragging.x) / geometry.slotWidth);
+          continueDrag(
+            { dragging, setDragging, chartView, slotWidth: geometry.slotWidth },
+            point.x
+          );
         }
         setPointer(point);
       },
