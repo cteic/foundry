@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Candle } from '../core/types.js';
 import {
   createTradingGeometry,
+  priceDomain,
   stackTradingPanes,
   tradingMargin,
 } from './trading-chart-geometry.js';
@@ -67,6 +68,22 @@ describe('stackTradingPanes', () => {
       priceBottom: 560 - tradingMargin.bottom,
       frames: [],
     });
+  });
+});
+
+describe('priceDomain', () => {
+  it('pads a flat price by a share of the price, not by one', () => {
+    const [low, high] = priceDomain([1e-8, 1e-8]);
+    expect(low).toBeGreaterThan(0);
+    expect(high - low).toBeCloseTo(2 * 1e-8 * 0.06, 20);
+  });
+
+  it('pads a moving price by a share of its range', () => {
+    expect(priceDomain([100, 200])).toEqual([94, 206]);
+  });
+
+  it('pads a flat zero price by one', () => {
+    expect(priceDomain([0, 0])).toEqual([-1, 1]);
   });
 });
 
