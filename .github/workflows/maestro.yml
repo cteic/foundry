@@ -105,7 +105,7 @@ jobs:
   run:
     name: Flows on ${{ inputs.platform }}
     needs: check
-    runs-on: ${{ inputs.platform == 'ios' && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     concurrency:
       group: maestro-${{ github.workflow }}-${{ inputs.platform }}-${{ github.ref }}
