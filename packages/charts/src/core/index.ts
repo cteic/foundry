@@ -73,3 +73,13 @@ export {
   type StockToFlow,
   type StockToFlowModel,
 } from './stock-to-flow.js';
+export {
+  fitView,
+  panView,
+  viewWindow,
+  zoomView,
+  MIN_VISIBLE_CANDLES,
+  type ChartView,
+  type ViewWindow,
+  type ZoomRequest,
+} from './viewport.js';
