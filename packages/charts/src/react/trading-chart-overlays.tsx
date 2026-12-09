@@ -13,6 +13,7 @@ const TAG_TEXT_INSET = 6;
 const TIME_TAG_WIDTH = 112;
 
 interface TagProps {
+  name: string;
   x: number;
   y: number;
   width: number;
@@ -20,9 +21,9 @@ interface TagProps {
   fill: string;
 }
 
-function Tag({ x, y, width, text, fill }: TagProps) {
+function Tag({ name, x, y, width, text, fill }: TagProps) {
   return (
-    <g>
+    <g data-tag={name}>
       <rect x={x} y={y - TAG_HEIGHT / 2} width={width} height={TAG_HEIGHT} rx={2} fill={fill} />
       <text
         x={x + TAG_TEXT_INSET}
@@ -59,6 +60,7 @@ export function LastPriceLine({ geometry, width, colors }: LastPriceProps) {
         strokeDasharray="2,3"
       />
       <Tag
+        name="last-price"
         x={width - margin.right}
         y={last.y}
         width={margin.right}
@@ -67,6 +69,12 @@ export function LastPriceLine({ geometry, width, colors }: LastPriceProps) {
       />
     </g>
   );
+}
+
+export function timeTagLayout(centreX: number, width: number) {
+  const tagWidth = Math.min(TIME_TAG_WIDTH, Math.max(width - margin.left - margin.right, 0));
+  const right = Math.max(width - margin.right - tagWidth, margin.left);
+  return { x: Math.min(Math.max(centreX - tagWidth / 2, margin.left), right), width: tagWidth };
 }
 
 export interface CrosshairLabels {
@@ -83,10 +91,7 @@ interface TradingCrosshairProps {
 
 export function TradingCrosshair({ hover, labels, width, height }: TradingCrosshairProps) {
   const bottom = height - margin.bottom;
-  const timeX = Math.min(
-    Math.max(hover.x - TIME_TAG_WIDTH / 2, margin.left),
-    width - margin.right - TIME_TAG_WIDTH
-  );
+  const timeTag = timeTagLayout(hover.x, width);
   return (
     <g data-layer="crosshair" pointerEvents="none">
       <line
@@ -107,6 +112,7 @@ export function TradingCrosshair({ hover, labels, width, height }: TradingCrossh
       />
       {labels.price !== null && (
         <Tag
+          name="price"
           x={width - margin.right}
           y={hover.y}
           width={margin.right}
@@ -115,9 +121,10 @@ export function TradingCrosshair({ hover, labels, width, height }: TradingCrossh
         />
       )}
       <Tag
-        x={timeX}
+        name="time"
+        x={timeTag.x}
         y={bottom + TAG_HEIGHT / 2 + 2}
-        width={TIME_TAG_WIDTH}
+        width={timeTag.width}
         text={labels.time}
         fill="#3a3d45"
       />

@@ -68,6 +68,13 @@ function indexScale({ start, end }: ViewWindow, width: number): Scale {
   return (index) => base(index + 0.5);
 }
 
+export function priceDomain(values: number[]): [number, number] {
+  const [low, high] = computeDomain(values);
+  if (low !== high) return computeDomain(values, PRICE_PADDING);
+  const pad = Math.abs(low) * PRICE_PADDING || 1;
+  return [low - pad, high + pad];
+}
+
 function priceScale(options: TradingGeometryOptions, priceBottom: number) {
   const { studies, window } = options;
   const visible = slice(studies.candles, window);
@@ -78,7 +85,7 @@ function priceScale(options: TradingGeometryOptions, priceBottom: number) {
       ? [...definedValues(slice(bands.upper, window)), ...definedValues(slice(bands.lower, window))]
       : []),
   ];
-  const domain = computeDomain(values, PRICE_PADDING);
+  const domain = priceDomain(values);
   return { domain, scaleY: createLinearScale({ domain, range: [priceBottom, tradingMargin.top] }) };
 }
 

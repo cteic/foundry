@@ -9,15 +9,16 @@ interface DragStart {
   x: number;
   view: ChartView;
   actionCount: number;
+  pointerId: number;
 }
 
 export function dragStep(
   drag: DragStart,
-  current: Omit<DragStart, 'x'> & { x: number; slotWidth: number }
+  current: Pick<DragStart, 'x' | 'view' | 'actionCount'> & { slotWidth: number }
 ) {
   if (current.actionCount !== drag.actionCount) {
     return {
-      restart: { x: current.x, view: current.view, actionCount: current.actionCount },
+      restart: { ...drag, x: current.x, view: current.view, actionCount: current.actionCount },
       candles: 0,
     };
   }
@@ -93,16 +94,18 @@ export function useTradingInteraction({ chartView, geometry, height }: Interacti
     },
     svgHandlers: {
       onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
+        if (dragging) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         setDragging({
           x: localPoint(event).x,
           view: chartView.view,
           actionCount: chartView.actionCount,
+          pointerId: event.pointerId,
         });
       },
       onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
         const point = localPoint(event);
-        if (dragging && geometry) {
+        if (dragging && geometry && event.pointerId === dragging.pointerId) {
           continueDrag(
             { dragging, setDragging, chartView, slotWidth: geometry.slotWidth },
             point.x
@@ -110,8 +113,8 @@ export function useTradingInteraction({ chartView, geometry, height }: Interacti
         }
         setPointer(point);
       },
-      onPointerUp: () => {
-        setDragging(null);
+      onPointerUp: (event: PointerEvent<SVGSVGElement>) => {
+        if (event.pointerId === dragging?.pointerId) setDragging(null);
       },
       onPointerLeave: () => {
         setDragging(null);
