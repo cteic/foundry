@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { panView, viewWindow, zoomView, type ChartView } from '../core/viewport.js';
+import { fitView, panView, viewWindow, zoomView, type ChartView } from '../core/viewport.js';
 
 export const ZOOM_STEP = 1.25;
 export const KEY_PAN_CANDLES = 5;
@@ -23,14 +23,17 @@ export function viewActionForKey(key: string): ViewAction | null {
 }
 
 export function wheelZoomFactor(deltaY: number): number {
+  if (deltaY === 0) return 1;
   return deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
 }
 
 export function useChartView(total: number, initialCount: number) {
   const initial: ChartView = { count: initialCount, offset: 0 };
   const [view, setView] = useState<ChartView>(initial);
+  const [actionCount, setActionCount] = useState(0);
 
   function apply(action: ViewAction, anchor = 1) {
+    setActionCount((count) => count + 1);
     if (action.kind === 'reset') setView(initial);
     else if (action.kind === 'zoom') {
       setView((current) => zoomView(current, { factor: action.factor, anchor, total }));
@@ -38,7 +41,8 @@ export function useChartView(total: number, initialCount: number) {
   }
 
   return {
-    view,
+    view: fitView(view, total),
+    actionCount,
     window: viewWindow(view, total),
     apply,
     panFrom: (start: ChartView, candles: number) => {

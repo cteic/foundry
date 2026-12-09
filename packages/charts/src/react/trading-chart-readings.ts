@@ -51,7 +51,7 @@ export function formatOscillator(value: number): string {
 
 export function formatChange(change: number, base: number, formatValue: Formatter): string {
   const sign = change < 0 ? '-' : '+';
-  const percent = base === 0 ? 0 : (Math.abs(change) / base) * 100;
+  const percent = base === 0 ? 0 : (Math.abs(change) / Math.abs(base)) * 100;
   return `${sign}${formatValue(Math.abs(change))} (${sign}${percent.toFixed(2)}%)`;
 }
 
