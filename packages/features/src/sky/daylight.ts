@@ -65,11 +65,23 @@ function sunTimesForCycle(cycle: number, location: GeoPoint): SunTimes {
   };
 }
 
+function cycleAt(ms: number, location: GeoPoint): number {
+  return Math.round(toJulianDay(ms) - J2000 - 0.0009 + location.longitude / 360);
+}
+
+function firstInstantOfCycle(cycle: number, location: GeoPoint): number {
+  return fromJulianDay(cycle - 0.5 + J2000 + 0.0009 - location.longitude / 360);
+}
+
 /** Sunrise and sunset for the solar day around `at`. */
 export function sunTimes(at: DateInput, location: GeoPoint): SunTimes {
-  const ms = toDate(at).getTime();
-  const cycle = Math.round(toJulianDay(ms) - J2000 - 0.0009 + location.longitude / 360);
-  return sunTimesForCycle(cycle, location);
+  return sunTimesForCycle(cycleAt(toDate(at).getTime(), location), location);
+}
+
+function isLitThroughout(from: number, to: number, times: SunTimes): boolean {
+  if (times.allDay) return true;
+  if (times.sunrise === undefined || times.sunset === undefined) return false;
+  return from >= times.sunrise && to <= times.sunset;
 }
 
 /** True when `at` falls between sunrise and sunset. */
@@ -90,9 +102,13 @@ export function isDaylight(at: DateInput, location: GeoPoint): boolean {
 export function isDaylightHour(hourStart: DateInput, location: GeoPoint): boolean {
   const start = timeOrNaN(hourStart);
   if (Number.isNaN(start)) return false;
-  const times = sunTimes(start + HOUR_MS / 2, location);
-  // Near polar day the hour can cross into a solar day with a sunset, so check both ends too.
-  if (times.allDay) return isDaylight(start, location) && isDaylight(start + HOUR_MS, location);
-  if (times.sunrise === undefined || times.sunset === undefined) return false;
-  return start >= times.sunrise && start + HOUR_MS <= times.sunset;
+  const end = start + HOUR_MS;
+  const first = cycleAt(start, location);
+  const last = cycleAt(end, location);
+  if (first === last) return isLitThroughout(start, end, sunTimesForCycle(first, location));
+  const boundary = firstInstantOfCycle(last, location);
+  return (
+    isLitThroughout(start, boundary, sunTimesForCycle(first, location)) &&
+    isLitThroughout(boundary, end, sunTimesForCycle(last, location))
+  );
 }

@@ -10,6 +10,7 @@ const FORECAST_URL =
   'https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=53.3786;long=-6.0583';
 const RSS_URL = 'https://www.met.ie/warningsxml/rss.xml';
 const CAP_URL = 'https://cap.met.ie/a.xml';
+const CAP_B_URL = 'https://cap.met.ie/b.xml';
 
 type Answers = Record<string, () => Response>;
 
@@ -135,6 +136,11 @@ describe('createWarningsHandler', () => {
     return { [RSS_URL]: () => new Response(rssWith(...links)), [CAP_URL]: () => new Response(CAP) };
   }
 
+  const twoWarnings: Answers = {
+    ...warningsFeed(CAP_URL, CAP_B_URL),
+    [CAP_B_URL]: () => new Response(CAP.replace(/<identifier>[^<]*/, '<identifier>b')),
+  };
+
   it('answers with the current warnings from the CAP files the feed links to', async () => {
     const upstream = fakeUpstream(warningsFeed(CAP_URL));
     const handler = createWarningsHandler({
@@ -187,11 +193,55 @@ describe('createWarningsHandler', () => {
       45,
     ],
     [
-      'the feed lists more warnings than the limit',
-      warningsFeed(CAP_URL, 'https://cap.met.ie/b.xml'),
-      1,
+      'a CAP file has a time that is not a date',
+      {
+        ...warningsFeed(CAP_URL),
+        [CAP_URL]: () =>
+          new Response(CAP.replace(/<expires>.*<\/expires>/, '<expires>not-a-date</expires>')),
+      },
+      45,
     ],
+    ['the feed is an HTML error page', { [RSS_URL]: () => new Response('<html>Error</html>') }, 45],
+    ['the feed lists more warnings than the limit', twoWarnings, 1],
   ];
+
+  it('reads every warning when the feed is within the limit', async () => {
+    const upstream = fakeUpstream(twoWarnings);
+    const handler = createWarningsHandler({
+      userAgent: USER_AGENT,
+      now: () => '2026-12-08T12:00:00Z',
+      maxWarnings: 2,
+      ...upstream,
+    });
+    const response = await handler();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ warnings: [{}, {}] });
+  });
+
+  it('answers with no warnings for a valid feed with no items', async () => {
+    const upstream = fakeUpstream(warningsFeed());
+    const handler = createWarningsHandler({
+      userAgent: USER_AGENT,
+      now: () => '2026-12-08T12:00:00Z',
+      ...upstream,
+    });
+    const response = await handler();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ warnings: [] });
+  });
+
+  it('drops a warning that expires while the CAP files load', async () => {
+    let now = '2026-12-09T05:59:59Z';
+    const upstream = fakeUpstream({
+      ...warningsFeed(CAP_URL),
+      [CAP_URL]: () => {
+        now = '2026-12-09T06:00:01Z';
+        return new Response(CAP);
+      },
+    });
+    const handler = createWarningsHandler({ userAgent: USER_AGENT, now: () => now, ...upstream });
+    expect(await (await handler()).json()).toEqual({ warnings: [] });
+  });
 
   it.each(failures)('fails the whole set with a 502 when %s', async (_label, answers, max) => {
     const upstream = fakeUpstream(answers);

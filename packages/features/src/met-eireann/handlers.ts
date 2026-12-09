@@ -5,6 +5,7 @@ import { forecastUrl, parseForecast } from './forecast.ts';
 import {
   capLinks,
   currentWarnings,
+  isRssFeed,
   readCap,
   readWarnings,
   WARNINGS_RSS,
@@ -123,7 +124,9 @@ export function createWarningsHandler(options: WarningsHandlerOptions): JsonHand
     try {
       const rss = await load(WARNINGS_RSS, { headers });
       if (!rss.ok) return jsonResponse({ warnings: [] }, 502, 60);
-      const links = capLinks(await rss.text());
+      const feed = await rss.text();
+      if (!isRssFeed(feed)) return jsonResponse({ warnings: [] }, 502, 60);
+      const links = capLinks(feed);
       if (links.length > maxWarnings) return jsonResponse({ warnings: [] }, 502, 60);
       const parsed = await Promise.all(links.map(loadWarning));
       const warnings = parsed.filter((warning) => warning !== undefined);
@@ -133,15 +136,19 @@ export function createWarningsHandler(options: WarningsHandlerOptions): JsonHand
     }
   }
   return () => {
-    const now = toDate(options.now()).getTime();
+    let now: number | undefined;
+    function readNow(): number {
+      now ??= toDate(options.now()).getTime();
+      return now;
+    }
     return cachedJson(
       {
         key: options.cacheKey ?? `met-eireann-warnings-${String(maxWarnings)}`,
         edgeSeconds: options.edgeSeconds ?? 5 * 60,
         browserSeconds: options.browserSeconds ?? 5 * 60,
         openCache: options.openCache ?? runtimeCache(),
-        transform: (body) => ({ warnings: currentWarnings(readWarnings(body), now) }),
-        browserSecondsFor: (body) => secondsToFirstExpiry(body, now),
+        transform: (body) => ({ warnings: currentWarnings(readWarnings(body), readNow()) }),
+        browserSecondsFor: (body) => secondsToFirstExpiry(body, readNow()),
       },
       loadWarnings
     );

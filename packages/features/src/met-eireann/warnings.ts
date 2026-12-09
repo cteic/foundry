@@ -35,6 +35,10 @@ export interface WeatherWarning {
   expires: string;
 }
 
+export function isRssFeed(text: string): boolean {
+  return /<rss[\s>]/.test(text) && /<channel[\s>]/.test(text);
+}
+
 /** The CAP links in the warnings RSS feed, limited to Met Éireann's own CAP host, once each. */
 export function capLinks(rss: string): string[] {
   const links = [...rss.matchAll(/<link>([^<]+)<\/link>/g)].map(([, link = '']) => link.trim());
@@ -108,6 +112,9 @@ export function readCap(xml: string): CapOutcome {
     return { kind: 'malformed' };
   }
   const { id, event, headline, severity, certainty, issued, onset, expires } = fields;
+  if ([issued, onset, expires].some((time) => Number.isNaN(Date.parse(time)))) {
+    return { kind: 'malformed' };
+  }
   const warning: WeatherWarning = {
     id,
     event: decodeEntities(event),
