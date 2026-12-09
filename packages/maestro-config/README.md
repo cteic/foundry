@@ -81,4 +81,21 @@ maestro-check apps/mobile/.maestro --root apps/mobile
 
 ## Run flows in CI
 
-Run `maestro-check` in your checks job next to lint. A reusable workflow that builds the app and runs the flows on a simulator or emulator follows in `cteic/foundry/.github/workflows/maestro.yml`.
+`cteic/foundry/.github/workflows/maestro.yml` is a reusable workflow. It runs `maestro-check` from the same foundry commit, builds a release app, boots an iOS simulator or Android emulator, starts your services and runs the flows that carry the tags you pass. It needs no npm install of this package.
+
+```yaml
+jobs:
+  maestro-ios:
+    uses: cteic/foundry/.github/workflows/maestro.yml@<sha>
+    with:
+      platform: ios
+      app-directory: apps/mobile
+      app-id: com.example.app
+      include-tags: pr
+      build-env: |
+        EXPO_PUBLIC_API_URL=http://localhost:8787
+      services-command: pnpm dev:stub
+      services-ready-url: http://localhost:8787/health
+```
+
+The workflow's inputs are documented in the file itself.
