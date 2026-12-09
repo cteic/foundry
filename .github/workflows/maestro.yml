@@ -208,8 +208,10 @@ jobs:
           deadline=$((SECONDS + 120))
           while (( SECONDS < deadline )); do
             left=$((deadline - SECONDS))
+            # curl reads a timeout of 0 as no limit, so never pass one.
+            (( left > 0 )) || break
             if curl -fsS --connect-timeout $(( left < 5 ? left : 5 )) --max-time $(( left < 10 ? left : 10 )) \
-              -o /dev/null "$SERVICES_READY_URL" && (( SECONDS <= deadline )); then
+              -o /dev/null "$SERVICES_READY_URL" && (( SECONDS < deadline )); then
               exit 0
             fi
             left=$((deadline - SECONDS))
