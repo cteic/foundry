@@ -42,8 +42,11 @@ describe('TradingChart', () => {
     expect(markup).toMatch(/data-pane="rsi">.*?<path d="M[^"]+L/);
   });
 
-  it('cannot be changed through the exported default studies', () => {
-    expect(Object.isFrozen(ALL_TRADING_STUDIES)).toBe(true);
+  it('keeps its default studies when a consumer tries to change the exported preset', () => {
+    expect(Reflect.set(ALL_TRADING_STUDIES, 'volume', false)).toBe(false);
+    expect(ALL_TRADING_STUDIES.volume).toBe(true);
+    const markup = renderToStaticMarkup(<TradingChart data={candles} />);
+    expect(markup).toContain('data-pane="volume"');
   });
 
   it('leaves out the studies that are switched off', () => {

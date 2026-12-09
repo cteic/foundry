@@ -31,6 +31,16 @@ export interface TradingChartProps extends TradingFormatOptions, TradingColorOpt
   className?: string;
 }
 
+const zoomControlsStyle: CSSProperties = {
+  position: 'absolute',
+  left: `calc(50% - ${String(tradingMargin.right / 2)}px)`,
+  transform: 'translateX(-50%)',
+  display: 'flex',
+  gap: 4,
+};
+
+const frameStyle: CSSProperties = { width: '100%', position: 'relative' };
+
 const buttonStyle: CSSProperties = {
   width: 26,
   height: 22,
@@ -58,18 +68,7 @@ const ZOOM_CONTROLS_HEIGHT = 30;
 
 function ZoomControls({ apply, top }: ZoomControlsProps) {
   return (
-    <div
-      role="group"
-      aria-label="Zoom"
-      style={{
-        position: 'absolute',
-        top,
-        left: `calc(50% - ${String(tradingMargin.right / 2)}px)`,
-        transform: 'translateX(-50%)',
-        display: 'flex',
-        gap: 4,
-      }}
-    >
+    <div role="group" aria-label="Zoom" style={{ ...zoomControlsStyle, top }}>
       {ZOOM_BUTTONS.map(({ label, text, action }) => (
         <button
           key={label}
@@ -135,7 +134,7 @@ function TradingChartFrame({
       tabIndex={0}
       aria-label={`${title} chart. Plus and minus zoom, arrow keys scroll, Home returns to the latest candle.`}
       onKeyDown={onKeyDown}
-      style={{ width: '100%', height, position: 'relative' }}
+      style={{ ...frameStyle, height }}
     >
       {children}
     </div>
