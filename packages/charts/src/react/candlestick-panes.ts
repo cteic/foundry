@@ -18,13 +18,27 @@ export interface PaneFrame {
   bottom: number;
 }
 
+function plotHeight(height: number): number {
+  return Math.max(height - margin.top - margin.bottom, 0);
+}
+
 /**
- * Shrink the requested pane heights so that together they take at most half
- * of the plot. The price pane always keeps the other half.
+ * The gap above each of `count` panes. Gaps shrink on a short chart, so
+ * together they never take more than a quarter of the plot and the price
+ * pane can never turn upside down.
+ */
+export function fitPaneGap(count: number, height: number): number {
+  if (count === 0) return 0;
+  return Math.min(PANE_GAP, plotHeight(height) / (4 * count));
+}
+
+/**
+ * Shrink the requested pane heights to fit. After the gaps, the price pane
+ * keeps at least half of what is left and the panes share the rest.
  */
 export function fitPaneHeights(requested: readonly number[], height: number): number[] {
-  const available = height - margin.top - margin.bottom - requested.length * PANE_GAP;
-  const budget = Math.max(available / 2, 0);
+  const gaps = requested.length * fitPaneGap(requested.length, height);
+  const budget = Math.max((plotHeight(height) - gaps) / 2, 0);
   const wanted = requested.map((value) => Math.max(value, 0));
   const total = wanted.reduce((sum, value) => sum + value, 0);
   if (total <= budget) return wanted;
@@ -36,13 +50,14 @@ export function fitPaneHeights(requested: readonly number[], height: number): nu
  * of the price pane and one frame per pane.
  */
 export function stackPanes(heights: readonly number[], height: number) {
+  const gap = fitPaneGap(heights.length, height);
   const fitted = fitPaneHeights(heights, height);
-  const taken = fitted.reduce((sum, value) => sum + value + PANE_GAP, 0);
+  const taken = fitted.reduce((sum, value) => sum + value + gap, 0);
   const priceBottom = height - margin.bottom - taken;
 
   let cursor = priceBottom;
   const frames: PaneFrame[] = fitted.map((paneHeight) => {
-    const top = cursor + PANE_GAP;
+    const top = cursor + gap;
     cursor = top + paneHeight;
     return { top, bottom: cursor };
   });

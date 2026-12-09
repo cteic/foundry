@@ -10,6 +10,7 @@ import {
   type getCandleHover,
 } from './candlestick-geometry.js';
 import { AcceleratorPane, DmiPane } from './candlestick-pane-layers.js';
+import { indicatorLines } from './candlestick-readings.js';
 import { Crosshair } from './crosshair.js';
 import { Grid } from './grid.js';
 import { ChartTooltip } from './tooltip.js';
@@ -115,26 +116,6 @@ interface HoverLayerProps {
 
 const TOOLTIP_BASE_HEIGHT = 112;
 const TOOLTIP_LINE_HEIGHT = 18;
-
-function formatReading(value: number | null, digits: number): string {
-  return value === null ? 'n/a' : value.toFixed(digits);
-}
-
-/** One tooltip line per visible indicator, in pane order. */
-function indicatorLines(hover: Hover): string[] {
-  const lines: string[] = [];
-  if (hover.rsi !== null) lines.push(`RSI ${hover.rsi.toFixed(1)}`);
-  if (hover.accelerator !== null) {
-    lines.push(`AC ${Number(hover.accelerator.toPrecision(3)).toString()}`);
-  }
-  if (hover.dmi) {
-    lines.push(
-      `+DI ${formatReading(hover.dmi.plusDi, 1)}  -DI ${formatReading(hover.dmi.minusDi, 1)}`,
-      `ADX ${formatReading(hover.dmi.adx, 1)}`
-    );
-  }
-  return lines;
-}
 
 function HoverLayer({ hover, geometry, width, height, formatTime, formatValue }: HoverLayerProps) {
   const tooltip = getTooltipPosition(hover.body.x, width);

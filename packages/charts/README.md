@@ -112,11 +112,11 @@ Pass candles in time order with timestamps in milliseconds. Use `variant="candle
 <CandlestickChart data={candles} variant="heikin-ashi" accelerator dmi height={520} />
 ```
 
-Each indicator gets its own pane under the price, and `height` covers all of them. The panes together take at most half of the plot.
+Each indicator gets its own pane under the price, and `height` covers all of them. After the gaps between panes, the price keeps at least half of the plot. On a short chart the gaps and panes shrink first.
 
 | Pane          | What it draws                                                              | How to read the colours                                                                             |
 | ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `accelerator` | Accelerator Oscillator bars around zero. Defaults: 5, 34 and 5 periods     | A bar takes `risingColor` when it is at or above the bar before it, `fallingColor` when it is below |
 | `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
 
-`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the value of each visible indicator.
+`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. It does not show Bollinger Band or moving-average values.

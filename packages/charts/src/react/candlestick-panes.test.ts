@@ -4,6 +4,7 @@ import {
   ADX_TREND_LEVEL,
   createDmiPane,
   createOscillatorPane,
+  fitPaneGap,
   fitPaneHeights,
   margin,
   PANE_GAP,
@@ -32,7 +33,37 @@ describe('fitPaneHeights', () => {
   });
 });
 
+describe('fitPaneGap', () => {
+  it('keeps the full gap on a normal chart', () => {
+    expect(fitPaneGap(3, 360)).toBe(PANE_GAP);
+  });
+
+  it('shrinks the gaps to a quarter of the plot on a short chart', () => {
+    // plot 60 - 16 - 28 = 16px, three gaps share 4px
+    expect(fitPaneGap(3, 60)).toBeCloseTo(4 / 3);
+  });
+
+  it('is zero with no panes', () => {
+    expect(fitPaneGap(0, 360)).toBe(0);
+  });
+});
+
 describe('stackPanes', () => {
+  it('keeps the price pane the right way up on a very short chart', () => {
+    for (const height of [44, 50, 60, 64, 80]) {
+      const { priceBottom, frames } = stackPanes([96, 96, 96], height);
+      expect(priceBottom).toBeGreaterThanOrEqual(margin.top);
+      expect(frames.at(-1)?.bottom).toBeCloseTo(height - margin.bottom);
+    }
+  });
+
+  it('gives the price pane at least half the space left after the gaps', () => {
+    const height = 360;
+    const { priceBottom } = stackPanes([500, 500, 500], height);
+    const plot = height - margin.top - margin.bottom;
+    expect(priceBottom - margin.top).toBeGreaterThanOrEqual((plot - 3 * PANE_GAP) / 2 - 1e-9);
+  });
+
   it('stacks frames under the price pane with a gap above each', () => {
     const { priceBottom, frames } = stackPanes([50, 70], 600);
     expect(frames).toEqual([
