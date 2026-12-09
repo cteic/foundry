@@ -20,6 +20,7 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.3",
     "eslint": "10.14.0",
+    "playwright-bdd": "9.2.1",
     "prettier": "3.9.10",
     "react": "19.3.1",
     "typescript": "6.0.3",

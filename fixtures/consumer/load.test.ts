@@ -43,6 +43,21 @@ async function prettierCheck(cwd: string): Promise<{ code: number; output: strin
   }
 }
 
+function bddgenCli(): string {
+  return fileURLToPath(
+    new URL('dist/cli/index.js', import.meta.resolve('playwright-bdd/package.json'))
+  );
+}
+
+// Generates a fixture's tests with bddgen, then lists them through Playwright.
+async function generateAndList(folder: string): Promise<string> {
+  const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+  const options = { cwd: join(fixtureDir, folder), env: { ...process.env, CI: '' } };
+  await run(process.execPath, [bddgenCli()], options);
+  const { stdout } = await run(process.execPath, [playwrightCli, 'test', '--list'], options);
+  return stdout;
+}
+
 describe('minimal consumer', () => {
   it('@cteic/tsconfig: compiles with the strict base', () => {
     const configPath = join(fixtureDir, 'tsconfig.json');
@@ -140,6 +155,29 @@ describe('minimal consumer', () => {
     });
 
     expect(stdout).toContain('consumer smoke');
+  });
+
+  it('@cteic/playwright-config/bdd: generates a suite from the default feature folder', async () => {
+    expect(await generateAndList('bdd')).toContain('Two plus two');
+  });
+
+  it('@cteic/playwright-config/bdd: generates a suite from a custom feature folder', async () => {
+    expect(await generateAndList('bdd-custom')).toContain('Three plus one');
+  });
+
+  it('@cteic/playwright-config/bdd: fails generation when a step has no definition', async () => {
+    const options = { cwd: join(fixtureDir, 'bdd-missing-step'), env: { ...process.env, CI: '' } };
+
+    const failure: unknown = await run(process.execPath, [bddgenCli()], options).then(
+      () => null,
+      (error: unknown) => error
+    );
+    const stderr =
+      failure instanceof Error && 'stderr' in failure && typeof failure.stderr === 'string'
+        ? failure.stderr
+        : '';
+
+    expect(stderr).toContain('Missing step definitions: 1');
   });
 
   it('@cteic/charts: core draws paths without React, react exports components', async () => {
