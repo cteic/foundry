@@ -99,12 +99,14 @@ Agents do not write comments. Pete adds a comment, or asks for one by name.
 
 Directives are not comments. `eslint-disable`, `@ts-expect-error`, `prettier-ignore`, `/// <reference>` and `//go:build` change how a tool reads the file. Never add one to pass a check. Never delete one as comment cleanup.
 
-Check your own diff before you open the PR. This prints every line the branch adds that starts or ends with a comment. It must print nothing unless Pete asked for those comments:
+Check your own diff before you open the PR. This prints every line the branch adds that starts or ends with a comment, including JSX `{/* */}` and HTML `<!-- -->` comments. It skips `#!` shebang lines. It must print nothing unless Pete asked for those comments:
 
 ```sh
 base=$(git merge-base HEAD "origin/${BASE:-dev}")
-git diff -U0 "$base" -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.cjs' '*.go' '*.sh' '*.yml' '*.yaml' \
-  | grep -E '^\+([[:space:]]*(//|/\*|\*|#)|.*[[:space:]](//|/\*|#)[[:space:]])'
+git diff -U0 "$base" -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.astro' '*.html' '*.css' \
+  '*.go' '*.sh' '*.yml' '*.yaml' \
+  | grep -E '^\+([[:space:]]*(//|/\*|\*|#|<!--)|.*([[:space:]](//|/\*|<!--)|\{/\*|[[:space:]]#[[:space:]]))' \
+  | grep -vE '^\+#!'
 ```
 
 ## Types and data
