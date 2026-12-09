@@ -14,5 +14,6 @@ describe('chart controls', () => {
   it('zooms out on a wheel down and in on a wheel up', () => {
     expect(wheelZoomFactor(120)).toBe(ZOOM_STEP);
     expect(wheelZoomFactor(-120)).toBe(1 / ZOOM_STEP);
+    expect(wheelZoomFactor(0)).toBe(1);
   });
 });

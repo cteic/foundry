@@ -41,5 +41,6 @@ export function zoomView(view: ChartView, { factor, anchor, total }: ZoomRequest
 }
 
 export function panView(view: ChartView, candles: number, total: number): ChartView {
-  return fitView({ count: view.count, offset: view.offset - candles }, total);
+  const current = fitView(view, total);
+  return fitView({ count: current.count, offset: current.offset - candles }, total);
 }
