@@ -1,5 +1,11 @@
 # @cteic/install-policy
 
+## 1.2.0
+
+### Minor Changes
+
+- 65249be: Fail when `pnpm-lock.yaml` is missing. Without a lockfile, a Renovate pin picks the newest version in range instead of the installed one, and the shared preset now merges pins on its own.
+
 ## 1.1.0
 
 ### Minor Changes
