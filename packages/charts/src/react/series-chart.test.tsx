@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { BITCOIN_ERA_STARTS } from '../core/stock-to-flow.js';
+import { BITCOIN_ERA_STARTS, bitcoinSupply } from '../core/stock-to-flow.js';
 import type { DataPoint } from '../core/types.js';
 import {
   createSeriesAxes,
@@ -123,8 +123,9 @@ describe('createSeriesAxes', () => {
       },
     ]);
     if (!geometry) throw new Error('expected geometry');
-    expect(geometry.logTickValues).toEqual([]);
-    expect(createSeriesAxes(geometry, format).yTicks.length).toBeGreaterThan(0);
+    const labels = createSeriesAxes(geometry, format).yTicks.map((tick) => tick.label);
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.every((label) => /^\d+(\.\d+)?$/.test(label))).toBe(true);
   });
 });
 
@@ -197,6 +198,25 @@ describe('SeriesChart', () => {
     expect(tickLabels(markup)).toEqual(expect.arrayContaining(['$1', '$10', '$100', '$1000']));
   });
 
+  it('labels a log axis too narrow for a power of ten', () => {
+    const narrow: ChartSeries[] = [
+      {
+        key: 'a',
+        label: 'A',
+        data: [
+          { x: 0, y: 3 },
+          { x: 1, y: 4 },
+        ],
+      },
+    ];
+    const markup = renderToStaticMarkup(
+      <SeriesChart series={narrow} scale="log" formatValue={(value) => `$${String(value)}`} />
+    );
+    const valueLabels = tickLabels(markup).filter((label) => label.startsWith('$'));
+    expect(valueLabels.length).toBeGreaterThan(0);
+    expect(valueLabels.every((label) => /^\$\d+(\.\d+)?$/.test(label))).toBe(true);
+  });
+
   it('names each series in a legend and labels the drawing for screen readers', () => {
     const markup = renderToStaticMarkup(<SeriesChart series={series} ariaLabel="Plan vs actual" />);
     expect(markup).toMatch(/<tspan[^>]*fill="#111111"[^>]*>Actual<\/tspan>/);
@@ -243,6 +263,9 @@ describe('StockToFlowChart', () => {
     expect(model?.color).toBe('#222222');
     expect(model?.dashed).toBe(true);
     expect(model?.data.map((point) => point.x)).toEqual(prices.map((point) => point.x));
+    for (const point of model?.data ?? []) {
+      expect(point.y).toBeCloseTo(1 / bitcoinSupply(point.x));
+    }
   });
 
   it('hides the halving markers when asked', () => {
