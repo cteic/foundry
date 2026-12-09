@@ -207,10 +207,13 @@ jobs:
           # request has its own limit and the whole wait has a deadline.
           deadline=$((SECONDS + 120))
           while (( SECONDS < deadline )); do
-            if curl -fsS --connect-timeout 5 --max-time 10 -o /dev/null "$SERVICES_READY_URL"; then
+            left=$((deadline - SECONDS))
+            if curl -fsS --connect-timeout $(( left < 5 ? left : 5 )) --max-time $(( left < 10 ? left : 10 )) \
+              -o /dev/null "$SERVICES_READY_URL" && (( SECONDS <= deadline )); then
               exit 0
             fi
-            sleep 2
+            left=$((deadline - SECONDS))
+            (( left > 0 )) && sleep $(( left < 2 ? left : 2 ))
           done
           echo "::error::$SERVICES_READY_URL did not answer within 120 seconds. See services.log in the artifact."
           exit 1
