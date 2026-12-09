@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { Candle } from '../core/types.js';
+import { panView, zoomView } from '../core/viewport.js';
 import { createTradingGeometry } from './trading-chart-geometry.js';
 import { dragStep } from './trading-chart-interaction.js';
 import { resolveTradingColors, resolveTradingFormat } from './trading-chart-options.js';
@@ -124,15 +125,16 @@ describe('dragStep', () => {
     expect(step).toEqual({ restart: null, candles: 0 });
   });
 
-  it('restarts from the new view when a zoom happened during the drag', () => {
-    const zoomed = { count: 80, offset: 30 };
-    const step = dragStep(
-      { x: 300, view, actionCount: 2, pointerId: 1 },
-      { x: 360, view: zoomed, actionCount: 3, slotWidth: 6 }
-    );
-    expect(step).toEqual({
-      restart: { x: 360, view: zoomed, actionCount: 3, pointerId: 1 },
-      candles: 0,
+  it('keeps moving from the zoomed view when a zoom happens mid-drag', () => {
+    const total = 500;
+    const drag = { x: 300, view, actionCount: 2, pointerId: 1 };
+    const zoomed = zoomView(view, { factor: 0.5, anchor: 0.5, total });
+    const first = dragStep(drag, { x: 330, view: zoomed, actionCount: 3, slotWidth: 6 });
+    const restarted = first.restart ?? drag;
+    const second = dragStep(restarted, { x: 360, view: zoomed, actionCount: 3, slotWidth: 6 });
+    expect(panView(restarted.view, second.candles, total)).toEqual({
+      count: zoomed.count,
+      offset: zoomed.offset + 5,
     });
   });
 });
