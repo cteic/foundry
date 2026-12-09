@@ -33,7 +33,7 @@ Each package is published to npm under `@cteic`.
 | `@cteic/prettier-config`   | One format config with sorted, grouped imports, plus a shared ignore list for lockfiles                 |
 | `@cteic/vitest-config`     | Node runner defaults, v8 coverage and an optional coverage floor                                        |
 | `@cteic/playwright-config` | CI retries and reporters, screenshot defaults for visual regression, and a Gherkin (BDD) preset         |
-| `@cteic/maestro-config`    | Mobile E2E flow conventions and a `maestro-check` CLI                                                   |
+| `@cteic/maestro-config`    | Mobile E2E flow conventions, a `maestro-check` CLI and a reusable CI workflow                           |
 | `@cteic/commitlint-config` | Conventional Commits, with an optional list of allowed scopes                                           |
 
 ### `@cteic/tsconfig`
@@ -146,7 +146,7 @@ export default createPlaywrightBddConfig({
 
 ### `@cteic/maestro-config`
 
-The same Gherkin features drive mobile E2E. A Maestro flow names its feature file in its header, and `maestro-check` fails when the file is gone, the flow asserts no screen testID, or no tag says when CI runs it. [packages/maestro-config/README.md](packages/maestro-config/README.md) sets out the conventions.
+The same Gherkin features drive mobile E2E. A Maestro flow names its feature file in its header, and `maestro-check` fails when the file is gone, the flow asserts no screen testID, or no tag says when CI runs it. [packages/maestro-config/README.md](packages/maestro-config/README.md) sets out the conventions and the reusable `maestro.yml` workflow.
 
 ```sh
 maestro-check apps/mobile/.maestro --root apps/mobile
