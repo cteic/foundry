@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Candle } from '../core/types.js';
 import { createTradingGeometry } from './trading-chart-geometry.js';
+import { dragStep } from './trading-chart-interaction.js';
 import { resolveTradingColors, resolveTradingFormat } from './trading-chart-options.js';
 import { tradingHover } from './trading-chart-readings.js';
 import { ALL_TRADING_STUDIES, computeTradingStudies } from './trading-chart-studies.js';
@@ -78,5 +79,26 @@ describe('TradingChartView', () => {
     const { hover, studies, format } = renderView({ x: 450, y: 540 });
     if (!hover) throw new Error('expected hover');
     expect(crosshairLabels(hover, { studies, format }).price).toBeNull();
+  });
+});
+
+describe('dragStep', () => {
+  const view = { count: 100, offset: 20 };
+
+  it('pans by the candles the pointer has moved across', () => {
+    const step = dragStep(
+      { x: 300, view, actionCount: 2 },
+      { x: 360, view, actionCount: 2, slotWidth: 6 }
+    );
+    expect(step).toEqual({ restart: null, candles: -10 });
+  });
+
+  it('restarts from the new view when a zoom happened during the drag', () => {
+    const zoomed = { count: 80, offset: 30 };
+    const step = dragStep(
+      { x: 300, view, actionCount: 2 },
+      { x: 360, view: zoomed, actionCount: 3, slotWidth: 6 }
+    );
+    expect(step).toEqual({ restart: { x: 360, view: zoomed, actionCount: 3 }, candles: 0 });
   });
 });
