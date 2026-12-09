@@ -112,14 +112,14 @@ Pass candles in time order with timestamps in milliseconds. Use `variant="candle
 <CandlestickChart data={candles} variant="heikin-ashi" accelerator dmi height={520} />
 ```
 
-Each indicator gets its own pane under the price, and `height` covers all of them. The panes together take at most half of the plot.
+Each indicator gets its own pane under the price, and `height` covers all of them. After the gaps between panes, the price keeps at least half of the plot. On a short chart the gaps and panes shrink first.
 
 | Pane          | What it draws                                                              | How to read the colours                                                                             |
 | ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `accelerator` | Accelerator Oscillator bars around zero. Defaults: 5, 34 and 5 periods     | A bar takes `risingColor` when it is at or above the bar before it, `fallingColor` when it is below |
 | `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
 
-`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the value of each visible indicator.
+`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. It does not show Bollinger Band or moving-average values.
 
 Pass `visibleCount` to draw only the most recent candles. The indicators are still worked out on all the data, so their panes start full instead of blank while they warm up.
 
@@ -138,7 +138,7 @@ import { SeriesChart } from '@cteic/charts/react';
 />;
 ```
 
-`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. The first series drives the crosshair. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
+`SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. The first series drives the crosshair and sets the time shown in the tooltip. Every other series reports its point nearest that position, so when the series have different timestamps a reading can come from a nearby date. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
 
 ### Bitcoin stock-to-flow
 
@@ -150,7 +150,7 @@ import { StockToFlowChart } from '@cteic/charts/react';
 
 Pass the BTC price in USD with timestamps in milliseconds. The chart draws it on a log axis against the stock-to-flow model, with a marker at each halving.
 
-- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is exact at each halving and spread evenly between them.
+- **Stock-to-flow** is supply divided by the coins issued over the last 365 days. The library works both out from the issuance schedule, so the chart needs no supply data. Supply is an estimate: each era's coins are spread evenly between halving dates, taken as midnight UTC on the halving day, so it can be off by up to one day of issuance.
 - **The model line** is the 2019 fit, market value = exp(14.6) x SF ^ 3.3, divided by supply. Pass `model` to use another fit.
 - **It is a historical curve fit, not a forecast.** Price has spent long periods far from the line. Say so wherever you show the chart.
 
