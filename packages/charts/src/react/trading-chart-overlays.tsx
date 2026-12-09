@@ -1,0 +1,198 @@
+import { chartColors } from '../utils/color.js';
+import { tradingMargin as margin, type TradingGeometry } from './trading-chart-geometry.js';
+import type { TradingColors } from './trading-chart-layers.js';
+import type { TradingHover, TradingLegend } from './trading-chart-readings.js';
+import { BOLLINGER_PERIOD, BOLLINGER_WIDTH, RSI_PERIOD } from './trading-chart-studies.js';
+
+const FONT = { fontFamily: 'system-ui, sans-serif' } as const;
+const LEGEND_SIZE = 11;
+const LEGEND_LINE = 16;
+const LEGEND_GAP = 8;
+const TAG_HEIGHT = 18;
+const TAG_TEXT_INSET = 6;
+const TIME_TAG_WIDTH = 112;
+
+interface TagProps {
+  x: number;
+  y: number;
+  width: number;
+  text: string;
+  fill: string;
+}
+
+function Tag({ x, y, width, text, fill }: TagProps) {
+  return (
+    <g>
+      <rect x={x} y={y - TAG_HEIGHT / 2} width={width} height={TAG_HEIGHT} rx={2} fill={fill} />
+      <text
+        x={x + TAG_TEXT_INSET}
+        y={y}
+        dominantBaseline="central"
+        fill="white"
+        fontSize={10}
+        {...FONT}
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+interface LastPriceProps {
+  geometry: TradingGeometry;
+  width: number;
+  colors: TradingColors;
+}
+
+export function LastPriceLine({ geometry, width, colors }: LastPriceProps) {
+  const last = geometry.lastPrice;
+  if (!last) return null;
+  const color = last.rising ? colors.rising : colors.falling;
+  return (
+    <g data-layer="last-price">
+      <line
+        x1={margin.left}
+        x2={width - margin.right}
+        y1={last.y}
+        y2={last.y}
+        stroke={color}
+        strokeDasharray="2,3"
+      />
+      <Tag
+        x={width - margin.right}
+        y={last.y}
+        width={margin.right}
+        text={last.label}
+        fill={color}
+      />
+    </g>
+  );
+}
+
+export interface CrosshairLabels {
+  price: string | null;
+  time: string;
+}
+
+interface TradingCrosshairProps {
+  hover: TradingHover;
+  labels: CrosshairLabels;
+  width: number;
+  height: number;
+}
+
+export function TradingCrosshair({ hover, labels, width, height }: TradingCrosshairProps) {
+  const bottom = height - margin.bottom;
+  const timeX = Math.min(
+    Math.max(hover.x - TIME_TAG_WIDTH / 2, margin.left),
+    width - margin.right - TIME_TAG_WIDTH
+  );
+  return (
+    <g data-layer="crosshair" pointerEvents="none">
+      <line
+        x1={hover.x}
+        x2={hover.x}
+        y1={margin.top}
+        y2={bottom}
+        stroke={chartColors.crosshair}
+        strokeDasharray="4,4"
+      />
+      <line
+        x1={margin.left}
+        x2={width - margin.right}
+        y1={hover.y}
+        y2={hover.y}
+        stroke={chartColors.crosshair}
+        strokeDasharray="4,4"
+      />
+      {labels.price !== null && (
+        <Tag
+          x={width - margin.right}
+          y={hover.y}
+          width={margin.right}
+          text={labels.price}
+          fill="#3a3d45"
+        />
+      )}
+      <Tag
+        x={timeX}
+        y={bottom + TAG_HEIGHT / 2 + 2}
+        width={TIME_TAG_WIDTH}
+        text={labels.time}
+        fill="#3a3d45"
+      />
+    </g>
+  );
+}
+
+interface PriceLegendProps {
+  legend: TradingLegend;
+  title: string;
+  colors: TradingColors;
+}
+
+export function PriceLegend({ legend, title, colors }: PriceLegendProps) {
+  const changeColor = legend.rising ? colors.rising : colors.falling;
+  const top = margin.top + LEGEND_SIZE;
+  return (
+    <g data-layer="legend" fontSize={LEGEND_SIZE} {...FONT}>
+      <text x={margin.left + 4} y={top} fill={chartColors.text}>
+        <tspan fill="white">{title}</tspan>
+        {legend.ohlc.map((item) => (
+          <tspan key={item.label} dx={LEGEND_GAP}>
+            {item.label} <tspan fill={changeColor}>{item.value}</tspan>
+          </tspan>
+        ))}
+        <tspan dx={LEGEND_GAP} fill={changeColor}>
+          {legend.change}
+        </tspan>
+      </text>
+      {legend.bands && (
+        <text x={margin.left + 4} y={top + LEGEND_LINE} fill={chartColors.text}>
+          {`BB ${String(BOLLINGER_PERIOD)} ${String(BOLLINGER_WIDTH)}`}
+          <tspan dx={LEGEND_GAP} fill={colors.bandMiddle}>
+            {legend.bands[0]}
+          </tspan>
+          <tspan dx={LEGEND_GAP} fill={colors.bandEdge}>
+            {`${legend.bands[1] ?? ''}  ${legend.bands[2] ?? ''}`}
+          </tspan>
+        </text>
+      )}
+    </g>
+  );
+}
+
+interface PaneLegendsProps {
+  geometry: TradingGeometry;
+  legend: TradingLegend;
+  colors: TradingColors;
+}
+
+export function PaneLegends({ geometry, legend, colors }: PaneLegendsProps) {
+  const x = margin.left + 4;
+  const at = (top: number) => top + LEGEND_SIZE;
+  return (
+    <g data-layer="pane-legends" fontSize={LEGEND_SIZE} fill={chartColors.text} {...FONT}>
+      {geometry.volume && (
+        <text x={x} y={at(geometry.volume.top)}>
+          Volume <tspan fill="white">{legend.volume}</tspan>
+          <tspan
+            dx={LEGEND_GAP}
+            fill={colors.volumeAverage}
+          >{`MA ${legend.volumeAverage ?? ''}`}</tspan>
+        </text>
+      )}
+      {geometry.awesome && (
+        <text x={x} y={at(geometry.awesome.top)}>
+          AO <tspan fill="white">{legend.awesome}</tspan>
+        </text>
+      )}
+      {geometry.rsi && (
+        <text x={x} y={at(geometry.rsi.top)}>
+          {`RSI ${String(RSI_PERIOD)} `}
+          <tspan fill={colors.rsi}>{legend.rsi}</tspan>
+        </text>
+      )}
+    </g>
+  );
+}
