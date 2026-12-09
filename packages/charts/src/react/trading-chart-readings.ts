@@ -22,7 +22,7 @@ function hasPriceAt(geometry: TradingGeometry, y: number): boolean {
 }
 
 export function tradingHover(geometry: TradingGeometry, pointer: Pointer | null, height: number) {
-  if (!pointer) return null;
+  if (!pointer || geometry.slotWidth <= 0) return null;
   const { window, slotWidth } = geometry;
   const offset = Math.floor((pointer.x - tradingMargin.left) / slotWidth);
   const index = clamp(window.start + offset, window.start, window.end - 1);
