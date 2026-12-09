@@ -180,6 +180,15 @@ jobs:
         working-directory: ${{ inputs.app-directory }}
         run: |
           npx expo prebuild --platform android --clean
+          # A release build refuses plain HTTP, and the services run over plain
+          # HTTP on the runner. Allow it in this throwaway build only: prebuild
+          # regenerates the manifest, so nothing shipped changes.
+          manifest=android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'usesCleartextTraffic' "$manifest"; then
+            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$manifest"
+          fi
+          sed -i 's/android:usesCleartextTraffic="false"/android:usesCleartextTraffic="true"/' "$manifest"
+          grep -q 'android:usesCleartextTraffic="true"' "$manifest"
           (cd android && ./gradlew assembleRelease --no-daemon)
           echo "APP_PATH=$PWD/android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
 
