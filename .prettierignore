@@ -12,3 +12,4 @@ fixtures/ui-native/android/
 packages/go-wasm/testdata/
 # The template formats itself with its own config, Astro plugin included.
 templates/
+storybook-static/

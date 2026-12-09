@@ -92,7 +92,7 @@ describe('minimal consumer', () => {
     expect(contents).toContain('yarn.lock');
   });
 
-  it('@cteic/prettier-config: --ignore-path keeps the formatter off lockfiles', async () => {
+  it('@cteic/prettier-config: --ignore-path keeps the formatter off generator-owned files', async () => {
     const repo = await mkdtemp(join(tmpdir(), 'cteic-lockfile-ignore-'));
     await mkdir(join(repo, 'node_modules/@cteic/prettier-config'), { recursive: true });
     await writeFile(
@@ -106,12 +106,15 @@ describe('minimal consumer', () => {
     );
     await writeFile(join(repo, 'yarn.lock'), '{"a":    1}\n');
     await writeFile(join(repo, 'generated.json'), '{"b":    2}\n');
+    await mkdir(join(repo, '.agents/skills'), { recursive: true });
+    await writeFile(join(repo, '.agents/skills/messy.json'), '{"c":    3}\n');
     await writeFile(join(repo, '.prettierignore'), 'generated.json\n');
     await writeFile(join(repo, 'clean.ts'), 'const a = 1;\n');
 
     const ignored = await prettierCheck(repo);
 
     expect(ignored.output).not.toContain('pnpm-lock.yaml');
+    expect(ignored.output).not.toContain('.agents');
     expect(ignored.code).toBe(0);
 
     // The same invocation must still fail on a file nobody ignored.

@@ -2,7 +2,13 @@ import { styled } from '@tamagui/core';
 import { TextArea } from '@tamagui/input';
 import type { ComponentProps } from 'react';
 
-import { controlStyle, controlVariants, FieldShell, type FieldBaseProps } from './field-frame.js';
+import {
+  controlStyle,
+  controlVariants,
+  FieldShell,
+  webRequired,
+  type FieldBaseProps,
+} from './field-frame.js';
 
 const FieldTextArea = styled(TextArea, {
   name: 'FieldTextArea',
@@ -40,7 +46,9 @@ export function TextAreaField({
       id={id}
       aria-describedby={describedBy}
     >
-      {(control) => <FieldTextArea {...control} {...rest} />}
+      {(control) => (
+        <FieldTextArea {...control} {...webRequired(control['aria-required'])} {...rest} />
+      )}
     </FieldShell>
   );
 }

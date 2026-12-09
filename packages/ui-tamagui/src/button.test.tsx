@@ -97,3 +97,12 @@ it('renders a native button element on the web', () => {
 
   expect(screen.getByRole('button', { name: 'Export' }).tagName).toBe('BUTTON');
 });
+
+it('shows a disabled button with a dashed outline over a clear border, which Android can draw', () => {
+  renderButton({ disabled: true });
+
+  const style = getComputedStyle(screen.getByRole('button', { name: 'Export' }));
+  expect(style.outlineStyle).toBe('dashed');
+  expect(style.outlineWidth).toBe('1px');
+  expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+});

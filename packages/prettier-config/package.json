@@ -1,6 +1,6 @@
 {
   "name": "@cteic/prettier-config",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Shared Prettier config for cteic projects",
   "license": "MIT",
   "type": "module",

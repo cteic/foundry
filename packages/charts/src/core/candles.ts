@@ -91,3 +91,12 @@ export function computeCandleWidth(count: number, plotWidth: number, gapRatio = 
   if (count <= 0) return 1;
   return Math.max((plotWidth / count) * (1 - gapRatio), 1);
 }
+
+/**
+ * How many of `total` candles to draw: all of them unless `requested` asks for
+ * fewer, and never fewer than two, which a chart needs to draw anything.
+ */
+export function visibleTailLength(total: number, requested?: number): number {
+  if (requested === undefined) return total;
+  return Math.min(Math.max(Math.floor(requested), 2), total);
+}

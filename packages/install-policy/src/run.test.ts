@@ -49,6 +49,7 @@ beforeEach(() => {
   write('pnpm-workspace.yaml', workspace);
   mkdirSync(join(repo, '.github'));
   write('renovate.json', renovate);
+  write('pnpm-lock.yaml', "lockfileVersion: '9.0'\n");
 });
 
 afterEach(() => {
@@ -107,6 +108,13 @@ describe('run', () => {
     const result = invoke();
     expect(result.code).toBe(exitCode.drift);
     expect(result.stdout).toContain('must extend "github>cteic/foundry"');
+  });
+
+  it('exits 1 when pnpm-lock.yaml is missing', () => {
+    rmSync(join(repo, 'pnpm-lock.yaml'));
+    const result = invoke();
+    expect(result.code).toBe(exitCode.drift);
+    expect(result.stdout).toContain('pnpm-lock.yaml: is missing');
   });
 
   it('exits 1 on a two-document pnpm-lock.yaml', () => {

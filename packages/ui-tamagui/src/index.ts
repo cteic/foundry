@@ -1,6 +1,7 @@
 export { Badge, type BadgeProps, type BadgeTone } from './badge.js';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button.js';
 export { Card, type CardHeadingLevel, type CardProps } from './card.js';
+export { Checkbox, type CheckboxProps } from './checkbox.js';
 export { CopyButton, type CopyButtonProps, type CopyStatus } from './copy-button.js';
 export { createUiConfig, type UiConfig, type UiConfigOptions } from './config.js';
 export {
@@ -26,10 +27,21 @@ export {
   PlatformProvider,
   useAnnouncer,
   useCopyText,
+  usePickOption,
   type Announce,
   type CopyText,
+  type PickOption,
+  type PickOptionRequest,
   type PlatformProviderProps,
+  type SelectOption,
 } from './platform.js';
+export {
+  RadioGroup,
+  RadioGroupItem,
+  type RadioGroupItemProps,
+  type RadioGroupProps,
+} from './radio-group.js';
+export { SelectField, type SelectFieldProps } from './select-field.js';
 export {
   Stack,
   StackItem,
@@ -39,6 +51,7 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export { Switch, type SwitchProps } from './switch.js';
 export { VisuallyHidden } from './visually-hidden.js';
 export {
   Table,
@@ -52,4 +65,14 @@ export {
   type TableHeaderScope,
   type TableProps,
 } from './table.js';
+export {
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  type TabListProps,
+  type TabPanelProps,
+  type TabProps,
+  type TabsProps,
+} from './tabs.js';
 export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';

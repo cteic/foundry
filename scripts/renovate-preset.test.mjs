@@ -71,23 +71,23 @@ test('the canary preset changes nothing but the foundry wait', () => {
   }
 });
 
-test('a foundry minor from 1.0 merges on its own, and Renovate does the merge', () => {
-  const result = settle(foundryMinor);
-  assert.equal(result.automerge, true);
-  assert.equal(result.platformAutomerge, false);
+test('Renovate never merges: every update waits for a person', () => {
+  assert.equal(preset.automerge, false);
+  assert.equal(preset.lockFileMaintenance.automerge, undefined);
+  for (const rule of preset.packageRules) {
+    assert.equal(rule.automerge, undefined, rule.description);
+    assert.equal(rule.platformAutomerge, undefined, rule.description);
+  }
 });
 
-test('a foundry patch on 0.x merges on its own, and Renovate does the merge', () => {
-  const result = settle({ name: '@cteic/tsconfig', updateType: 'patch', currentVersion: '0.1.0' });
-  assert.equal(result.automerge, true);
-  assert.equal(result.platformAutomerge, false);
-});
-
-test('every foundry rule that auto-merges leaves the merge to Renovate', () => {
-  const merging = preset.packageRules.filter((rule) => rule.automerge === true);
-  assert.ok(merging.length > 0);
-  for (const rule of merging) {
-    assert.equal(rule.platformAutomerge, false, rule.description);
+test('a foundry minor or patch opens a PR and does not merge', () => {
+  for (const dep of [
+    foundryMinor,
+    { name: '@cteic/tsconfig', updateType: 'patch', currentVersion: '0.1.0' },
+  ]) {
+    const result = settle(dep);
+    assert.equal(result.groupName, 'foundry');
+    assert.notEqual(result.automerge, true);
   }
 });
 
@@ -126,11 +126,10 @@ test('a Next.js major moves next and its companions together', () => {
   }
 });
 
-test('other non-major updates share one weekly batch that merges once checks pass', () => {
+test('other non-major updates share one weekly batch', () => {
   const result = settle({ name: 'zod', updateType: 'minor', currentVersion: '4.1.0' });
   assert.equal(result.groupName, 'non-major dependencies');
-  assert.equal(result.automerge, true);
-  assert.equal(result.platformAutomerge, false);
+  assert.notEqual(result.automerge, true);
   assert.equal(result.minimumReleaseAge, undefined);
 });
 
@@ -140,31 +139,17 @@ test('a major of any other package waits for review', () => {
   assert.deepEqual(result.addLabels, ['major']);
 });
 
-test('a minor on 0.x stays out of the auto-merged batch', () => {
+test('a minor on 0.x stays out of the weekly batch', () => {
   const result = settle({ name: 'some-lib', updateType: 'minor', currentVersion: '0.4.0' });
   assert.notEqual(result.groupName, 'non-major dependencies');
   assert.notEqual(result.automerge, true);
 });
 
-test('GitHub Actions minors on 0.x and all majors wait for review', () => {
+test('GitHub Actions updates of every kind share one PR', () => {
   for (const [updateType, currentVersion] of [
     ['minor', 'v0.4.0'],
-    ['major', 'v1.4.0'],
-  ]) {
-    const result = settle({
-      name: 'actions/example',
-      manager: 'github-actions',
-      updateType,
-      currentVersion,
-    });
-    assert.equal(result.groupName, 'github actions');
-    assert.notEqual(result.automerge, true, `${updateType} from ${currentVersion}`);
-  }
-});
-
-test('GitHub Actions stable minors, patches and digests merge once checks pass', () => {
-  for (const [updateType, currentVersion] of [
     ['minor', 'v1.4.0'],
+    ['major', 'v1.4.0'],
     ['patch', 'v0.4.0'],
     ['digest', 'v0.4.0'],
     ['pinDigest', undefined],
@@ -175,25 +160,19 @@ test('GitHub Actions stable minors, patches and digests merge once checks pass',
       updateType,
       currentVersion,
     });
-    assert.equal(result.groupName, 'github actions (auto-merge)', updateType);
-    assert.equal(result.automerge, true, updateType);
-    assert.equal(result.platformAutomerge, false, updateType);
+    assert.equal(result.groupName, 'github actions', `${updateType} from ${currentVersion}`);
+    assert.notEqual(result.automerge, true, `${updateType} from ${currentVersion}`);
   }
 });
 
-test('Go toolchain updates wait for review', () => {
+test('Go toolchain updates get their own PR', () => {
   const rule = preset.packageRules.find((r) => r.groupName === 'go toolchain');
-  assert.equal(rule.automerge, false);
+  assert.ok(rule);
   const nonMajor = preset.packageRules.findIndex((r) => r.groupName === 'non-major dependencies');
   assert.ok(
     preset.packageRules.indexOf(rule) > nonMajor,
     'the toolchain rule must come after the non-major rule'
   );
-});
-
-test('lockfile maintenance merges once checks pass', () => {
-  assert.equal(preset.lockFileMaintenance.automerge, true);
-  assert.equal(preset.lockFileMaintenance.platformAutomerge, false);
 });
 
 test('a package that has never been released ships its first version as 1.0.0', () => {

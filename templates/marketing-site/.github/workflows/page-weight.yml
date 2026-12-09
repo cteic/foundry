@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: cteic/foundry/.github/workflows/bundle-size.yml@53ca63d7b0e7949ae012dab5edffd973210f3349
+    uses: cteic/foundry/.github/workflows/bundle-size.yml@ff7ee10cf68cbdecadd8a35dced164e302b9a28a
     with:
       build-dir: dist
       measure-script: scripts/page-weight.mjs

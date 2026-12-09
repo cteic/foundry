@@ -1,5 +1,30 @@
 # @cteic/charts
 
+## 1.2.0
+
+### Minor Changes
+
+- b332b60: Add the Accelerator Oscillator and the Directional Movement Index.
+
+  - `@cteic/charts/core` exports `medianPrice`, `awesomeOscillator`, `acceleratorOscillator` and `dmi`.
+  - `CandlestickChart` takes `accelerator` and `dmi` props. Each draws its own pane under the price and adds its reading to the hover tooltip.
+  - Accelerator bars take the rising colour when they are at or above the bar before them. `plusDiColor`, `minusDiColor` and `adxColor` set the DMI lines, and the DI lines default to the candle colours.
+
+- 4623316: Add a log scale, a multi-line chart and a Bitcoin stock-to-flow chart.
+
+  - `@cteic/charts/core` exports `createLogScale`, `computeLogDomain` and `logTicks`.
+  - `SeriesChart` draws several lines on shared axes, linear or log, with a legend, event markers and a crosshair that reads every line.
+  - `StockToFlowChart` draws the BTC price against the stock-to-flow model, with halving markers. The core exports `bitcoinSupply`, `stockToFlow`, `stockToFlowModelPrice` and `stockToFlowModelSeries`.
+  - `Axis` takes an optional `ticks` prop to draw ticks as given.
+  - `CandlestickChart` takes `visibleCount` to draw only the most recent candles while indicators warm up on the full data.
+
+- 5bbcaa9: Add `TradingChart`: candles or Heikin Ashi with Bollinger Bands, volume, the Awesome Oscillator and RSI 14 preset, wheel and keyboard zoom, drag to scroll, and a crosshair that tags the price and time on the axes. The core exports `fitView`, `viewWindow`, `zoomView` and `panView`.
+- 0dd8f98: Lay out the trading chart: studies, panes, price and time ticks, and the last price tag.
+- 695b973: Draw the trading chart's candles, bands, panes and axes in SVG.
+- 9c73eff: Read the crosshair price and the legend values for the trading chart.
+- ca4334c: Add the trading chart view with legends, crosshair tags, wheel zoom and drag to scroll.
+- 078ce6d: Add `fitView`, `viewWindow`, `zoomView` and `panView` to the core: the zoom and scroll rules for candle charts.
+
 ## 1.1.1
 
 ### Patch Changes

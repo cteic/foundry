@@ -1,5 +1,11 @@
 # @cteic/prettier-config
 
+## 1.1.2
+
+### Patch Changes
+
+- bd97678: Ignore `.agents/` in the shared `prettierignore`, so format checks skip files that coding tools generate there.
+
 ## 1.1.1
 
 ### Patch Changes

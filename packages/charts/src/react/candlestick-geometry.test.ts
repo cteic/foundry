@@ -118,3 +118,16 @@ describe('createPriceAxes', () => {
     expect(axes.margin.bottom).toBe(margin.bottom + 96 + 12);
   });
 });
+
+describe('createPriceAxes ticks', () => {
+  it('drops ticks that fall outside the price and time domains', () => {
+    const geometry = geometryFor(daily);
+    if (!geometry) throw new Error('expected geometry');
+    const axes = createPriceAxes(geometry, 360, { formatTime: String, formatValue: String });
+    const [low, high] = geometry.yDomain;
+    const [start, end] = geometry.xDomain;
+    expect(axes.yTicks.length).toBeGreaterThan(0);
+    expect(axes.yTicks.every((tick) => tick.value >= low && tick.value <= high)).toBe(true);
+    expect(axes.xTicks.every((tick) => tick.value >= start && tick.value <= end)).toBe(true);
+  });
+});

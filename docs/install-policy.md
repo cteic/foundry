@@ -112,7 +112,7 @@ Every repo has a `renovate.json` that extends the shared preset:
 }
 ```
 
-The preset in `default.json` waits 3 days before it proposes a release, so Renovate proposes the same releases pnpm accepts. It exempts `@cteic/*` from that wait. The [README](../README.md#use-the-renovate-preset) covers grouping, auto-merge and the canary app.
+The preset in `default.json` waits 3 days before it proposes a release, so Renovate proposes the same releases pnpm accepts. It exempts `@cteic/*` from that wait. The [README](../README.md#use-the-renovate-preset) covers grouping, the no-bot-commits rule and the canary app.
 
 ## Run the check
 

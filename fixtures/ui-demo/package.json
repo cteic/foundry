@@ -7,20 +7,25 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@cteic/ui-tamagui": "workspace:*",
     "@tamagui/animations-css": "3.3.3",
-    "@tamagui/core": "3.3.3",
-    "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@cteic/tsconfig": "workspace:*",
+    "@cteic/ui-tamagui": "workspace:*",
+    "@tamagui/core": "3.3.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
     "typescript": "6.0.3",
     "vite": "8.3.8"
   },
   "exports": {
     "./demo": "./src/demo.tsx"
+  },
+  "peerDependencies": {
+    "@cteic/ui-tamagui": "workspace:*",
+    "@tamagui/core": "3.3.3",
+    "react": "19.3.1"
   }
 }
