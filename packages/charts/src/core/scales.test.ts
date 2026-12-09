@@ -104,6 +104,14 @@ describe('computeLogDomain', () => {
     expect(high).toBeCloseTo(10_000);
   });
 
+  it('handles more values than a function can take as arguments', () => {
+    const values = Array.from({ length: 600_000 }, (_, i) => i + 1);
+    const [low, high] = computeLogDomain(values);
+    expect(low).toBeCloseTo(1);
+    expect(high).toBeCloseTo(600_000, 6);
+    expect(computeDomain(values)).toEqual([1, 600_000]);
+  });
+
   it('falls back to one decade when nothing is above zero', () => {
     expect(computeLogDomain([0, -1])).toEqual([1, 10]);
   });
@@ -120,5 +128,10 @@ describe('logTicks', () => {
 
   it('returns nothing for a domain that touches zero', () => {
     expect(logTicks(0, 100)).toEqual([]);
+  });
+
+  it('returns nothing for an infinite bound instead of looping', () => {
+    expect(logTicks(1e300, Infinity)).toEqual([]);
+    expect(logTicks(...computeLogDomain([1e300, 1e308], 0.5))).toEqual([]);
   });
 });

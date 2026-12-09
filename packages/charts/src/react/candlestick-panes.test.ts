@@ -96,6 +96,11 @@ describe('createOscillatorPane', () => {
     expect(pane.bars.map((bar) => bar.rising)).toEqual([true, false, true]);
   });
 
+  it('compares the first bar with the value before the visible range', () => {
+    const fell = createOscillatorPane([0.25, 0.25], { times, scaleX, frame, previousValue: 2 });
+    expect(fell.bars.map((bar) => bar.rising)).toEqual([false, true]);
+  });
+
   it('uses a unit domain when every value is zero', () => {
     expect(createOscillatorPane([0, 0], { times, scaleX, frame }).domain).toEqual([-1, 1]);
   });

@@ -90,20 +90,67 @@ interface AxisFormat {
   formatValue: Formatter;
 }
 
+function isInside(tick: TickData, [start, end]: [number, number]): boolean {
+  return tick.value >= start && tick.value <= end;
+}
+
+/**
+ * Axis ticks for the chart, each inside its domain. A log axis uses the
+ * powers of ten, and falls back to evenly spaced ticks when the domain is
+ * too narrow to hold a power of ten or a 2 or 5 multiple.
+ */
 export function createSeriesAxes(
   geometry: SeriesChartGeometry,
   { formatTime, formatValue }: AxisFormat
 ): { xTicks: TickData[]; yTicks: TickData[] } {
   const { scaleX, scaleY, xDomain, yDomain, logTickValues } = geometry;
-  return {
-    xTicks: computeAxisTicks(xDomain, scaleX, X_TICK_COUNT, formatTime),
-    yTicks: logTickValues
+  const yTicks =
+    logTickValues && logTickValues.length > 0
       ? logTickValues.map((value) => ({
           value,
           position: scaleY(value),
           label: formatValue(value),
         }))
-      : computeAxisTicks(yDomain, scaleY, Y_TICK_COUNT, formatValue),
+      : computeAxisTicks(yDomain, scaleY, Y_TICK_COUNT, formatValue);
+  return {
+    xTicks: computeAxisTicks(xDomain, scaleX, X_TICK_COUNT, formatTime).filter((tick) =>
+      isInside(tick, xDomain)
+    ),
+    yTicks: yTicks.filter((tick) => isInside(tick, yDomain)),
+  };
+}
+
+const TOOLTIP_WIDTH = 170;
+const TOOLTIP_BASE_HEIGHT = 40;
+const TOOLTIP_LINE_HEIGHT = 18;
+const TOOLTIP_OFFSET = 10;
+
+export interface TooltipLine {
+  key: string;
+  color: string;
+  text: string;
+}
+
+/**
+ * Where the tooltip sits and what it says. The box stays inside the plot on
+ * the right, and never starts left of the chart on a narrow screen.
+ */
+export function layoutSeriesTooltip(
+  hover: SeriesHover,
+  { width, formatTime, formatValue }: { width: number } & AxisFormat
+) {
+  const lines: TooltipLine[] = hover.readings.map((reading) => ({
+    key: reading.key,
+    color: reading.color,
+    text: `${reading.label} ${reading.value === null ? 'n/a' : formatValue(reading.value)}`,
+  }));
+  return {
+    x: Math.max(Math.min(hover.x, width - seriesMargin.right - TOOLTIP_WIDTH - TOOLTIP_OFFSET), 0),
+    y: seriesMargin.top + 40,
+    width: TOOLTIP_WIDTH,
+    height: TOOLTIP_BASE_HEIGHT + TOOLTIP_LINE_HEIGHT * lines.length,
+    time: formatTime(hover.time),
+    lines,
   };
 }
 

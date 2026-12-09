@@ -11,10 +11,23 @@ export function createLinearScale(config: ScaleConfig) {
   };
 }
 
+/**
+ * The smallest and largest value, found in one pass. `Math.min(...values)`
+ * throws on very long arrays because each value becomes an argument.
+ */
+function extent(values: readonly number[]): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of values) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  return [min, max];
+}
+
 export function computeDomain(values: number[], padding = 0): [number, number] {
   if (values.length === 0) return [0, 1];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const [min, max] = extent(values);
   const span = max - min || 1;
   return [min - span * padding, max + span * padding];
 }
@@ -94,8 +107,9 @@ export function createLogScale(config: ScaleConfig) {
 export function computeLogDomain(values: readonly number[], padding = 0): [number, number] {
   const positive = values.filter((value) => value > 0);
   if (positive.length === 0) return [1, 10];
-  const low = Math.log10(Math.min(...positive));
-  const high = Math.log10(Math.max(...positive));
+  const [smallest, largest] = extent(positive);
+  const low = Math.log10(smallest);
+  const high = Math.log10(largest);
   const span = high - low || 1;
   return [10 ** (low - span * padding), 10 ** (high + span * padding)];
 }
@@ -105,6 +119,7 @@ export function computeLogDomain(values: readonly number[], padding = 0): [numbe
  * that holds fewer than two powers of ten also gets the 2 and 5 multiples.
  */
 export function logTicks(min: number, max: number): number[] {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
   if (min <= 0 || max <= 0 || min > max) return [];
   const first = Math.floor(Math.log10(min));
   const last = Math.ceil(Math.log10(max));

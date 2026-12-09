@@ -36,9 +36,10 @@ function supplyBeforeEra(era: number): number {
 const LAST_ERA = 33;
 
 /**
- * Estimated bitcoin in circulation at `time` (ms). Supply at each halving is
- * exact. Between halvings it is spread evenly over the era, which stays
- * within a fraction of a percent of the real figure.
+ * Estimated bitcoin in circulation at `time` (ms). Each era's coins are
+ * spread evenly between halving dates, taken as midnight UTC on the halving
+ * day. The estimate is within one day of issuance at a halving and within a
+ * fraction of a percent in between.
  */
 export function bitcoinSupply(time: number): number {
   if (time <= eraStart(0)) return 0;

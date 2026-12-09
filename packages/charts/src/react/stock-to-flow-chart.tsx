@@ -10,6 +10,35 @@ import type { DataPoint } from '../core/types.js';
 import { chartColors } from '../utils/color.js';
 import { SeriesChart, type ChartMarker, type ChartSeries } from './series-chart.js';
 
+export interface StockToFlowSeriesOptions {
+  model: StockToFlowModel;
+  priceColor: string;
+  modelColor: string;
+}
+
+/**
+ * The two lines the chart draws: the price as given, and the model price at
+ * each of the same timestamps, dashed.
+ */
+export function stockToFlowSeries(
+  prices: DataPoint[],
+  { model, priceColor, modelColor }: StockToFlowSeriesOptions
+): ChartSeries[] {
+  return [
+    { key: 'price', label: 'Price', data: prices, color: priceColor },
+    {
+      key: 'model',
+      label: 'Stock-to-flow model',
+      data: stockToFlowModelSeries(
+        prices.map((point) => point.x),
+        model
+      ),
+      color: modelColor,
+      dashed: true,
+    },
+  ];
+}
+
 export interface StockToFlowChartProps {
   /** BTC price in USD over time. `x` is a timestamp in ms. */
   prices: DataPoint[];
@@ -42,20 +71,8 @@ export function StockToFlowChart({
   showHalvings = true,
   ...rest
 }: StockToFlowChartProps) {
-  const series = useMemo<ChartSeries[]>(
-    () => [
-      { key: 'price', label: 'Price', data: prices, color: priceColor },
-      {
-        key: 'model',
-        label: 'Stock-to-flow model',
-        data: stockToFlowModelSeries(
-          prices.map((point) => point.x),
-          model
-        ),
-        color: modelColor,
-        dashed: true,
-      },
-    ],
+  const series = useMemo(
+    () => stockToFlowSeries(prices, { model, priceColor, modelColor }),
     [prices, model, priceColor, modelColor]
   );
 

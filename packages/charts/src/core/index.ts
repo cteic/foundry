@@ -37,6 +37,7 @@ export {
   toHeikinAshi,
   computeCandleGeometry,
   computeCandleWidth,
+  visibleTailLength,
   type CandleGeometry,
   type CandleScales,
 } from './candles.js';

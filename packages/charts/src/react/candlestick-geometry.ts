@@ -1,5 +1,10 @@
 import { computeAxisTicks, type TickData } from '../core/axis.js';
-import { computeCandleGeometry, computeCandleWidth, toHeikinAshi } from '../core/candles.js';
+import {
+  computeCandleGeometry,
+  computeCandleWidth,
+  toHeikinAshi,
+  visibleTailLength,
+} from '../core/candles.js';
 import {
   bollingerBands,
   ema,
@@ -23,6 +28,7 @@ import {
   stackPanes,
   type PaneFrame,
 } from './candlestick-panes.js';
+import { tailStudies } from './candlestick-tail.js';
 
 export { margin };
 
@@ -169,34 +175,7 @@ function computeStudies(options: GeometryOptions) {
   };
 }
 
-type Studies = ReturnType<typeof computeStudies>;
-
-/** Keep the last `count` entries of every study, so they line up with the visible candles. */
-function tailStudies(studies: Studies, count: number): Studies {
-  const tail = <T>(items: T[]): T[] => items.slice(-count);
-  const { bands, dmi: lines } = studies;
-  return {
-    bands: bands && {
-      middle: tail(bands.middle),
-      upper: tail(bands.upper),
-      lower: tail(bands.lower),
-    },
-    overlays: studies.overlays.map((overlay) => ({ ...overlay, series: tail(overlay.series) })),
-    rsi: studies.rsi && tail(studies.rsi),
-    accelerator: studies.accelerator && tail(studies.accelerator),
-    dmi: lines && {
-      plusDi: tail(lines.plusDi),
-      minusDi: tail(lines.minusDi),
-      adx: tail(lines.adx),
-    },
-  };
-}
-
-/** How many candles to draw: all of them unless `visibleCount` asks for fewer. */
-function resolveVisibleCount({ data, visibleCount }: GeometryOptions): number {
-  if (visibleCount === undefined) return data.length;
-  return Math.min(Math.max(Math.floor(visibleCount), 2), data.length);
-}
+export type Studies = ReturnType<typeof computeStudies>;
 
 /** Give each visible pane a frame under the price pane: RSI, then accelerator, then DMI. */
 function layoutPanes(studies: Studies, options: GeometryOptions) {
@@ -226,7 +205,15 @@ function layoutPanes(studies: Studies, options: GeometryOptions) {
 function createPanes(
   times: number[],
   studies: Studies,
-  { scaleX, layout }: { scaleX: Scales['scaleX']; layout: ReturnType<typeof layoutPanes> }
+  {
+    scaleX,
+    layout,
+    previousAccelerator,
+  }: {
+    scaleX: Scales['scaleX'];
+    layout: ReturnType<typeof layoutPanes>;
+    previousAccelerator: number | null;
+  }
 ) {
   const { rsiFrame, acceleratorFrame, dmiFrame } = layout;
   return {
@@ -234,7 +221,12 @@ function createPanes(
     accelerator:
       studies.accelerator &&
       acceleratorFrame &&
-      createOscillatorPane(studies.accelerator, { times, scaleX, frame: acceleratorFrame }),
+      createOscillatorPane(studies.accelerator, {
+        times,
+        scaleX,
+        frame: acceleratorFrame,
+        previousValue: previousAccelerator,
+      }),
     dmi: studies.dmi && dmiFrame && createDmiPane(studies.dmi, { times, scaleX, frame: dmiFrame }),
   };
 }
@@ -244,10 +236,14 @@ export function createCandleChartGeometry(options: GeometryOptions) {
   if (data.length < 2) return null;
 
   // Everything is worked out on the full data, then cut to the visible tail.
-  const count = resolveVisibleCount(options);
+  const count = visibleTailLength(data.length, options.visibleCount);
   const candles = (variant === 'heikin-ashi' ? toHeikinAshi(data) : data).slice(-count);
   const times = candles.map((candle) => candle.time);
-  const studies = tailStudies(computeStudies(options), count);
+  const allStudies = computeStudies(options);
+  const studies = tailStudies(allStudies, count);
+  // The value just off screen decides whether the first visible bar rose or fell.
+  const hidden = data.length - count;
+  const previousAccelerator = hidden > 0 ? (allStudies.accelerator?.[hidden - 1] ?? null) : null;
   const layout = layoutPanes(studies, options);
   const { priceBottom } = layout;
   const { bands, overlays } = studies;
@@ -266,7 +262,7 @@ export function createCandleChartGeometry(options: GeometryOptions) {
       color: overlay.color,
       path: generateLinePath(seriesToPoints(times, overlay.series), scaleX, scaleY, 'linear'),
     })),
-    ...createPanes(times, studies, { scaleX, layout }),
+    ...createPanes(times, studies, { scaleX, layout, previousAccelerator }),
   };
 }
 

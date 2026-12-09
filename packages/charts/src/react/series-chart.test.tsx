@@ -3,9 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { BITCOIN_ERA_STARTS } from '../core/stock-to-flow.js';
 import type { DataPoint } from '../core/types.js';
-import { createSeriesChartGeometry, getSeriesHover } from './series-chart-geometry.js';
+import {
+  createSeriesAxes,
+  createSeriesChartGeometry,
+  getSeriesHover,
+  layoutSeriesTooltip,
+} from './series-chart-geometry.js';
 import { SeriesChart, type ChartSeries } from './series-chart.js';
-import { StockToFlowChart } from './stock-to-flow-chart.js';
+import { StockToFlowChart, stockToFlowSeries } from './stock-to-flow-chart.js';
 
 const actual: DataPoint[] = [
   { x: 0, y: 1 },
@@ -40,6 +45,13 @@ function pathFor(markup: string, key: string): string {
   return new RegExp(`<path[^>]*data-series="${key}"[^>]*>`).exec(markup)?.[0] ?? '';
 }
 
+/** The `d` attribute of a series line: a move then at least one line segment. */
+function drawnPath(markup: string, key: string): string {
+  return /\sd="([^"]*)"/.exec(pathFor(markup, key))?.[1] ?? '';
+}
+
+const DRAWN = /^M[\d.-]+,[\d.-]+(L[\d.-]+,[\d.-]+)+$/;
+
 describe('createSeriesChartGeometry', () => {
   it('spaces powers of ten evenly on a log scale', () => {
     const geometry = geometryFor('log');
@@ -71,6 +83,87 @@ describe('createSeriesChartGeometry', () => {
   });
 });
 
+describe('createSeriesAxes', () => {
+  const format = { formatTime: String, formatValue: String };
+
+  it('keeps every tick inside its domain', () => {
+    const geometry = createSeriesChartGeometry({
+      series: [
+        {
+          key: 'a',
+          label: 'A',
+          data: [
+            { x: 1, y: 3 },
+            { x: 9, y: 97 },
+          ],
+        },
+      ],
+      markers: [],
+      scale: 'linear',
+      width: 640,
+      height: 360,
+    });
+    if (!geometry) throw new Error('expected geometry');
+    const { xTicks, yTicks } = createSeriesAxes(geometry, format);
+    expect(xTicks.length).toBeGreaterThan(0);
+    expect(xTicks.every((tick) => tick.value >= 1 && tick.value <= 9)).toBe(true);
+    const [low, high] = geometry.yDomain;
+    expect(yTicks.every((tick) => tick.value >= low && tick.value <= high)).toBe(true);
+  });
+
+  it('labels a log axis too narrow for a power of ten', () => {
+    const geometry = geometryFor('log', [
+      {
+        key: 'a',
+        label: 'A',
+        data: [
+          { x: 0, y: 3 },
+          { x: 1, y: 4 },
+        ],
+      },
+    ]);
+    if (!geometry) throw new Error('expected geometry');
+    expect(geometry.logTickValues).toEqual([]);
+    expect(createSeriesAxes(geometry, format).yTicks.length).toBeGreaterThan(0);
+  });
+});
+
+describe('layoutSeriesTooltip', () => {
+  const format = { formatTime: (ms: number) => `t${String(ms)}`, formatValue: String };
+  const hover = {
+    x: 600,
+    y: 50,
+    time: 20,
+    readings: [
+      { key: 'a', label: 'A', color: '#111111', value: 100 },
+      { key: 'b', label: 'B', color: '#222222', value: null },
+    ],
+  };
+
+  it('writes one line per reading and n/a for a missing value', () => {
+    const tooltip = layoutSeriesTooltip(hover, { width: 640, ...format });
+    expect(tooltip.time).toBe('t20');
+    expect(tooltip.lines.map((line) => line.text)).toEqual(['A 100', 'B n/a']);
+  });
+
+  it('grows with the number of readings', () => {
+    const one = layoutSeriesTooltip(
+      { ...hover, readings: hover.readings.slice(0, 1) },
+      {
+        width: 640,
+        ...format,
+      }
+    );
+    const two = layoutSeriesTooltip(hover, { width: 640, ...format });
+    expect(two.height).toBeGreaterThan(one.height);
+  });
+
+  it('stays inside the plot on the right and never starts left of the chart', () => {
+    expect(layoutSeriesTooltip(hover, { width: 640, ...format }).x).toBeLessThan(600);
+    expect(layoutSeriesTooltip(hover, { width: 120, ...format }).x).toBe(0);
+  });
+});
+
 describe('getSeriesHover', () => {
   it('reads every series at the point nearest the pointer', () => {
     const geometry = geometryFor('log');
@@ -90,6 +183,8 @@ describe('getSeriesHover', () => {
 describe('SeriesChart', () => {
   it('draws a line per series and dashes the ones marked dashed', () => {
     const markup = renderToStaticMarkup(<SeriesChart series={series} />);
+    expect(drawnPath(markup, 'actual')).toMatch(DRAWN);
+    expect(drawnPath(markup, 'target')).toMatch(DRAWN);
     expect(pathFor(markup, 'actual')).toContain('stroke="#111111"');
     expect(pathFor(markup, 'actual')).not.toContain('dasharray');
     expect(pathFor(markup, 'target')).toContain('stroke-dasharray');
@@ -125,7 +220,8 @@ describe('StockToFlowChart', () => {
 
   it('draws the price and a dashed model line', () => {
     const markup = renderToStaticMarkup(<StockToFlowChart prices={prices} />);
-    expect(markup).toContain('data-series="price"');
+    expect(drawnPath(markup, 'price')).toMatch(DRAWN);
+    expect(drawnPath(markup, 'model')).toMatch(DRAWN);
     expect(pathFor(markup, 'model')).toContain('stroke-dasharray');
     expect(markup).toContain('Stock-to-flow model');
   });
@@ -135,6 +231,18 @@ describe('StockToFlowChart', () => {
     // 2015 to mid-2026 covers the 2016, 2020 and 2024 halvings, not 2012
     expect(markup.match(/data-marker="Halving"/g)).toHaveLength(3);
     expect(BITCOIN_ERA_STARTS[1]).toBeLessThan(start);
+  });
+
+  it('builds the model at the same timestamps as the price', () => {
+    const [price, model] = stockToFlowSeries(prices, {
+      model: { intercept: 0, slope: 0 },
+      priceColor: '#111111',
+      modelColor: '#222222',
+    });
+    expect(price?.color).toBe('#111111');
+    expect(model?.color).toBe('#222222');
+    expect(model?.dashed).toBe(true);
+    expect(model?.data.map((point) => point.x)).toEqual(prices.map((point) => point.x));
   });
 
   it('hides the halving markers when asked', () => {

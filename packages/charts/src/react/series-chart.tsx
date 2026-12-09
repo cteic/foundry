@@ -9,6 +9,7 @@ import {
   createSeriesAxes,
   createSeriesChartGeometry,
   getSeriesHover,
+  layoutSeriesTooltip,
   seriesMargin as margin,
   type SeriesChartGeometry,
   type SeriesHover,
@@ -53,9 +54,6 @@ type Formatter = (value: number) => string;
 const NO_MARKERS: ChartMarker[] = [];
 const LEGEND_FONT_SIZE = 11;
 const LEGEND_GAP = 14;
-const TOOLTIP_WIDTH = 170;
-const TOOLTIP_BASE_HEIGHT = 40;
-const TOOLTIP_LINE_HEIGHT = 18;
 const svgStyle: CSSProperties = { display: 'block' };
 const tooltipBodyStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2 };
 const tooltipTimeStyle: CSSProperties = { opacity: 0.6, fontSize: 11 };
@@ -138,22 +136,22 @@ interface HoverLayerProps {
 }
 
 function HoverLayer({ hover, width, height, formatTime, formatValue }: HoverLayerProps) {
-  const tooltipX = Math.max(Math.min(hover.x, width - margin.right - TOOLTIP_WIDTH - 10), 0);
+  const tooltip = layoutSeriesTooltip(hover, { width, formatTime, formatValue });
   return (
     <>
       <Crosshair x={hover.x} y={hover.y} visible width={width} height={height} margin={margin} />
       <ChartTooltip
-        x={tooltipX}
-        y={margin.top + 40}
+        x={tooltip.x}
+        y={tooltip.y}
         visible
-        width={TOOLTIP_WIDTH}
-        height={TOOLTIP_BASE_HEIGHT + TOOLTIP_LINE_HEIGHT * hover.readings.length}
+        width={tooltip.width}
+        height={tooltip.height}
       >
         <div style={tooltipBodyStyle}>
-          <span style={tooltipTimeStyle}>{formatTime(hover.time)}</span>
-          {hover.readings.map((reading) => (
-            <span key={reading.key} style={{ color: reading.color }}>
-              {reading.label} {reading.value === null ? 'n/a' : formatValue(reading.value)}
+          <span style={tooltipTimeStyle}>{tooltip.time}</span>
+          {tooltip.lines.map((line) => (
+            <span key={line.key} style={{ color: line.color }}>
+              {line.text}
             </span>
           ))}
         </div>
@@ -196,6 +194,52 @@ function Plot({ geometry, width, height, formatTime, formatValue }: PlotProps) {
   );
 }
 
+export interface SeriesChartViewProps {
+  geometry: SeriesChartGeometry | null;
+  hover: SeriesHover | null;
+  width: number;
+  height: number;
+  formatValue: Formatter;
+  formatTime: Formatter;
+  ariaLabel?: string | undefined;
+  onHoverXChange: (x: number | null) => void;
+}
+
+/** The drawing alone: no effects and no state, so it renders on the server too. */
+export function SeriesChartView({
+  geometry,
+  hover,
+  width,
+  height,
+  formatValue,
+  formatTime,
+  ariaLabel,
+  onHoverXChange,
+}: SeriesChartViewProps) {
+  if (!geometry) return null;
+
+  function handleMove(event: MouseEvent<SVGSVGElement>) {
+    onHoverXChange(event.clientX - event.currentTarget.getBoundingClientRect().left);
+  }
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${String(width)} ${String(height)}`}
+      onMouseMove={handleMove}
+      onMouseLeave={() => {
+        onHoverXChange(null);
+      }}
+      style={svgStyle}
+      {...(ariaLabel ? { role: 'img', 'aria-label': ariaLabel } : {})}
+    >
+      <Plot {...{ geometry, width, height, formatTime, formatValue }} />
+      {hover && <HoverLayer {...{ hover, width, height, formatTime, formatValue }} />}
+    </svg>
+  );
+}
+
 /**
  * Several lines on shared axes, with a legend, optional event markers and a
  * crosshair that reads every line at once. Use it to compare a measured
@@ -221,28 +265,12 @@ export function SeriesChart({
   );
   const hover = useMemo(() => getSeriesHover(geometry, hoverX), [geometry, hoverX]);
 
-  function handleMove(event: MouseEvent<SVGSVGElement>) {
-    setHoverX(event.clientX - event.currentTarget.getBoundingClientRect().left);
-  }
-
   return (
     <div ref={containerRef} className={className} style={{ width: '100%', height }}>
-      {geometry && (
-        <svg
-          width={width}
-          height={height}
-          viewBox={`0 0 ${String(width)} ${String(height)}`}
-          onMouseMove={handleMove}
-          onMouseLeave={() => {
-            setHoverX(null);
-          }}
-          style={svgStyle}
-          {...(ariaLabel ? { role: 'img', 'aria-label': ariaLabel } : {})}
-        >
-          <Plot {...{ geometry, width, height, formatTime, formatValue }} />
-          {hover && <HoverLayer {...{ hover, width, height, formatTime, formatValue }} />}
-        </svg>
-      )}
+      <SeriesChartView
+        {...{ geometry, hover, width, height, formatValue, formatTime, ariaLabel }}
+        onHoverXChange={setHoverX}
+      />
     </div>
   );
 }
