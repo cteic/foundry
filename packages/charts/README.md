@@ -155,3 +155,31 @@ Pass the BTC price in USD with timestamps in milliseconds. The chart draws it on
 - **It is a historical curve fit, not a forecast.** Price has spent long periods far from the line. Say so wherever you show the chart.
 
 The core entry point exports `bitcoinSupply`, `stockToFlow`, `stockToFlowModelPrice` and `stockToFlowModelSeries`, plus `createLogScale`, `computeLogDomain` and `logTicks` for custom charts.
+
+### Trading chart
+
+```tsx
+import { TradingChart } from '@cteic/charts/react';
+
+<TradingChart data={candles} variant="heikin-ashi" title="BTC/USD" height={600} />;
+```
+
+`TradingChart` is a full-width trading view in the style of an exchange chart. It shows these studies by default:
+
+| Study              | Where                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| Bollinger Bands    | Over the price: 20 periods, 2 standard deviations                                          |
+| Volume             | Own pane, bars coloured by candle, with a 20-period average. Needs `volume` on the candles |
+| Awesome Oscillator | Own pane, bars coloured by whether they rose or fell                                       |
+| RSI 14             | Own pane, with the 30 to 70 band shaded                                                    |
+
+Turn a study off with `studies={{ volume: false }}`.
+
+- **Zoom:** scroll the wheel over the chart, press `+` or `-`, or use the buttons. Zoom keeps the candle under the pointer in place.
+- **Scroll back in time:** drag the chart, or press the arrow keys.
+- **Back to the latest candle:** double-click, press `Home`, or use the reset button. While the view ends at the latest candle, new candles scroll into view.
+- **Crosshair:** follows the pointer and tags the price on the right axis and the time on the bottom axis. The legends show the values of the candle under the pointer, or the latest candle.
+
+The chart starts with the latest 120 candles (`initialVisibleCount`). Pass more history than that: the studies are worked out on all of it, so you can zoom out to see more, and the panes start full.
+
+The core entry point exports `fitView`, `viewWindow`, `zoomView` and `panView` for custom charts that need the same zoom and scroll rules.

@@ -10,12 +10,12 @@ export interface TradingStudySelection {
   rsi: boolean;
 }
 
-export const ALL_TRADING_STUDIES: TradingStudySelection = {
+export const ALL_TRADING_STUDIES: Readonly<TradingStudySelection> = Object.freeze({
   bollinger: true,
   volume: true,
   awesome: true,
   rsi: true,
-};
+});
 
 export const BOLLINGER_PERIOD = 20;
 export const BOLLINGER_WIDTH = 2;
