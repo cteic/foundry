@@ -63,25 +63,23 @@ describe('@cteic/eslint-config bans', () => {
 });
 
 describe('cteic/filename-case', () => {
-  async function filenameSeverity(file: string): Promise<unknown> {
-    const config: unknown = await createEslint().calculateConfigForFile(file);
-    if (typeof config !== 'object' || config === null || !('rules' in config)) {
-      throw new Error(`No config for ${file}`);
-    }
-    const { rules } = config;
-    if (typeof rules !== 'object' || rules === null || !('cteic/filename-case' in rules)) {
-      return undefined;
-    }
-    const entry: unknown = rules['cteic/filename-case'];
-    return Array.isArray(entry) ? entry[0] : entry;
-  }
+  it('does not report an Astro component, which is PascalCase by convention', async () => {
+    const [result] = await createEslint([{ files: ['**/*.astro'] }]).lintText(
+      'export const title = 1;\n',
+      { filePath: 'src/components/SiteHeader.astro' }
+    );
 
-  it('is off for an Astro component, which is PascalCase by convention', async () => {
-    expect(await filenameSeverity('src/components/SiteHeader.astro')).toBe(0);
+    expect(result?.messages.map((message) => message.ruleId)).toEqual([]);
+  });
+
+  it('leaves .astro files out of the files the preset selects', async () => {
+    expect(await createEslint().calculateConfigForFile('src/components/SiteHeader.astro')).toBe(
+      undefined
+    );
   });
 
   it('still reports a PascalCase TypeScript file', async () => {
-    expect(await filenameSeverity('src/components/SiteHeader.ts')).toBe(2);
+    expect(await lintFixture('BadName.ts')).toHaveLength(1);
   });
 });
 
