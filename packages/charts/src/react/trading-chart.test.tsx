@@ -60,6 +60,7 @@ describe('TradingChart', () => {
 
   it('offers zoom in, zoom out and back to latest buttons', () => {
     const markup = renderToStaticMarkup(<TradingChart data={candles} />);
+    expect(markup).toMatch(/^<div role="group" tabindex="0" aria-label="Price chart\. /);
     for (const label of ['Zoom in', 'Zoom out', 'Back to latest']) {
       expect(markup).toContain(`aria-label="${label}"`);
     }

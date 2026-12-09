@@ -130,6 +130,7 @@ function TradingChartFrame({
   return (
     <div
       ref={frameRef}
+      role="group"
       className={className}
       tabIndex={0}
       aria-label={`${title} chart. Plus and minus zoom, arrow keys scroll, Home returns to the latest candle.`}
