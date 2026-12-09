@@ -4,6 +4,12 @@
 
 To save review quota, CodeRabbit reviews each PR once: when it opens, or when it leaves draft. A later push does not start another review, because `auto_incremental_review` is `false`. Comment `@coderabbitai review` on the PR to ask for one. Open agent PRs as drafts and mark them ready once the branch is final.
 
+## No bot commits
+
+Every commit on a cteic branch is authored by a person. `base.yaml` turns off each finishing touch that can push a commit or open a pull request: `autofix`, `fix_ci`, `resolve_merge_conflict`, `simplify` and `unit_tests`. CodeRabbit still reviews and suggests, and `@coderabbitai fix comments` stops working. It also sets `auto_approvals` off.
+
+Triage rules live in the CodeRabbit web app, not in this file. A triage rule such as "Merge low-risk changes" can still push a commit or merge a pull request. Pause or delete those rules in [Triage settings](https://app.coderabbit.ai/triage/settings).
+
 ## What CodeRabbit supports
 
 CodeRabbit has a central configuration feature. It does not fit foundry today, so this repo ships a drift check instead.

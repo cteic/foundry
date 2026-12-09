@@ -119,7 +119,7 @@ Each indicator gets its own pane under the price, and `height` covers all of the
 | `accelerator` | Accelerator Oscillator bars around zero. Defaults: 5, 34 and 5 periods     | A bar takes `risingColor` when it is at or above the bar before it, `fallingColor` when it is below |
 | `dmi`         | +DI, -DI and ADX lines from 0, with a dashed guide at 25. Default: 14 bars | +DI uses `plusDiColor`, -DI uses `minusDiColor`, ADX uses `adxColor`                                |
 
-`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. It does not show Bollinger Band or moving-average values.
+`plusDiColor` and `minusDiColor` default to the candle colours, so buyers and sellers read the same in every pane. Hover shows the open, high, low and close, plus the RSI, accelerator and DMI readings for each visible pane. A reading appears only after its indicator has warmed up, and hover leaves it out before then: the default accelerator needs 38 candles. Hover does not show Bollinger Band or moving-average values.
 
 Pass `visibleCount` to draw only the most recent candles. The indicators are still worked out on all the data, so their panes start full instead of blank while they warm up.
 

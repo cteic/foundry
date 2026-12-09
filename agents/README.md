@@ -7,6 +7,7 @@ Product repos link to these files instead of restating them. One source means on
 | [pr-standards.md](pr-standards.md)         | Size limits, quality gate, PR title and body, status comment, tests, authorship |
 | [react-components.md](react-components.md) | Container, presentational and layout components, pure logic, file names, tests  |
 | [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file      |
+| [code-cleanup.md](code-cleanup.md)         | Auditing old code and removing dead code, stale comments and exemptions         |
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
 | [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
 
