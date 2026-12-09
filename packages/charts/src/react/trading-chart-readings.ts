@@ -17,6 +17,10 @@ function priceAt(geometry: TradingGeometry, y: number): number {
   return low + ((geometry.priceBottom - y) / span) * (high - low);
 }
 
+function hasPriceAt(geometry: TradingGeometry, y: number): boolean {
+  return geometry.priceBottom > tradingMargin.top && y <= geometry.priceBottom;
+}
+
 export function tradingHover(geometry: TradingGeometry, pointer: Pointer | null, height: number) {
   if (!pointer) return null;
   const { window, slotWidth } = geometry;
@@ -27,7 +31,7 @@ export function tradingHover(geometry: TradingGeometry, pointer: Pointer | null,
     index,
     x: geometry.scaleX(index),
     y,
-    price: y <= geometry.priceBottom ? priceAt(geometry, y) : null,
+    price: hasPriceAt(geometry, y) ? priceAt(geometry, y) : null,
   };
 }
 
