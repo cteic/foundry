@@ -120,7 +120,7 @@ The script belongs to the repo, because how to read a build depends on the frame
 
 A script that names the directory flag differently, such as `--next-dir`, sets `build-dir-flag`. The base is measured with the pull request's copy of the script, so a change to the script never shows up as a size change.
 
-`scripts/measure-dist-size.mjs` in this repo is a small script that meets the contract.
+`scripts/measure-dist-size.mjs` in this repo is a small script that meets the contract. It measures libraries, not an app, so it bundles and minifies each package the way an app's build tool would, with dependencies left out. Adding up the files in `dist` instead counts comments and code no app ships: `charts` read 49.9 kB that way and 20.3 kB bundled.
 
 ## Build bench
 
