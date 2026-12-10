@@ -1,4 +1,4 @@
-import { createConfig } from '@cteic/eslint-config';
+import { boundary, createConfig } from '@cteic/eslint-config';
 import { react } from '@cteic/eslint-config/react';
 
 export default [
@@ -41,4 +41,17 @@ export default [
     ],
   }),
   react({ files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/features/src/**/*.ts'] }),
+  boundary({
+    files: ['packages/features/src/sky/**/*.ts', 'packages/features/src/met-eireann/**/*.ts'],
+    imports: [
+      'react',
+      'react-*',
+      'react/*',
+      '@testing-library/*',
+      '../react/*',
+      '../activity-feed/*',
+    ],
+    message:
+      'The sky and met-eireann subpaths must load without React, for sites and Workers that have none.',
+  }),
 ];

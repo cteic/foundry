@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 import type { Rule } from 'eslint';
 
 // The part of a file name before the first dot must be kebab-case.
@@ -16,6 +16,8 @@ function stemOf(name: string): string {
     : (name.split('.')[0] ?? '');
 }
 
+const PASCAL_CASE_EXTENSIONS = new Set(['.astro']);
+
 export function isKebabFileName(fileName: string): boolean {
   return allowed.test(stemOf(basename(fileName)));
 }
@@ -30,6 +32,9 @@ export const filenameCase: Rule.RuleModule = {
     },
   },
   create(context) {
+    if (PASCAL_CASE_EXTENSIONS.has(extname(context.filename))) {
+      return {};
+    }
     return {
       Program(node) {
         if (!isKebabFileName(context.filename)) {

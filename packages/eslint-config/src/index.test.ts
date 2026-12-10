@@ -63,6 +63,27 @@ describe('@cteic/eslint-config bans', () => {
   );
 });
 
+describe('cteic/filename-case', () => {
+  it('does not report an Astro component, which is PascalCase by convention', async () => {
+    const [result] = await createEslint([{ files: ['**/*.astro'] }]).lintText(
+      'export const title = 1;\n',
+      { filePath: 'src/components/SiteHeader.astro' }
+    );
+
+    expect(result?.messages.map((message) => message.ruleId)).toEqual([]);
+  });
+
+  it('leaves .astro files out of the files the preset selects', async () => {
+    expect(await createEslint().calculateConfigForFile('src/components/SiteHeader.astro')).toBe(
+      undefined
+    );
+  });
+
+  it('still reports a PascalCase TypeScript file', async () => {
+    expect(await lintFixture('BadName.ts')).toHaveLength(1);
+  });
+});
+
 describe('boundary', () => {
   it('reports restricted imports and globals as errors', async () => {
     const messages = await lintFixture('boundary.ts', [

@@ -88,10 +88,26 @@ function label(session: Session | undefined): string {
 
 ## Comments
 
-- Code says what. A comment says why, and only when the code cannot.
-- Delete commented-out code. Git keeps the history.
-- No comment that restates the next line: `// increment count` above `count += 1`.
-- A doc comment on an exported function is welcome when the name alone cannot carry the contract.
+Agents do not write comments. Pete adds a comment, or asks for one by name.
+
+| Rule                                                                       | Example                                                                                                         | Checked by |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| Add no comment unless Pete's task asks for that comment                    | The task says "add a doc comment to `parseDate`". That one doc comment is the only comment the PR adds          | Review     |
+| Put the why in the code: a name, a constant or a test                      | `const RETRY_AFTER_429_MS = 2000`, not `// wait 2s after a 429`                                                 | Review     |
+| Leave existing comments alone in a feature or fix PR, even stale ones      | A fix in `forecast.ts` keeps the file's comments. A stale one goes in the PR's Pending list for a later cleanup | Review     |
+| Remove commented-out code, stale comments and TODOs only in a cleanup task | See [code-cleanup.md](code-cleanup.md)                                                                          | Review     |
+
+Directives are not comments. `eslint-disable`, `@ts-expect-error`, `prettier-ignore`, `/// <reference>` and `//go:build` change how a tool reads the file. Never add one to pass a check. Never delete one as comment cleanup.
+
+Check your own diff before you open the PR. This prints every line the branch adds that starts or ends with a comment, including JSX `{/* */}` and HTML `<!-- -->` comments. It skips `#!` shebang lines. It must print nothing unless Pete asked for those comments:
+
+```sh
+base=$(git merge-base HEAD "origin/${BASE:-dev}")
+git diff -U0 "$base" -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.astro' '*.html' '*.css' \
+  '*.go' '*.sh' '*.yml' '*.yaml' \
+  | grep -E '^\+([[:space:]]*(//|/\*|\*|#|<!--)|.*([[:space:]](//|/\*|<!--)|\{/\*|[[:space:]]#[[:space:]]))' \
+  | grep -vE '^\+#!'
+```
 
 ## Types and data
 
@@ -119,7 +135,8 @@ Two more for review:
 1. Run the repo's format, lint, typecheck and test scripts. All must pass.
 2. Read your diff as the reviewer will. Any function you had to scroll to understand is too long.
 3. Check every new name against the table above.
-4. Follow [pr-standards.md](pr-standards.md) for size, title and body.
+4. Run the comment check from [Comments](#comments). It prints nothing unless Pete asked for a comment.
+5. Follow [pr-standards.md](pr-standards.md) for size, title and body.
 
 ## Sources
 
