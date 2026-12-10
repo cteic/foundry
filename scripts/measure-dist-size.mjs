@@ -17,9 +17,9 @@ import { gzipSync } from 'node:zlib';
 
 // A per-package ceiling for the self-test, not a tuned budget. A single
 // ceiling on the total broke each time a package was added: four new packages
-// took the total from 52 kB to 144 kB in one day. On 2026-12-04 the largest
-// package, charts, measured 26.6 kB on Node 24 with `pnpm build`, so 40 kB
-// leaves about 50% headroom and still fails one package that bloats.
+// took the total from 52 kB to 144 kB in one day. On 2026-12-09 the largest
+// package, charts, measured 49.9 kB in CI, so 64 kB leaves about 28% headroom
+// and still fails one package that bloats.
 const CEILING = 64 * 1024;
 
 function formatBytes(bytes) {
