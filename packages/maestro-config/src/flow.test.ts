@@ -77,6 +77,14 @@ describe('parseFlow comments', () => {
     });
   });
 
+  it('reads a doubled single quote as an apostrophe, not the end of the value', () => {
+    const inline = parseFlow(`appId: a\ntags: ['it''s # 2', pr] # Run on PRs\n---\n`);
+    const block = parseFlow(`appId: a\ntags:\n  - 'it''s # 2' # Note\n  - pr\n---\n`);
+
+    expect(inline.tags).toEqual(["it's # 2", 'pr']);
+    expect(block.tags).toEqual(["it's # 2", 'pr']);
+  });
+
   it('keeps a "#" inside quotes or inside a word', () => {
     expect(parseFlow(`appId: a#b\ntags: ['pr # 1', "it's # 2"]\n---\n`)).toMatchObject({
       appId: 'a#b',

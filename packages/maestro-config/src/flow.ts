@@ -13,7 +13,7 @@ const FEATURE_PATH = /\S+\.feature\b/g;
 const SCREEN_ID = /^['"]?(screen-[\w-]+)/;
 const MAPPING_LINE = /^(\s*)((?:-\s+)*)([\w-]+):\s*(.*)$/;
 // A quoted value is matched first, so a "#" inside it is never a comment.
-const QUOTED_OR_COMMENT = /((?<=^|[\s[{,])(?:"(?:\\.|[^"\\])*"|'[^']*'))|(?:^|\s+)#.*$/g;
+const QUOTED_OR_COMMENT = /((?<=^|[\s[{,])(?:"(?:\\.|[^"\\])*"|'(?:[^']|'')*'))|(?:^|\s+)#.*$/g;
 
 function withoutComments(text: string): string[] {
   return text
@@ -55,7 +55,11 @@ function configLines(lines: string[]): string[] {
 }
 
 function unquote(value: string): string {
-  return value.trim().replace(/^(['"])(.*)\1$/, '$2');
+  const text = value.trim();
+  const single = /^'(.*)'$/.exec(text)?.[1];
+  // YAML writes an apostrophe inside single quotes as two.
+  if (single !== undefined) return single.replaceAll("''", "'");
+  return text.replace(/^"(.*)"$/, '$1');
 }
 
 function readTags(lines: string[]): string[] {
