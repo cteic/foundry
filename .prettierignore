@@ -16,3 +16,6 @@ storybook-static/
 
 # playwright-bdd output, regenerated on every run
 .features-gen/
+
+# Playwright writes this when the consumer fixture runs its suites.
+test-results/

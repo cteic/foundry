@@ -6,3 +6,4 @@ Feature: Consumer adds numbers
     Given the number 2
     When I add 2
     Then the total is 4
+    And its "total.png" screenshot is kept in "e2e/__screenshots__/e2e/features/consumer.feature.spec.js"

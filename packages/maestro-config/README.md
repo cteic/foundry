@@ -45,14 +45,14 @@ tags:
     timeout: 20000
 ```
 
-| Rule               | What `maestro-check` requires                                          | Why                                                                               |
-| ------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `app-id`           | `appId` in the config section                                          | Maestro needs it to target the app                                                |
-| `header`           | A comment block at the top that says what the flow guards              | A failure in CI then says what broke                                              |
-| `source-feature`   | A `# Source feature: <path>` line. A flow tagged `smoke` is exempt     | Ties the flow to the Gherkin scenario it automates                                |
-| `feature-exists`   | Every listed feature file exists, relative to `--root`                 | Catches a renamed or deleted feature                                              |
-| `screen-assertion` | At least one assertion on a screen-level testID, `id: 'screen-<name>'` | Copy changes break text matches, and a screen that throws renders no testID       |
-| `run-tag`          | At least one of the tags `pr`, `nightly` or `release`                  | CI picks flows by tag, so moving a flow to release-only runs is a one-word change |
+| Rule               | What `maestro-check` requires                                                                           | Why                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `app-id`           | `appId` in the config section                                                                           | Maestro needs it to target the app                                                |
+| `header`           | A comment block at the top that says what the flow guards                                               | A failure in CI then says what broke                                              |
+| `source-feature`   | A `# Source feature: <path>` line. A flow tagged `smoke` is exempt                                      | Ties the flow to the Gherkin scenario it automates                                |
+| `feature-exists`   | Every listed feature file exists, relative to `--root`                                                  | Catches a renamed or deleted feature                                              |
+| `screen-assertion` | `assertVisible`, or `extendedWaitUntil` with `visible`, on a screen-level testID, `id: 'screen-<name>'` | Copy changes break text matches, and a screen that throws renders no testID       |
+| `run-tag`          | At least one of the tags `pr`, `nightly` or `release`                                                   | CI picks flows by tag, so moving a flow to release-only runs is a one-word change |
 
 Other practices the checker does not enforce:
 
@@ -74,8 +74,10 @@ Needs Node 24 or later.
 
 ```sh
 maestro-check                       # checks .maestro/ against the current folder
-maestro-check apps/mobile/.maestro --root apps/mobile
+maestro-check apps/mobile/.maestro  # flows elsewhere, feature paths still from the current folder
 ```
+
+Feature paths start at the current folder. Pass `--root <dir>` when they start somewhere else.
 
 `config.yaml` in the flows folder is Maestro's workspace config, so it is skipped. Exit codes: 0 pass, 1 a flow breaks a rule, 2 usage error.
 

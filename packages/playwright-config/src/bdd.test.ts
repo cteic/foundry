@@ -9,25 +9,8 @@ vi.mock('playwright-bdd', () => ({ defineBddConfig }));
 
 const { createPlaywrightBddConfig } = await import('./bdd.js');
 
-// Expands a template the way Playwright does: tokens first, then the result is
-// resolved against the config file's folder. Generation is checked end to end
-// by the consumer fixtures, which run bddgen on the default folders, a custom
-// folder and a feature with a missing step.
-function screenshotPath(template: string | undefined, testDir: string): string {
-  if (template === undefined) throw new Error('No snapshotPathTemplate');
-  const filled = template
-    .replace('{testDir}', testDir)
-    .replace('{testFilePath}', 'features/home.feature.spec.js')
-    .replace('{arg}', 'home')
-    .replace('{-projectName}', '-chromium')
-    .replace('{-platform}', '-linux')
-    .replace('{ext}', '.png');
-  return resolve('/project', filled);
-}
-
-const EXPECTED_SCREENSHOT =
-  '/project/e2e/__screenshots__/features/home.feature.spec.js/home-chromium-linux.png';
-
+// The consumer fixtures run bddgen and Playwright for real: default folders, custom
+// folders, where screenshots land, and a feature with a missing step.
 describe('createPlaywrightBddConfig', () => {
   it('runs the generated tests from the output folder', () => {
     const config = createPlaywrightBddConfig({ env: {} });
@@ -35,23 +18,10 @@ describe('createPlaywrightBddConfig', () => {
     expect(config.testDir).toBe('/project/.features-gen');
   });
 
-  it('keeps screenshots in e2e/__screenshots__ with the default output folder', () => {
-    const config = createPlaywrightBddConfig({ env: {} });
+  it('runs the generated tests from a custom output folder', () => {
+    const config = createPlaywrightBddConfig({ paths: { outputDir: './generated/bdd' }, env: {} });
 
-    expect(screenshotPath(config.snapshotPathTemplate, String(config.testDir))).toBe(
-      EXPECTED_SCREENSHOT
-    );
-  });
-
-  it('keeps screenshots in e2e/__screenshots__ when the output folder is nested', () => {
-    const config = createPlaywrightBddConfig({
-      paths: { outputDir: './generated/bdd' },
-      env: {},
-    });
-
-    expect(screenshotPath(config.snapshotPathTemplate, String(config.testDir))).toBe(
-      EXPECTED_SCREENSHOT
-    );
+    expect(config.testDir).toBe('/project/generated/bdd');
   });
 
   it('keeps the shared CI defaults and the consumer overrides', () => {

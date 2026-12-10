@@ -49,12 +49,17 @@ function bddgenCli(): string {
   );
 }
 
-// Generates a fixture's tests with bddgen, then lists them through Playwright.
-async function generateAndList(folder: string): Promise<string> {
+// Generates a fixture's tests with bddgen, then runs them through Playwright.
+// The scenarios check where Playwright keeps screenshots, and need no browser.
+async function generateAndRun(folder: string): Promise<string> {
   const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
   const options = { cwd: join(fixtureDir, folder), env: { ...process.env, CI: '' } };
   await run(process.execPath, [bddgenCli()], options);
-  const { stdout } = await run(process.execPath, [playwrightCli, 'test', '--list'], options);
+  const { stdout } = await run(
+    process.execPath,
+    [playwrightCli, 'test', '--reporter=list'],
+    options
+  );
   return stdout;
 }
 
@@ -160,12 +165,18 @@ describe('minimal consumer', () => {
     expect(stdout).toContain('consumer smoke');
   });
 
-  it('@cteic/playwright-config/bdd: generates a suite from the default feature folder', async () => {
-    expect(await generateAndList('bdd')).toContain('Two plus two');
+  it('@cteic/playwright-config/bdd: runs a suite from the default feature folder', async () => {
+    const stdout = await generateAndRun('bdd');
+
+    expect(stdout).toContain('Two plus two');
+    expect(stdout).toContain('1 passed');
   });
 
-  it('@cteic/playwright-config/bdd: generates a suite from a custom feature folder', async () => {
-    expect(await generateAndList('bdd-custom')).toContain('Three plus one');
+  it('@cteic/playwright-config/bdd: runs a suite from custom feature and output folders', async () => {
+    const stdout = await generateAndRun('bdd-custom');
+
+    expect(stdout).toContain('Three plus one');
+    expect(stdout).toContain('1 passed');
   });
 
   it('@cteic/playwright-config/bdd: fails generation when a step has no definition', async () => {

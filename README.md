@@ -149,7 +149,7 @@ export default createPlaywrightBddConfig({
 The same Gherkin features drive mobile E2E. A Maestro flow names its feature file in its header, and `maestro-check` fails when the file is gone, the flow asserts no screen testID, or no tag says when CI runs it. [packages/maestro-config/README.md](packages/maestro-config/README.md) sets out the conventions and the reusable `maestro.yml` workflow.
 
 ```sh
-maestro-check apps/mobile/.maestro --root apps/mobile
+maestro-check apps/mobile/.maestro --root .
 ```
 
 ### `@cteic/commitlint-config`
