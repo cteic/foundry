@@ -32,7 +32,8 @@ Each package is published to npm under `@cteic`.
 | `@cteic/eslint-config`     | Flat config with `enum`, `as`, non-null `!` and `any` banned as errors, plus a `boundary()` helper      |
 | `@cteic/prettier-config`   | One format config with sorted, grouped imports, plus a shared ignore list for lockfiles                 |
 | `@cteic/vitest-config`     | Node runner defaults, v8 coverage and an optional coverage floor                                        |
-| `@cteic/playwright-config` | CI retries and reporters, plus screenshot defaults for visual regression                                |
+| `@cteic/playwright-config` | CI retries and reporters, screenshot defaults for visual regression, and a Gherkin (BDD) preset         |
+| `@cteic/maestro-config`    | Mobile E2E flow conventions, a `maestro-check` CLI and a reusable CI workflow                           |
 | `@cteic/commitlint-config` | Conventional Commits, with an optional list of allowed scopes                                           |
 
 ### `@cteic/tsconfig`
@@ -131,6 +132,24 @@ test('home has no accessibility violations', async ({ page }) => {
   await page.goto('/');
   await expectNoA11yViolations(page);
 });
+```
+
+`@cteic/playwright-config/bdd` generates tests from Gherkin features with `playwright-bdd`, on top of the same defaults. It reads `e2e/features/**/*.feature` and `e2e/steps/**/*.ts`, keeps screenshots in `e2e/__screenshots__`, and fails when a step has no definition. It needs `playwright-bdd` installed. Playwright runs the generated tests, so generate them first, every time the features change: `pnpm exec bddgen && pnpm exec playwright test`. Add `.features-gen/` to `.gitignore` and `.prettierignore`: `bddgen` rewrites it.
+
+```ts
+import { createPlaywrightBddConfig } from '@cteic/playwright-config/bdd';
+
+export default createPlaywrightBddConfig({
+  overrides: { use: { baseURL: 'http://localhost:3000' } },
+});
+```
+
+### `@cteic/maestro-config`
+
+The same Gherkin features drive mobile E2E. A Maestro flow names its feature file in its header, and `maestro-check` fails when the file is gone, the flow asserts no screen testID, or no tag says when CI runs it. [packages/maestro-config/README.md](packages/maestro-config/README.md) sets out the conventions and the reusable `maestro.yml` workflow.
+
+```sh
+maestro-check apps/mobile/.maestro --root .
 ```
 
 ### `@cteic/commitlint-config`

@@ -43,6 +43,26 @@ async function prettierCheck(cwd: string): Promise<{ code: number; output: strin
   }
 }
 
+function bddgenCli(): string {
+  return fileURLToPath(
+    new URL('dist/cli/index.js', import.meta.resolve('playwright-bdd/package.json'))
+  );
+}
+
+// Generates a fixture's tests with bddgen, then runs them through Playwright.
+// The scenarios check where Playwright keeps screenshots, and need no browser.
+async function generateAndRun(folder: string): Promise<string> {
+  const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+  const options = { cwd: join(fixtureDir, folder), env: { ...process.env, CI: '' } };
+  await run(process.execPath, [bddgenCli()], options);
+  const { stdout } = await run(
+    process.execPath,
+    [playwrightCli, 'test', '--reporter=list'],
+    options
+  );
+  return stdout;
+}
+
 describe('minimal consumer', () => {
   it('@cteic/tsconfig: compiles with the strict base', () => {
     const configPath = join(fixtureDir, 'tsconfig.json');
@@ -143,6 +163,44 @@ describe('minimal consumer', () => {
     });
 
     expect(stdout).toContain('consumer smoke');
+  });
+
+  it('@cteic/playwright-config/bdd: runs a suite from the default feature folder', async () => {
+    const stdout = await generateAndRun('bdd');
+
+    expect(stdout).toContain('Two plus two');
+    expect(stdout).toContain('1 passed');
+  });
+
+  it('@cteic/playwright-config/bdd: runs a suite from custom feature and output folders', async () => {
+    const stdout = await generateAndRun('bdd-custom');
+
+    expect(stdout).toContain('Three plus one');
+    expect(stdout).toContain('1 passed');
+  });
+
+  it('@cteic/playwright-config/bdd: fails generation when a step has no definition', async () => {
+    const options = { cwd: join(fixtureDir, 'bdd-missing-step'), env: { ...process.env, CI: '' } };
+
+    const failure: unknown = await run(process.execPath, [bddgenCli()], options).then(
+      () => null,
+      (error: unknown) => error
+    );
+    const stderr =
+      failure instanceof Error && 'stderr' in failure && typeof failure.stderr === 'string'
+        ? failure.stderr
+        : '';
+
+    expect(stderr).toContain('Missing step definitions: 1');
+  });
+
+  it('@cteic/maestro-config: the installed CLI passes a flow that names its feature', async () => {
+    const cli = fileURLToPath(
+      new URL('dist/cli.js', import.meta.resolve('@cteic/maestro-config/package.json'))
+    );
+    const { stdout } = await run(process.execPath, [cli], { cwd: fixtureDir });
+
+    expect(stdout).toBe('maestro-check: 1 of 1 flows pass.\n');
   });
 
   it('@cteic/charts: core draws paths without React, react exports components', async () => {
