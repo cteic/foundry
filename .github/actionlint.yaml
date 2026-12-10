@@ -4,3 +4,6 @@ paths:
   .github/workflows/pr-clean.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined'
+  .github/workflows/maestro.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'
