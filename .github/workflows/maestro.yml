@@ -261,8 +261,13 @@ jobs:
             echo "::warning::Maestro's iOS driver stopped, so every flow runs once more. The first attempt's logs are in first-attempt in the artifact."
             mkdir "$MAESTRO_OUTPUT/first-attempt"
             # The services still write to services.log, so it stays where it is.
-            find "$MAESTRO_OUTPUT" -mindepth 1 -maxdepth 1 ! -name first-attempt ! -name services.log \
-              -exec mv {} "$MAESTRO_OUTPUT/first-attempt/" \;
+            # A move that fails ends the script, so no log is overwritten.
+            for entry in "$MAESTRO_OUTPUT"/*; do
+              case "${entry##*/}" in
+                first-attempt | services.log) ;;
+                *) mv "$entry" "$MAESTRO_OUTPUT/first-attempt/" ;;
+              esac
+            done
             status=0
             run_maestro "$@" || status=$?
           fi

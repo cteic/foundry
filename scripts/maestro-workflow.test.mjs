@@ -21,7 +21,7 @@ function report(failures) {
 }
 
 // A stand-in for maestro. Each attempt is { status, report, stdout }, in the order they run.
-function runFlows(attempts, platform = 'ios') {
+function runFlows(attempts, { platform = 'ios', breakMove = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'maestro-'));
   const bin = join(dir, 'bin');
   const output = join(dir, 'output');
@@ -44,6 +44,7 @@ exit "$(cat "$RUNNER_TEMP/status-$n")"
 `,
     { mode: 0o755 }
   );
+  if (breakMove) writeFileSync(join(bin, 'mv'), '#!/usr/bin/env bash\nexit 1\n', { mode: 0o755 });
   const env = {
     ...process.env,
     PATH: `${bin}${delimiter}${process.env.PATH}`,
@@ -100,6 +101,12 @@ test('flows run again when the iOS driver never started', () => {
   assert.match(firstLog, /IOSDriverTimeoutException/);
 });
 
+test('flows do not run again when the first logs cannot be kept', () => {
+  const run = runFlows([{ status: 1, report: report([unreachable]) }], { breakMove: true });
+  assert.notEqual(run.status, 0);
+  assert.equal(run.calls.length, 1);
+});
+
 test('a driver that dies twice fails the run', () => {
   const died = { status: 1, report: report([unreachable]) };
   const run = runFlows([died, died]);
@@ -131,7 +138,7 @@ test('a run that fails without a report for another reason is not retried', () =
 });
 
 test('Android flows are never retried', () => {
-  const run = runFlows([{ status: 1, report: report([unreachable]) }], 'android');
+  const run = runFlows([{ status: 1, report: report([unreachable]) }], { platform: 'android' });
   assert.equal(run.status, 1);
   assert.equal(run.calls.length, 1);
 });

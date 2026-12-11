@@ -102,4 +102,4 @@ jobs:
 
 The workflow's inputs are documented in the file itself.
 
-On iOS, Maestro's simulator driver sometimes stops, and every flow after that fails with `DeviceUnreachableException`. When nothing else failed, the workflow runs the flows once more, adds a warning to the run and keeps the first attempt's logs in `first-attempt` in the artifact. A failed assertion never triggers a second run.
+On iOS, Maestro's simulator driver sometimes stops, and every flow after that fails with `DeviceUnreachableException`. When nothing else failed, the workflow runs the flows once more, adds a warning to the run and keeps the first attempt's logs in `first-attempt` in the artifact. A failed assertion never triggers a second run. The simulator and your services keep running between the two attempts, so start each flow from a clean state, for example with `launchApp` and `clearState: true`.
