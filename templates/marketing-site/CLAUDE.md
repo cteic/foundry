@@ -27,6 +27,10 @@ Follow https://github.com/cteic/foundry/blob/dev/agents/pr-standards.md for ever
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/clean-code.md for every file. Do not restate it here.
 
+## Decision records
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/decision-records.md to decide when a change needs an RFC or an ADR. Do not restate it here.
+
 ## Testing
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/testing.md for every test. Do not restate it here.
