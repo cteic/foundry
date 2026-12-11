@@ -1,4 +1,4 @@
-import type { UntrustedText } from './untrusted.ts';
+import { assertSourceLabel, type UntrustedText } from './untrusted.ts';
 
 export const FENCE_TAG = 'untrusted-data';
 
@@ -14,10 +14,10 @@ export interface FenceOptions {
 export function fenceUntrusted(value: UntrustedText, options: FenceOptions = {}): string {
   const id = options.id ?? globalThis.crypto.randomUUID();
   if (!FENCE_ID.test(id)) throw new Error(`fence id must match ${FENCE_ID.source}`);
+  const source = value.source;
+  assertSourceLabel(source);
   const body = value.text.replace(/untrusted[\s_-]*data/gi, 'untrusted_data(escaped)');
-  return [
-    `<${FENCE_TAG} source="${value.source}" id="${id}">`,
-    body,
-    `</${FENCE_TAG} id="${id}">`,
-  ].join('\n');
+  return [`<${FENCE_TAG} source="${source}" id="${id}">`, body, `</${FENCE_TAG} id="${id}">`].join(
+    '\n'
+  );
 }

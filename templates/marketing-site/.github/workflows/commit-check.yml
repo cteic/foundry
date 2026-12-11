@@ -1,0 +1,11 @@
+name: Commit check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: { contents: read }
+
+jobs:
+  commit-check:
+    uses: cteic/foundry/.github/workflows/commit-check.yml@1eb0e66c5bf3489ecbb429fdc1fa7ea45fea81c6

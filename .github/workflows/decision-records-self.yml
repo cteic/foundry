@@ -1,0 +1,15 @@
+name: Decision records (self)
+
+# Calls the reusable decision records workflow from this commit, so a change to
+# it or to decision-records checks this repo before any app picks it up.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decision-records:
+    uses: ./.github/workflows/decision-records.yml
