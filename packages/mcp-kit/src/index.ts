@@ -1,3 +1,4 @@
+export { createAuditLog, type AuditLog, type AuditLogOptions, type AuditSink } from './audit.ts';
 export {
   defineCodes,
   toolError,
@@ -16,6 +17,7 @@ export {
   type ToolResult,
   type ToolResultInput,
 } from './result.ts';
+export { MIN_SECRET_LENGTH, SECRET_KEY_PATTERN, SecretRegistry } from './secrets.ts';
 export type {
   StandardSchemaIssue,
   StandardSchemaProps,
