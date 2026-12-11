@@ -2,13 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                              |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                   |
-| CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                    |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                        |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                               |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                    |
+| CI                 | Reusable GitHub Actions workflows for code checks, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
 ## Start a new product
 
@@ -394,6 +394,58 @@ Merge these keys into each repo's `.claude/settings.json` and keep its other set
 !.claude/settings.json
 ```
 
+### Commit check
+
+`.github/workflows/commit-check.yml` is a reusable workflow that fails a pull request when a commit message or the PR title is not a Conventional Commit, such as `feat(web): add the landing page`. It checks the title because a squash merge can turn it into the commit on `dev`. Release tooling reads these messages to pick the next version.
+
+It runs commitlint with [`@cteic/commitlint-config`](#cteiccommitlint-config) from the same foundry commit. It installs nothing from the calling repo, so a Rust, Go or Python repo can use it too. It skips PRs opened by a bot and `dev` to `main` release PRs.
+
+Add this caller as `.github/workflows/commit-check.yml`. Trigger on `edited` as well, so a change to the title runs the check again:
+
+```yaml
+name: Commit check
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  commit-check:
+    uses: cteic/foundry/.github/workflows/commit-check.yml@<commit sha>
+    with:
+      scopes: web worker deps
+```
+
+`scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
+
+### Decision records
+
+`.github/workflows/decision-records.yml` is a reusable workflow that checks a repo's RFCs in `docs/rfcs/` and its ADRs (architecture decision records) in `docs/adr/`. [docs/decision-records.md](docs/decision-records.md) is the standard it checks. It runs [`@cteic/decision-records`](packages/decision-records/README.md) from the same foundry commit, so nothing installs.
+
+| Check   | Reports                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Folder  | `docs/adr/` is missing or holds no record                                                                                                                                |
+| Names   | A record is not named `NNNN-short-title.md`, or two share a number                                                                                                       |
+| Status  | A record has no `Status:` line, or a value the standard does not allow                                                                                                   |
+| History | The pull request edits, renames or deletes an ADR that was accepted, rejected or superseded. Changing only the status from `accepted` to `superseded by NNNN` is allowed |
+
+A finding is a warning and the job passes, unless the caller sets `strict: true`. Add this caller as `.github/workflows/decision-records.yml`:
+
+```yaml
+name: Decision records
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  decision-records:
+    uses: cteic/foundry/.github/workflows/decision-records.yml@<commit sha>
+```
+
+| Input     | Default     | What it does               |
+| --------- | ----------- | -------------------------- |
+| `strict`  | `false`     | Fail the job on a finding  |
+| `adr-dir` | `docs/adr`  | Folder that holds the ADRs |
+| `rfc-dir` | `docs/rfcs` | Folder that holds the RFCs |
+
 ### Measurement workflows
 
 Three more reusable workflows measure a pull request and keep one comment up to date with the result. The budgets, the Lighthouse config and the measure script stay in the calling repo.
@@ -416,6 +468,42 @@ jobs:
 ```
 
 The calling job needs `contents: read` and `pull-requests: write`. No secret is needed. Set a budget only from a measured baseline: the median of at least five runs, with the machine and the command recorded. [docs/measurement.md](docs/measurement.md) has the caller snippet, the inputs and the script contract for each workflow.
+
+### Release please
+
+`.github/workflows/release-please.yml` is a reusable workflow that versions a product from its Conventional Commits, with [release-please](https://github.com/googleapis/release-please). It is for a repo where `dev` is the integration branch and `main` is production. A package published to npm uses Changesets instead, as this repo does.
+
+| Push to | What it does                                                                      |
+| ------- | --------------------------------------------------------------------------------- |
+| `dev`   | Opens or updates one release PR into `dev`, with the next version and changelog   |
+| `main`  | Tags the version and publishes the GitHub release, once the release PR is on main |
+
+To release, merge the release PR into `dev`, then merge `dev` into `main`. Until that version is tagged, later pushes to `dev` do not open another release PR. A hotfix that reaches `main` first tags nothing. The workflow never deploys.
+
+The tag points at the release PR's merge commit, so it matches the changelog. A hotfix that exists only on `main` is not in that tag: merge it back into `dev` and it ships in the next version.
+
+One run at a time covers both branches. GitHub keeps one waiting run for that lock, so a push to `dev` can cancel a waiting `main` run. The version then stays untagged and no new release PR opens. Run the cancelled `main` run again to tag it.
+
+```yaml
+name: Release please
+on:
+  push:
+    branches: [dev, main]
+permissions: { contents: read }
+jobs:
+  release:
+    uses: cteic/foundry/.github/workflows/release-please.yml@<commit sha>
+    secrets:
+      release-token: ${{ secrets.RELEASE_TOKEN }}
+```
+
+The repo also needs:
+
+1. A `release-please-config.json` and a `.release-please-manifest.json`. Set `pull-request-header` and `pull-request-footer`, because the default text fails `pr-clean.yml`.
+2. `CHANGELOG.md` in `.prettierignore`. Release-please writes `*` bullets, which Prettier rejects.
+3. A person's fine-grained token as `RELEASE_TOKEN`, with read and write on contents, pull requests and issues. CI does not run normally on a PR opened with the default token, and a bot would author the commits.
+
+Squash merge PRs into `dev` for a clean changelog. With merge commits, release-please reads both the commit and the PR title that GitHub copies into the merge commit, so a change can appear twice. The version is right either way.
 
 ### Toolchain benchmarks
 
