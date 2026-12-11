@@ -127,7 +127,7 @@ Then change the content, the colours and the domain: the template's README lists
 | `lighthouserc.json`             | The budgets from [The quality bar](#the-quality-bar)                            |
 | `tests/e2e/a11y.spec.ts`        | The axe scan of every page, plus a 375 px run and a skip link check             |
 | `tests/e2e/pwa.spec.ts`         | Manifest linked, service worker active                                          |
-| `.github/workflows/`            | Checks, PR clean, page weight, and deploy plus Lighthouse                       |
+| `.github/workflows/`            | Checks, commit check, PR clean, page weight, and deploy plus Lighthouse         |
 
 Foundry's CI runs `pnpm test:template` on every pull request. It packs this commit's `@cteic` packages, copies the template out of the repo, installs it on its own and runs every check it ships with, end-to-end tests included. A preset change that would break a new site fails in Foundry before it is published.
 
