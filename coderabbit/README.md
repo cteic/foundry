@@ -10,6 +10,10 @@ Every commit on a cteic branch is authored by a person. `base.yaml` turns off ea
 
 Triage rules live in the CodeRabbit web app, not in this file. A triage rule such as "Merge low-risk changes" can still push a commit or merge a pull request. Pause or delete those rules in [Triage settings](https://app.coderabbit.ai/triage/settings).
 
+## No summary in PR descriptions
+
+The author writes the PR description. `base.yaml` sets `high_level_summary` to `false`, so CodeRabbit does not add its "Summary by CodeRabbit" section. It still posts its walkthrough as a comment. Sections it added before this change stay until someone deletes them.
+
 ## What CodeRabbit supports
 
 CodeRabbit has a central configuration feature. It does not fit foundry today, so this repo ships a drift check instead.
