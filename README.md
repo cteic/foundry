@@ -424,6 +424,10 @@ The calling job needs `contents: read` and `pull-requests: write`. No secret is 
 
 To release, merge the release PR into `dev`, then merge `dev` into `main`. Until that version is tagged, later pushes to `dev` do not open another release PR. A hotfix that reaches `main` first tags nothing. The workflow never deploys.
 
+The tag points at the release PR's merge commit, so it matches the changelog. A hotfix that exists only on `main` is not in that tag: merge it back into `dev` and it ships in the next version.
+
+One run at a time covers both branches. GitHub keeps one waiting run for that lock, so a push to `dev` can cancel a waiting `main` run. The version then stays untagged and no new release PR opens. Run the cancelled `main` run again to tag it.
+
 ```yaml
 name: Release please
 on:
