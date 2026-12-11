@@ -1,0 +1,97 @@
+name: Release please
+
+# Versions a product from its Conventional Commits, for repos where dev is the
+# integration branch and main is production.
+#
+#   push to dev   opens or updates one release PR into dev, with the next
+#                 version and the changelog
+#   push to main  tags the version and publishes the GitHub release, once the
+#                 merged release PR has reached main
+#
+# It never deploys. A package published to npm uses Changesets instead: see
+# release.yml.
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Path to the release-please config in the calling repo.
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: Path to the release-please manifest in the calling repo.
+        type: string
+        default: .release-please-manifest.json
+    secrets:
+      release-token:
+        description: >-
+          A person's fine-grained token with read and write on contents, pull
+          requests and issues. The default token cannot be used: CI does not
+          run on a PR it opens, and a bot would author the commits.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    if: github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # One run at a time for both branches, so a tag and a PR update never race.
+    concurrency:
+      group: release-please-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Check the release token
+        env:
+          GH_TOKEN: ${{ secrets.release-token }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::The release token is empty. Set it as a secret and pass it as release-token."
+            exit 1
+          fi
+          if ! gh api "repos/$GITHUB_REPOSITORY" --silent; then
+            echo "::error::GitHub rejected the release token. It has most likely expired. Create a new one and update the secret."
+            exit 1
+          fi
+      - if: github.ref_name == 'main'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # A hotfix can reach main while a merged release PR still waits on dev.
+      # Tagging then would publish a version that is not in production.
+      - name: Check that the version on dev has reached main
+        id: shipped
+        if: github.ref_name == 'main'
+        env:
+          MANIFEST: ${{ inputs.manifest-file }}
+        run: |
+          if git diff --quiet origin/dev HEAD -- "$MANIFEST"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::dev holds a version that main does not, so nothing is tagged."
+          fi
+      - name: Tag the version that shipped
+        if: steps.shipped.outputs.found == 'true'
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.release-token }}
+          target-branch: dev
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+          skip-github-pull-request: true
+      - name: Open or update the release PR
+        if: github.ref_name == 'dev' || steps.shipped.outputs.found == 'true'
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.release-token }}
+          target-branch: dev
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+          skip-github-release: true
