@@ -413,6 +413,42 @@ jobs:
 
 The calling job needs `contents: read` and `pull-requests: write`. No secret is needed. Set a budget only from a measured baseline: the median of at least five runs, with the machine and the command recorded. [docs/measurement.md](docs/measurement.md) has the caller snippet, the inputs and the script contract for each workflow.
 
+### Release please
+
+`.github/workflows/release-please.yml` is a reusable workflow that versions a product from its Conventional Commits, with [release-please](https://github.com/googleapis/release-please). It is for a repo where `dev` is the integration branch and `main` is production. A package published to npm uses Changesets instead, as this repo does.
+
+| Push to | What it does                                                                      |
+| ------- | --------------------------------------------------------------------------------- |
+| `dev`   | Opens or updates one release PR into `dev`, with the next version and changelog   |
+| `main`  | Tags the version and publishes the GitHub release, once the release PR is on main |
+
+To release, merge the release PR into `dev`, then merge `dev` into `main`. Until that version is tagged, later pushes to `dev` do not open another release PR. A hotfix that reaches `main` first tags nothing. The workflow never deploys.
+
+The tag points at the release PR's merge commit, so it matches the changelog. A hotfix that exists only on `main` is not in that tag: merge it back into `dev` and it ships in the next version.
+
+One run at a time covers both branches. GitHub keeps one waiting run for that lock, so a push to `dev` can cancel a waiting `main` run. The version then stays untagged and no new release PR opens. Run the cancelled `main` run again to tag it.
+
+```yaml
+name: Release please
+on:
+  push:
+    branches: [dev, main]
+permissions: { contents: read }
+jobs:
+  release:
+    uses: cteic/foundry/.github/workflows/release-please.yml@<commit sha>
+    secrets:
+      release-token: ${{ secrets.RELEASE_TOKEN }}
+```
+
+The repo also needs:
+
+1. A `release-please-config.json` and a `.release-please-manifest.json`. Set `pull-request-header` and `pull-request-footer`, because the default text fails `pr-clean.yml`.
+2. `CHANGELOG.md` in `.prettierignore`. Release-please writes `*` bullets, which Prettier rejects.
+3. A person's fine-grained token as `RELEASE_TOKEN`, with read and write on contents, pull requests and issues. CI does not run normally on a PR opened with the default token, and a bot would author the commits.
+
+Squash merge PRs into `dev` for a clean changelog. With merge commits, release-please reads both the commit and the PR title that GitHub copies into the merge commit, so a change can appear twice. The version is right either way.
+
 ### Toolchain benchmarks
 
 `pnpm bench:toolchain` times an app's format check, lint, typecheck, tests and build with every cache cleared, and records the result in `benchmarks/results`. [benchmarks/README.md](benchmarks/README.md) compares each app's baseline with its latest run. [docs/toolchain-benchmarks.md](docs/toolchain-benchmarks.md) has the method and the rules for a fair comparison.
