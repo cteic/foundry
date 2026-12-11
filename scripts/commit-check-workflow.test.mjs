@@ -66,6 +66,15 @@ test('a PR title without a type fails', () => {
   assert.match(output, /type-empty/);
 });
 
+test('a merge message as the PR title fails', () => {
+  const { status, output } = check({
+    commits: ['feat(web): add a page'],
+    title: "Merge branch 'dev' into feat/page",
+  });
+  assert.equal(status, 1);
+  assert.match(output, /type-empty/);
+});
+
 test('a PR title is read as text, never run as shell', () => {
   const { status, output } = check({
     commits: ['feat(web): add a page'],

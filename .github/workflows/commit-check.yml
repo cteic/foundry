@@ -87,5 +87,5 @@ jobs:
           echo 'Commits:'
           commitlint --from "origin/$BASE_REF" --to HEAD || status=1
           echo 'PR title:'
-          printf '%s\n' "$PR_TITLE" | commitlint || status=1
+          printf '%s\n' "$PR_TITLE" | COMMIT_TITLE=true commitlint || status=1
           exit "$status"

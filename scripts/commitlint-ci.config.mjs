@@ -10,6 +10,9 @@ const config = createCommitlintConfig(scopes.length === 0 ? {} : { scopes });
 // break links, so a long line does not fail the check.
 export default {
   ...config,
+  // Git writes merge messages, so commits keep commitlint's default ignores. A
+  // person writes the PR title, and a squash merge makes it a commit.
+  defaultIgnores: process.env.COMMIT_TITLE !== 'true',
   rules: {
     ...config.rules,
     'body-max-line-length': [0],
