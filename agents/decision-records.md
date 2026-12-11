@@ -15,7 +15,7 @@ Example that needs an ADR: the PR moves sessions from cookies to tokens in local
 
 ## Write an ADR
 
-1. List `docs/adr/` and take the next free number.
+1. List `docs/adr/` and take one past the highest number. Run `git log --diff-filter=D --name-only -- docs/adr/` too: a deleted record keeps its number.
 2. Copy `docs/adr/template.md` to `docs/adr/NNNN-short-title.md`. Name the decision, not the topic.
 3. Fill in Context, Decision and Consequences. Keep it under a page. State what it costs to reverse.
 4. Set `Status: accepted` when Pete made or approved the decision in the task. Otherwise set `Status: proposed` and list it under Pending in the status comment.
@@ -44,6 +44,6 @@ git fetch origin
 pnpm dlx @cteic/decision-records --base origin/<base branch>
 ```
 
-Use the branch the PR merges into, for example `origin/dev` or `origin/main`.
+Use the branch the PR merges into, for example `origin/dev` or `origin/main`. If the package is not on npm yet, skip the command: `decision-records.yml` runs the same check on the PR from source.
 
 It reports a missing `docs/adr/`, a malformed or duplicate name, a missing or invalid status, and a changed accepted, rejected or superseded ADR. Fix every finding it lists, even where the repo runs it as a warning.
