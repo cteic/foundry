@@ -413,6 +413,35 @@ jobs:
 
 `scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
 
+### Decision records
+
+`.github/workflows/decision-records.yml` is a reusable workflow that checks a repo's RFCs in `docs/rfcs/` and its ADRs (architecture decision records) in `docs/adr/`. [docs/decision-records.md](docs/decision-records.md) is the standard it checks. It runs [`@cteic/decision-records`](packages/decision-records/README.md) from the same foundry commit, so nothing installs.
+
+| Check   | Reports                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Folder  | `docs/adr/` is missing or holds no record                                                                                                                                |
+| Names   | A record is not named `NNNN-short-title.md`, or two share a number                                                                                                       |
+| Status  | A record has no `Status:` line, or a value the standard does not allow                                                                                                   |
+| History | The pull request edits, renames or deletes an ADR that was accepted, rejected or superseded. Changing only the status from `accepted` to `superseded by NNNN` is allowed |
+
+A finding is a warning and the job passes, unless the caller sets `strict: true`. Add this caller as `.github/workflows/decision-records.yml`:
+
+```yaml
+name: Decision records
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  decision-records:
+    uses: cteic/foundry/.github/workflows/decision-records.yml@<commit sha>
+```
+
+| Input     | Default     | What it does               |
+| --------- | ----------- | -------------------------- |
+| `strict`  | `false`     | Fail the job on a finding  |
+| `adr-dir` | `docs/adr`  | Folder that holds the ADRs |
+| `rfc-dir` | `docs/rfcs` | Folder that holds the RFCs |
+
 ### Measurement workflows
 
 Three more reusable workflows measure a pull request and keep one comment up to date with the result. The budgets, the Lighthouse config and the measure script stay in the calling repo.

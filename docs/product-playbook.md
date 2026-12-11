@@ -29,15 +29,16 @@ Lighthouse cannot judge text drawn over a photo, and axe cannot either. Check he
 
 ## Start a new product
 
-| Step | Do this                                                                                                                            | Where it is explained                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint                                            | [README](../README.md#config-packages)  |
-| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset                                                     | [install-policy.md](install-policy.md)  |
-| 3    | Call `checks.yml`, `commit-check.yml`, `pr-clean.yml`, `bundle-size.yml`, `pages-deploy.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)        |
-| 4    | Link the agent rules from the repo's `CLAUDE.md`                                                                                   | [agents/README.md](../agents/README.md) |
-| 5    | Apply the techniques below and add the axe scan before the first feature                                                           | This page                               |
+| Step | Do this                                                                                                                            | Where it is explained                      |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint                                            | [README](../README.md#config-packages)     |
+| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset                                                     | [install-policy.md](install-policy.md)     |
+| 3    | Call `checks.yml`, `commit-check.yml`, `pr-clean.yml`, `bundle-size.yml`, `pages-deploy.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)           |
+| 4    | Link the agent rules from the repo's `CLAUDE.md`                                                                                   | [agents/README.md](../agents/README.md)    |
+| 5    | Copy the RFC and ADR templates, write the first ADR and call `decision-records.yml`                                                | [decision-records.md](decision-records.md) |
+| 6    | Apply the techniques below and add the axe scan before the first feature                                                           | This page                                  |
 
-A marketing site starts from `templates/marketing-site`, which has done steps 1 to 5 already (see [The starter](#the-starter)). An app starts from its framework's generator, then takes steps 1 to 5.
+A marketing site starts from `templates/marketing-site`, which has done steps 1 to 6 already, except the `decision-records.yml` call in step 5 (see [The starter](#the-starter)). An app starts from its framework's generator, then takes steps 1 to 6.
 
 ## Techniques
 
