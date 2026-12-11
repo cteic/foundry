@@ -96,6 +96,8 @@ test('flows run again when the iOS driver never started', () => {
   ]);
   assert.equal(run.status, 0);
   assert.equal(run.calls.length, 2);
+  const firstLog = readFileSync(join(run.output, 'first-attempt/maestro-cli.log'), 'utf8');
+  assert.match(firstLog, /IOSDriverTimeoutException/);
 });
 
 test('a driver that dies twice fails the run', () => {

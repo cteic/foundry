@@ -234,7 +234,7 @@ jobs:
           if [[ -n "$INCLUDE_TAGS" ]]; then
             args+=(--include-tags "$INCLUDE_TAGS")
           fi
-          cli_log="$RUNNER_TEMP/maestro-cli.log"
+          cli_log="$MAESTRO_OUTPUT/maestro-cli.log"
           run_maestro() {
             maestro "$@" "${args[@]}" 2>&1 | tee "$cli_log"
           }
