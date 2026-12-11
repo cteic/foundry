@@ -1,3 +1,12 @@
+export {
+  defineCodes,
+  toolError,
+  toToolFailure,
+  ToolFailure,
+  type CodeSet,
+  type FallbackCodes,
+  type Refusal,
+} from './codes.ts';
 export { FENCE_NOTE, FENCE_TAG, fenceUntrusted, type FenceOptions } from './fence.ts';
 export { canonicalJson, type JsonObject, type JsonValue } from './json.ts';
 export {
