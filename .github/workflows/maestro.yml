@@ -169,10 +169,12 @@ jobs:
           # Ad-hoc signing ("-") needs no certificate. An unsigned build
           # (CODE_SIGNING_ALLOWED=NO) has no keychain access, so anything kept
           # in expo-secure-store silently fails to save.
+          # A release build compiles every simulator architecture by default.
+          # The simulator here only runs the runner's own, so build just that.
           xcodebuild -quiet -workspace "$workspace" -scheme "$scheme" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
+            -derivedDataPath build ARCHS="$(uname -m)" CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
           apps=(build/Build/Products/Release-iphonesimulator/*.app)
           echo "APP_PATH=$PWD/${apps[0]}" >> "$GITHUB_ENV"
       - name: Build the Android app
@@ -232,11 +234,52 @@ jobs:
           if [[ -n "$INCLUDE_TAGS" ]]; then
             args+=(--include-tags "$INCLUDE_TAGS")
           fi
-          maestro "$@" "${args[@]}"
+          cli_log="$MAESTRO_OUTPUT/maestro-cli.log"
+          run_maestro() {
+            maestro "$@" "${args[@]}" 2>&1 | tee "$cli_log"
+          }
+
+          # Maestro drives iOS through a test that XCUITest ends on its first
+          # internal error, such as an accessibility timeout while a simulator
+          # that has just booted is still busy. Maestro does not restart it, so
+          # every flow left then fails. True only when that is all that failed.
+          ios_driver_died() {
+            [[ "$PLATFORM" == 'ios' ]] || return 1
+            local report="$MAESTRO_OUTPUT/report.xml" failures unreachable
+            if [[ ! -s "$report" ]]; then
+              grep -q 'IOSDriverTimeoutException' "$cli_log"
+              return
+            fi
+            failures=$(grep -c '<failure' "$report" || true)
+            unreachable=$(grep -c '<failure>maestro.DeviceUnreachableException' "$report" || true)
+            (( failures > 0 && failures == unreachable ))
+          }
+
+          status=0
+          run_maestro "$@" || status=$?
+          if (( status != 0 )) && ios_driver_died; then
+            echo "::warning::Maestro's iOS driver stopped, so every flow runs once more. The first attempt's logs are in first-attempt in the artifact."
+            mkdir "$MAESTRO_OUTPUT/first-attempt"
+            # The services still write to services.log, so it stays where it is.
+            # A move that fails ends the script, so no log is overwritten.
+            for entry in "$MAESTRO_OUTPUT"/*; do
+              case "${entry##*/}" in
+                first-attempt | services.log) ;;
+                *) mv "$entry" "$MAESTRO_OUTPUT/first-attempt/" ;;
+              esac
+            done
+            status=0
+            run_maestro "$@" || status=$?
+          fi
+          exit "$status"
           SCRIPT
 
       - name: Run the flows on an iOS simulator
         if: inputs.platform == 'ios'
+        env:
+          # Milliseconds. The driver can take minutes to start on a simulator
+          # that has just booted.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
         run: |
           udid=$(xcrun simctl list devices available --json \
             | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')

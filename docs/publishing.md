@@ -43,6 +43,7 @@ The npm docs also say the first successful publish must happen within 2 days of 
 - `@cteic/pr-size`
 - `@cteic/stale-base`
 - `@cteic/fix-has-test`
+- `@cteic/decision-records`
 - `@cteic/validate`
 - `@cteic/charts`
 - `@cteic/tokens`
