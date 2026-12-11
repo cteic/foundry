@@ -269,7 +269,7 @@ Run it with `go test -run='^$' -bench=. -benchmem ./internal/golangci`. Read `al
 - **Prefer the standard library.** Justify each new module in the PR: what it does that the standard library cannot, and who maintains it. List it in [go-baseline.md](../docs/go-baseline.md#module-dependencies). Google: [Least mechanism](https://google.github.io/styleguide/go/guide#least-mechanism).
 - **`github.com/google/go-cmp` is the one test library.** Google recommends it and the Go team maintains it. Import it only from `_test.go` files: it panics on types it cannot compare.
 - **Commit `go.mod` and `go.sum`.** `go.sum` pins the hash of every module, so a changed download fails the build.
-- **Pin the toolchain.** `go 1.27.0` sets the language version. `toolchain go1.27.4` names the exact release CI and every laptop use. `actions/setup-go` reads it.
+- **Pin the toolchain.** `go 1.27.0` sets the language version. `toolchain go1.27.5` names the exact release CI and every laptop use. `actions/setup-go` reads it.
 - **No `replace` pointing at a directory** in a committed `go.mod`. It builds only on your machine. Use a `go.work` file, and do not commit it. Lint: `gomoddirectives`. Check: `go-policy`.
 - **CI sets `GOFLAGS=-mod=readonly`**, so no build quietly edits `go.mod`.
 - **CI runs `go mod tidy -diff`**, which fails when `go.mod` or `go.sum` is not tidy.
