@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fenceUntrusted } from './fence.ts';
-import { hasHiddenCharacters, sanitiseUntrusted } from './untrusted.ts';
+import { hasHiddenCharacters, isUntrustedText, sanitiseUntrusted } from './untrusted.ts';
 
 describe('sanitiseUntrusted', () => {
   it.each([
@@ -57,6 +57,21 @@ describe('sanitiseUntrusted', () => {
     expect(result.truncated).toBe(true);
   });
 
+  it.each([NaN, Infinity, -Infinity, -1, 0.5])('rejects a byte budget of %s', (maxBytes) => {
+    expect(() => sanitiseUntrusted('abc', 'memo', { maxBytes })).toThrow(/maxBytes/);
+  });
+
+  it('accepts a zero byte budget and reports whether it removed text', () => {
+    expect(sanitiseUntrusted('abc', 'memo', { maxBytes: 0 })).toMatchObject({
+      text: '',
+      truncated: true,
+    });
+    expect(sanitiseUntrusted('', 'memo', { maxBytes: 0 })).toMatchObject({
+      text: '',
+      truncated: false,
+    });
+  });
+
   it('refuses a source label that could itself carry text', () => {
     expect(() => sanitiseUntrusted('x', 'Body" onclick="')).toThrow(/source label/);
   });
@@ -64,6 +79,30 @@ describe('sanitiseUntrusted', () => {
   it('detects hidden characters without changing the text', () => {
     expect(hasHiddenCharacters('plain text\n')).toBe(false);
     expect(hasHiddenCharacters('a​b')).toBe(true);
+  });
+});
+
+describe('isUntrustedText', () => {
+  const valid = sanitiseUntrusted('abc', 'memo');
+
+  it('accepts complete sanitised results', () => {
+    expect(isUntrustedText(valid)).toBe(true);
+    expect(isUntrustedText({ ...valid, hiddenCharacters: 2, truncated: true })).toBe(true);
+  });
+
+  it('requires both the hidden-character count and the truncation flag', () => {
+    const { untrusted, source, text, hiddenCharacters, truncated } = valid;
+
+    expect(isUntrustedText({ untrusted, source, text, truncated })).toBe(false);
+    expect(isUntrustedText({ untrusted, source, text, hiddenCharacters })).toBe(false);
+  });
+
+  it.each([-1, 0.5, NaN, Infinity, '0'])('rejects a hidden-character count of %s', (value) => {
+    expect(isUntrustedText({ ...valid, hiddenCharacters: value })).toBe(false);
+  });
+
+  it('rejects a non-boolean truncation flag', () => {
+    expect(isUntrustedText({ ...valid, truncated: 'false' })).toBe(false);
   });
 });
 
@@ -90,6 +129,12 @@ describe('fenceUntrusted', () => {
 
     expect(closingMarkers(revealed)).toEqual(['</untrusted-data id="real-id">']);
     expect(closingMarkers(removed)).toEqual(['</untrusted-data id="real-id">']);
+  });
+
+  it('rejects an invalid source label on a caller-built value', () => {
+    const value = { ...sanitiseUntrusted('example', 'memo'), source: 'memo title' };
+
+    expect(() => fenceUntrusted(value, { id: 'real-id' })).toThrow(/source label/);
   });
 
   it('uses a fresh random id for every fence', () => {

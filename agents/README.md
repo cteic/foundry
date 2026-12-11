@@ -10,6 +10,7 @@ Product repos link to these files instead of restating them. One source means on
 | [code-cleanup.md](code-cleanup.md)         | Auditing old code and removing dead code, stale comments and exemptions         |
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
 | [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
+| [decision-records.md](decision-records.md) | When to write an RFC, when to write an ADR, and what never to edit              |
 
 ## Link from a product repo
 
@@ -43,6 +44,14 @@ Every repo with tests also adds:
 ## Testing
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/testing.md for every test. Do not restate it here.
+```
+
+Every repo also adds:
+
+```markdown
+## Decision records
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/decision-records.md to decide when a change needs an RFC or an ADR. Do not restate it here.
 ```
 
 A repo with Go code also adds:

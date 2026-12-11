@@ -26,8 +26,10 @@ export function sanitiseUntrusted(
   source: string,
   options: SanitiseOptions = {}
 ): UntrustedText {
-  if (!SOURCE_LABEL.test(source)) {
-    throw new Error(`untrusted source label must match ${SOURCE_LABEL.source}`);
+  assertSourceLabel(source);
+  const maxBytes = options.maxBytes ?? DEFAULT_MAX_UNTRUSTED_BYTES;
+  if (!isNonNegativeInteger(maxBytes)) {
+    throw new Error('maxBytes must be a non-negative integer');
   }
   let hiddenCharacters = 0;
   const shouldReveal = (options.hidden ?? 'reveal') === 'reveal';
@@ -36,7 +38,7 @@ export function sanitiseUntrusted(
     return shouldReveal ? describeCodePoint(character) : '';
   });
   if (options.isSingleLine === true) text = text.replace(/[\t\n]+/g, ' ');
-  const capped = truncateUtf8(text, options.maxBytes ?? DEFAULT_MAX_UNTRUSTED_BYTES);
+  const capped = truncateUtf8(text, maxBytes);
   return {
     untrusted: true,
     source,
@@ -59,8 +61,28 @@ export function isUntrustedText(value: unknown): value is UntrustedText {
     'text' in value &&
     typeof value.text === 'string' &&
     'source' in value &&
-    typeof value.source === 'string'
+    typeof value.source === 'string' &&
+    hasSanitisationMetadata(value)
   );
+}
+
+function hasSanitisationMetadata(value: object): boolean {
+  return (
+    'hiddenCharacters' in value &&
+    isNonNegativeInteger(value.hiddenCharacters) &&
+    'truncated' in value &&
+    typeof value.truncated === 'boolean'
+  );
+}
+
+export function assertSourceLabel(source: unknown): asserts source is string {
+  if (typeof source !== 'string' || !SOURCE_LABEL.test(source)) {
+    throw new Error(`untrusted source label must match ${SOURCE_LABEL.source}`);
+  }
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
 function describeCodePoint(character: string): string {
