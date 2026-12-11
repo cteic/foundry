@@ -13,3 +13,9 @@ packages/go-wasm/testdata/
 # The template formats itself with its own config, Astro plugin included.
 templates/
 storybook-static/
+
+# playwright-bdd output, regenerated on every run
+.features-gen/
+
+# Playwright writes this when the consumer fixture runs its suites.
+test-results/

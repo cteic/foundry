@@ -7,3 +7,6 @@ paths:
   .github/workflows/decision-records.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined'
+  .github/workflows/maestro.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'

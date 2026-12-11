@@ -1,7 +1,7 @@
 {
   "name": "@cteic/playwright-config",
   "version": "1.1.0",
-  "description": "Shared Playwright config for cteic projects, with visual regression defaults and an axe accessibility check",
+  "description": "Shared Playwright config for cteic projects, with visual regression defaults, an axe accessibility check and a Gherkin (BDD) preset",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -17,6 +17,10 @@
     "./a11y": {
       "types": "./dist/a11y.d.ts",
       "default": "./dist/a11y.js"
+    },
+    "./bdd": {
+      "types": "./dist/bdd.d.ts",
+      "default": "./dist/bdd.js"
     },
     "./package.json": "./package.json"
   },
@@ -34,18 +38,23 @@
   },
   "peerDependencies": {
     "@axe-core/playwright": "^4.10.0",
-    "@playwright/test": "^1.50.0"
+    "@playwright/test": "^1.50.0",
+    "playwright-bdd": "^8.0.0 || ^9.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@cteic/tsconfig": "workspace:*",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
+    "playwright-bdd": "9.2.1",
     "typescript": "6.0.3",
     "vitest": "5.1.0"
   },
   "peerDependenciesMeta": {
     "@axe-core/playwright": {
+      "optional": true
+    },
+    "playwright-bdd": {
       "optional": true
     }
   }
