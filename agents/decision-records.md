@@ -40,7 +40,10 @@ Pete makes the decision. You record it. Never mark your own proposal `accepted`.
 ## Check before you open the PR
 
 ```sh
-pnpm dlx @cteic/decision-records --base origin/dev
+git fetch origin
+pnpm dlx @cteic/decision-records --base origin/<base branch>
 ```
 
-It reports a missing `docs/adr/`, a malformed or duplicate name, a missing or invalid status, and a changed accepted ADR. Fix every finding it lists, even where the repo runs it as a warning.
+Use the branch the PR merges into, for example `origin/dev` or `origin/main`.
+
+It reports a missing `docs/adr/`, a malformed or duplicate name, a missing or invalid status, and a changed accepted, rejected or superseded ADR. Fix every finding it lists, even where the repo runs it as a warning.

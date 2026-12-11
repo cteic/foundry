@@ -58,12 +58,12 @@ Each record has one `Status:` line near the top. Copy the template to get it in 
 - Date: 2026-12-09
 ```
 
-| ADR status           | Meaning                                                   |
-| -------------------- | --------------------------------------------------------- |
-| `proposed`           | Under discussion. The text may still change               |
-| `accepted`           | Decided. The text is frozen                               |
-| `rejected`           | Decided against. Kept so nobody proposes it again unaware |
-| `superseded by NNNN` | Replaced by ADR `NNNN`. The text stays as it was          |
+| ADR status           | Meaning                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `proposed`           | Under discussion. The text may still change                                   |
+| `accepted`           | Decided. The text is frozen                                                   |
+| `rejected`           | Decided against. The text is frozen. Kept so nobody proposes it again unaware |
+| `superseded by NNNN` | Replaced by ADR `NNNN`. The text stays as it was                              |
 
 | RFC status    | Meaning                                              |
 | ------------- | ---------------------------------------------------- |
@@ -87,16 +87,16 @@ Example: `0001-use-hosted-postgres.md` is accepted. A year later the app moves t
 
 ## The check
 
-[`@cteic/decision-records`](../packages/decision-records/README.md) checks all of this, and `decision-records.yml` runs it on each pull request.
+[`@cteic/decision-records`](../packages/decision-records/README.md) checks the findings below, and `decision-records.yml` runs it on each pull request. It does not catch a reused number after a proposed ADR or any RFC is deleted, because the deleted record is no longer in the folder.
 
-| Finding                                          | Example                                       |
-| ------------------------------------------------ | --------------------------------------------- |
-| `docs/adr/` is missing, or holds no record       | A repo with RFCs and no ADR                   |
-| A name is malformed                              | `docs/adr/7-Auth.md`                          |
-| Two records share a number                       | `0004-a.md` and `0004-b.md`                   |
-| A status is missing or not in the tables         | `Status: done`                                |
-| `superseded by` names a record not in the folder | `Status: superseded by 0042` with no `0042`   |
-| A pull request changes a frozen ADR              | Editing, deleting or renaming an accepted ADR |
+| Finding                                          | Example                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| `docs/adr/` is missing, or holds no record       | A repo with RFCs and no ADR                                           |
+| A name is malformed                              | `docs/adr/7-Auth.md`                                                  |
+| Two records share a number                       | `0004-a.md` and `0004-b.md`                                           |
+| A status is missing or not in the tables         | `Status: done`                                                        |
+| `superseded by` names a record not in the folder | `Status: superseded by 0042` with no `0042`                           |
+| A pull request changes a frozen ADR              | Editing, deleting or renaming an accepted, rejected or superseded ADR |
 
 The check warns by default and never fails the job. Set `strict: true` in the workflow to make a finding fail the pull request.
 

@@ -124,6 +124,13 @@ describe('checkFrozen', () => {
     expect(frozenRules(accepted, head)).toEqual(['frozen-body-edited']);
   });
 
+  it('reads a CRLF checkout of an unchanged record as unchanged', () => {
+    const crlf = accepted.replace(/\n/g, '\r\n');
+
+    expect(frozenRules(accepted, crlf)).toEqual([]);
+    expect(frozenRules(accepted, crlf.replace('Body.', 'Other.'))).toEqual(['frozen-body-edited']);
+  });
+
   it.each(['proposed', 'rejected'])('reports accepted moving to %s', (status) => {
     expect(frozenRules(accepted, record('0001-first.md', status).text)).toEqual([
       'frozen-status-changed',

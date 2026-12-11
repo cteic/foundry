@@ -33,7 +33,7 @@ export function parseStatus(text: string): string | undefined {
 }
 
 export function bodyOf(text: string): string {
-  return text.replace(statusPattern, '');
+  return text.replace(/\r\n/g, '\n').replace(statusPattern, '');
 }
 
 export function supersededBy(status: string): string | undefined {
