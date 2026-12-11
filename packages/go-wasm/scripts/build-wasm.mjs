@@ -7,7 +7,7 @@
 //   --out  output directory (default: packages/go-wasm/testdata)
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +62,8 @@ function main() {
     });
     console.log(`built ${target.file} (GOOS=${target.goos})`);
   }
+  // A toolchain Go downloaded itself is read-only, and so is the last copy made from it.
+  rmSync(join(out, 'wasm_exec.js'), { force: true });
   copyFileSync(findWasmExec(go(['env', 'GOROOT'])), join(out, 'wasm_exec.js'));
   writeFileSync(join(out, 'go-version.txt'), `${go(['env', 'GOVERSION'])}\n`);
   console.log(`copied wasm_exec.js to ${out}`);
