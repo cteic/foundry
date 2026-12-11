@@ -411,7 +411,7 @@ jobs:
       scopes: web worker deps
 ```
 
-`scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
+`scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
 
 ### Measurement workflows
 

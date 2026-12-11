@@ -74,6 +74,11 @@ test('a PR title is read as text, never run as shell', () => {
   assert.equal(status, 0, output);
 });
 
+test('a long line in a commit body passes', () => {
+  const { status, output } = check({ commits: [`fix(web): retry\n\n${'word '.repeat(40)}`] });
+  assert.equal(status, 0, output);
+});
+
 test('a merge commit passes', () => {
   const { status, output } = check({ commits: ["Merge branch 'dev' into feat/page"] });
   assert.equal(status, 0, output);
