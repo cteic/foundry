@@ -2,13 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                   |
-| CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                    |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                        |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                 |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                    |
+| CI                 | Reusable GitHub Actions workflows for code checks, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
 ## Start a new product
 
@@ -389,6 +389,29 @@ Merge these keys into each repo's `.claude/settings.json` and keep its other set
 .claude/*
 !.claude/settings.json
 ```
+
+### Commit check
+
+`.github/workflows/commit-check.yml` is a reusable workflow that fails a pull request when a commit message or the PR title is not a Conventional Commit, such as `feat(web): add the landing page`. It checks the title because a squash merge can turn it into the commit on `dev`. Release tooling reads these messages to pick the next version.
+
+It runs commitlint with [`@cteic/commitlint-config`](#cteiccommitlint-config) from the same foundry commit. It installs nothing from the calling repo, so a Rust, Go or Python repo can use it too. It skips PRs opened by a bot and `dev` to `main` release PRs.
+
+Add this caller as `.github/workflows/commit-check.yml`. Trigger on `edited` as well, so a change to the title runs the check again:
+
+```yaml
+name: Commit check
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  commit-check:
+    uses: cteic/foundry/.github/workflows/commit-check.yml@<commit sha>
+    with:
+      scopes: web worker deps
+```
+
+`scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
 
 ### Measurement workflows
 

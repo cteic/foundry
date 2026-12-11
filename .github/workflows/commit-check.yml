@@ -1,0 +1,91 @@
+name: Commit check
+
+# Fails a pull request when a commit message or the PR title is not a
+# Conventional Commit. The title counts because a squash merge can turn it into
+# the commit on the base branch. Release tooling reads those messages to pick
+# the next version.
+
+on:
+  workflow_call:
+    inputs:
+      scopes:
+        description: Allowed commit scopes, separated by spaces, commas or new lines. Empty allows any scope.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  commit-check:
+    name: Commit messages
+    # Bots write their own messages, often past the line length limit. A dev to
+    # main release PR only carries commits this job already checked.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.type != 'Bot' &&
+      !(github.event.pull_request.head.ref == 'dev' && github.event.pull_request.base.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: commit-check-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the foundry commit that holds this workflow
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "$WORKFLOW_REPOSITORY" || -z "$WORKFLOW_SHA" ]]; then
+            echo "::error::job.workflow_repository or job.workflow_sha is empty, so the matching commitlint config cannot be checked out."
+            exit 1
+          fi
+          echo "commitlint config from $WORKFLOW_REPOSITORY@$WORKFLOW_SHA"
+      # The config and commitlint come from the same foundry commit as this
+      # workflow. Nothing from the calling repo is installed or run, so a repo
+      # with no package.json can use it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: foundry
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: foundry/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: foundry/.node-version
+          package-manager-cache: false
+      - name: Install commitlint and the shared config
+        working-directory: foundry
+        run: |
+          pnpm --filter '@cteic/commitlint-config...' install --frozen-lockfile
+          pnpm --filter '@cteic/commitlint-config...' run build
+      - name: Check the commits and the PR title
+        working-directory: repo
+        env:
+          # Passed through the environment, never inlined into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          COMMIT_SCOPES: ${{ inputs.scopes }}
+          FOUNDRY: ${{ github.workspace }}/foundry
+        run: |
+          commitlint() {
+            node "$FOUNDRY/packages/commitlint-config/node_modules/@commitlint/cli/cli.js" \
+              --config "$FOUNDRY/scripts/commitlint-ci.config.mjs" --verbose "$@"
+          }
+          status=0
+          echo 'Commits:'
+          commitlint --from "origin/$BASE_REF" --to HEAD || status=1
+          echo 'PR title:'
+          printf '%s\n' "$PR_TITLE" | commitlint || status=1
+          exit "$status"

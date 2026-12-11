@@ -21,6 +21,7 @@ The reference implementation is cteic.ie. Its rebuild in December 2026 took the 
 | Installable as a PWA                             | Manifest linked, service worker active | An end-to-end test that waits for the worker |
 | Format, lint, typecheck, tests, build            | All pass                               | `checks.yml`                                 |
 | No coding tool credit, no em dash in PR prose    | None                                   | `pr-clean.yml`                               |
+| Commit messages and PR titles                    | Conventional Commits                   | `commit-check.yml`                           |
 
 Performance is held at 95 in CI, not 100, because a shared runner's score moves a few points between runs of one commit. The other three categories do not depend on the machine, so they stay at 100.
 
@@ -28,13 +29,13 @@ Lighthouse cannot judge text drawn over a photo, and axe cannot either. Check he
 
 ## Start a new product
 
-| Step | Do this                                                                                                        | Where it is explained                   |
-| ---- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint                        | [README](../README.md#config-packages)  |
-| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset                                 | [install-policy.md](install-policy.md)  |
-| 3    | Call `checks.yml`, `pr-clean.yml`, `bundle-size.yml`, `pages-deploy.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)        |
-| 4    | Link the agent rules from the repo's `CLAUDE.md`                                                               | [agents/README.md](../agents/README.md) |
-| 5    | Apply the techniques below and add the axe scan before the first feature                                       | This page                               |
+| Step | Do this                                                                                                                            | Where it is explained                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1    | Extend the config presets: TypeScript, ESLint, Prettier, Vitest, Playwright, commitlint                                            | [README](../README.md#config-packages)  |
+| 2    | Copy the install policy into `pnpm-workspace.yaml` and add the Renovate preset                                                     | [install-policy.md](install-policy.md)  |
+| 3    | Call `checks.yml`, `commit-check.yml`, `pr-clean.yml`, `bundle-size.yml`, `pages-deploy.yml` and `lighthouse.yml`, pinned to a SHA | [measurement.md](measurement.md)        |
+| 4    | Link the agent rules from the repo's `CLAUDE.md`                                                                                   | [agents/README.md](../agents/README.md) |
+| 5    | Apply the techniques below and add the axe scan before the first feature                                                           | This page                               |
 
 A marketing site starts from `templates/marketing-site`, which has done steps 1 to 5 already (see [The starter](#the-starter)). An app starts from its framework's generator, then takes steps 1 to 5.
 
