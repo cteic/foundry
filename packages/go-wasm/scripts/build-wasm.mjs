@@ -63,7 +63,7 @@ function main() {
     console.log(`built ${target.file} (GOOS=${target.goos})`);
   }
   // A toolchain Go downloaded itself is read-only, and so is the last copy made from it.
-  rmSync('wasm_exec.js'), { force: true });
+  rmSync(join(out, 'wasm_exec.js'), { force: true });
   copyFileSync(findWasmExec(go(['env', 'GOROOT'])), join(out, 'wasm_exec.js'));
   writeFileSync(join(out, 'go-version.txt'), `${go(['env', 'GOVERSION'])}\n`);
   console.log(`copied wasm_exec.js to ${out}`);
