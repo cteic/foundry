@@ -1,0 +1,97 @@
+name: Decision records
+
+# Checks a repo's RFCs (docs/rfcs) and architecture decision records (docs/adr)
+# against docs/decision-records.md: the ADR folder exists and holds a record,
+# names and numbers are well formed, each record has an allowed status, and the
+# pull request leaves accepted ADRs as they were. A finding is a warning unless
+# the caller sets strict.
+
+on:
+  workflow_call:
+    inputs:
+      strict:
+        description: Fail the job on a finding. By default a finding is a warning and the job passes.
+        type: boolean
+        default: false
+      adr-dir:
+        description: Folder that holds the ADRs.
+        type: string
+        default: docs/adr
+      rfc-dir:
+        description: Folder that holds the RFCs.
+        type: string
+        default: docs/rfcs
+
+permissions:
+  contents: read
+
+jobs:
+  decision-records:
+    name: Decision records
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    concurrency:
+      group: decision-records-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      # Full history, so the merge base with the PR's base branch exists.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the foundry commit that holds this workflow
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "$WORKFLOW_REPOSITORY" || -z "$WORKFLOW_SHA" ]]; then
+            echo "::error::job.workflow_repository or job.workflow_sha is empty, so the matching decision-records cannot be checked out."
+            exit 1
+          fi
+          echo "decision-records from $WORKFLOW_REPOSITORY@$WORKFLOW_SHA"
+      # decision-records from the same foundry commit as this workflow, so a
+      # caller pinned to a SHA always runs the matching rules. It uses only
+      # Node built-ins and Node 24 runs its TypeScript source, so nothing
+      # installs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: foundry
+          sparse-checkout: packages/decision-records
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Check the records
+        working-directory: repo
+        env:
+          # Passed through the environment, never inlined into the script.
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          STRICT: ${{ inputs.strict }}
+          ADR_DIR: ${{ inputs.adr-dir }}
+          RFC_DIR: ${{ inputs.rfc-dir }}
+        run: |
+          args=(--adr-dir "$ADR_DIR" --rfc-dir "$RFC_DIR")
+          # A push or a manual run has no base branch, so only the PR run
+          # compares accepted ADRs with the base.
+          if [[ -n "$BASE_REF" ]]; then
+            args+=(--base "origin/$BASE_REF")
+          fi
+          if [[ "$STRICT" == 'true' ]]; then
+            args+=(--strict)
+          fi
+          status=0
+          report=$(node "$GITHUB_WORKSPACE/foundry/packages/decision-records/src/cli.ts" "${args[@]}") || status=$?
+          printf '%s\n' "$report"
+          if [[ -n "$report" ]]; then
+            # shellcheck disable=SC2016
+            printf '```text\n%s\n```\n' "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ "$report" == 'decision-records: WARN'* ]]; then
+            echo '::warning title=Decision records::The records have findings. The job summary lists them.'
+          fi
+          exit "$status"
