@@ -10,3 +10,6 @@ paths:
   .github/workflows/maestro.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined'
+  .github/workflows/commit-check.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'
