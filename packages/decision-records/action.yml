@@ -1,0 +1,56 @@
+name: decision-records
+description: Check a repo's RFCs and architecture decision records. Warns by default.
+
+inputs:
+  base:
+    description: Ref to compare with, so a changed accepted ADR is reported. Defaults to the pull request's base branch on origin.
+    default: ''
+  adr-dir:
+    description: Folder that holds the ADRs. Empty uses docs/adr.
+    default: ''
+  rfc-dir:
+    description: Folder that holds the RFCs. Empty uses docs/rfcs.
+    default: ''
+  strict:
+    description: Set to true to fail the job on a finding. By default a finding is a warning.
+    default: 'false'
+  setup-node:
+    description: Set to false when the job already has Node 24 or later on the PATH.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.setup-node == 'true'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '24'
+    - name: Check the decision records
+      shell: bash
+      env:
+        DECISION_RECORDS_BASE: ${{ inputs.base }}
+        DECISION_RECORDS_BASE_BRANCH: ${{ github.base_ref }}
+        DECISION_RECORDS_ADR_DIR: ${{ inputs.adr-dir }}
+        DECISION_RECORDS_RFC_DIR: ${{ inputs.rfc-dir }}
+        DECISION_RECORDS_STRICT: ${{ inputs.strict }}
+      run: |
+        args=()
+        if [ -n "$DECISION_RECORDS_BASE" ]; then
+          args+=(--base "$DECISION_RECORDS_BASE")
+        elif [ -n "$DECISION_RECORDS_BASE_BRANCH" ]; then
+          args+=(--base "origin/$DECISION_RECORDS_BASE_BRANCH")
+        fi
+        if [ -n "$DECISION_RECORDS_ADR_DIR" ]; then args+=(--adr-dir "$DECISION_RECORDS_ADR_DIR"); fi
+        if [ -n "$DECISION_RECORDS_RFC_DIR" ]; then args+=(--rfc-dir "$DECISION_RECORDS_RFC_DIR"); fi
+        if [ "$DECISION_RECORDS_STRICT" = 'true' ]; then args+=(--strict); fi
+
+        status=0
+        report=$(node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}") || status=$?
+        printf '%s\n' "$report"
+        if [ -n "$report" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          printf '```text\n%s\n```\n' "$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        case "$report" in
+          'decision-records: WARN'*) echo '::warning title=Decision records::The records have findings. The job summary lists them.' ;;
+        esac
+        exit "$status"
