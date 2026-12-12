@@ -104,4 +104,44 @@ describe('IdempotencyStore', () => {
       begun.finish({ status: 'again' });
     }).toThrow(/already settled/);
   });
+
+  it('refuses an invalid outcome before recording it', () => {
+    const journal = memoryJournal<IdempotencyRecord>();
+    const store = new IdempotencyStore<Outcome>({
+      isOutcome: (value): value is Outcome =>
+        isOutcome(value) && (value.status === 'done' || value.status === 'failed'),
+      journal,
+    });
+    const begun = store.begin('k1', {});
+    if (begun.state !== 'started') throw new Error(begun.state);
+
+    expect(() => {
+      begun.finish({ status: 'pending' });
+    }).toThrow(/invalid outcome for k1/);
+    begun.finish({ status: 'done' });
+
+    const restarted = createStore(journal).store;
+    expect(restarted.begin('k1', {})).toEqual({ state: 'done', outcome: { status: 'done' } });
+  });
+
+  it('keeps the first outcome when callers change the objects they passed or received', async () => {
+    const { store, journal } = createStore();
+    const begun = store.begin('k1', {});
+    if (begun.state !== 'started') throw new Error(begun.state);
+    const waiting = store.begin('k1', {});
+    if (waiting.state !== 'in_flight') throw new Error(waiting.state);
+    const outcome: Outcome = { status: 'done' };
+
+    begun.finish(outcome);
+    outcome.status = 'changed by caller';
+    (await waiting.settled).status = 'changed by waiter';
+    const replayed = store.begin('k1', {});
+    if (replayed.state === 'done') replayed.outcome.status = 'changed by reader';
+
+    expect(store.begin('k1', {})).toEqual({ state: 'done', outcome: { status: 'done' } });
+    expect(createStore(journal).store.begin('k1', {})).toEqual({
+      state: 'done',
+      outcome: { status: 'done' },
+    });
+  });
 });
