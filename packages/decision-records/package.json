@@ -1,6 +1,6 @@
 {
   "name": "@cteic/decision-records",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "CLI and GitHub Action that check a repo's RFCs and architecture decision records",
   "license": "MIT",
   "type": "module",
