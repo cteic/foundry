@@ -1,0 +1,269 @@
+name: Visual regression
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Playwright Docker image pinned by digest, such as mcr.microsoft.com/playwright:v1.65.0-noble@sha256:<digest>. Its version must match @playwright/test in the repo.
+        type: string
+        required: true
+      working-directory:
+        description: Directory the install, test and update commands run in.
+        type: string
+        default: '.'
+      package-json-file:
+        description: package.json, relative to the repo root, whose packageManager field sets the pnpm version.
+        type: string
+        default: package.json
+      install-command:
+        description: Install command.
+        type: string
+        default: pnpm install --frozen-lockfile
+      test-command:
+        description: Command that compares the screenshots with the baselines.
+        type: string
+        default: pnpm exec playwright test
+      update-command:
+        description: Command that writes new baselines.
+        type: string
+        default: pnpm exec playwright test --update-snapshots
+      report-path:
+        description: Playwright HTML report directory, relative to working-directory. Uploaded when the screenshots differ.
+        type: string
+        default: playwright-report
+      snapshot-pattern:
+        description: Extended regular expression every baseline path must match. The label flow commits only files that match.
+        type: string
+        default: '-snapshots/[^/]+\.png$'
+      label:
+        description: Pull request label that regenerates the baselines.
+        type: string
+        default: update-snapshots
+      owner-name:
+        description: Author and committer name of the baseline commit.
+        type: string
+        default: Pete Watters
+      owner-email:
+        description: Author and committer email of the baseline commit.
+        type: string
+        default: 2938440+pete-watters@users.noreply.github.com
+      commit-message:
+        description: Message of the baseline commit.
+        type: string
+        default: 'test(visual): update screenshot baselines'
+    secrets:
+      snapshots-token:
+        description: Token that pushes the baseline commit. A push with the default token starts no workflow, so the checks would not run again.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    container:
+      image: ${{ inputs.image }}
+    concurrency:
+      group: visual-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      comment: ${{ steps.comment.outputs.written }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Choose compare or update
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, inputs.label) }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          mode=compare
+          if [ "$EVENT" = 'pull_request' ] && [ "$HAS_LABEL" = 'true' ] && [ "$SAME_REPO" = 'true' ]; then
+            mode=update
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Mode: $mode"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ inputs.package-json-file }}
+      - name: Install
+        env:
+          INSTALL_COMMAND: ${{ inputs.install-command }}
+        run: eval "$INSTALL_COMMAND"
+      - name: Compare the screenshots
+        if: steps.mode.outputs.mode == 'compare'
+        env:
+          TEST_COMMAND: ${{ inputs.test-command }}
+        run: eval "$TEST_COMMAND"
+      - name: Upload the report
+        if: failure() && steps.mode.outputs.mode == 'compare'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-regression-report
+          path: ${{ inputs.working-directory }}/${{ inputs.report-path }}
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Write the comment
+        id: comment
+        if: failure() && steps.mode.outputs.mode == 'compare' && github.event_name == 'pull_request'
+        env:
+          LABEL: ${{ inputs.label }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/.visual-regression"
+          {
+            echo '### Visual regression'
+            echo
+            echo "The screenshots do not match the baselines. The \`visual-regression-report\` artifact on [this run]($RUN_URL) shows each difference."
+            echo
+            echo "If the change is intended, add the \`$LABEL\` label. A new commit then updates the baselines and the checks run again."
+          } > "$GITHUB_WORKSPACE/.visual-regression/comment.md"
+          echo 'written=true' >> "$GITHUB_OUTPUT"
+      - name: Upload the comment
+        if: failure() && steps.comment.outputs.written == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-regression-comment
+          path: .visual-regression/comment.md
+          retention-days: 1
+      - name: Write new baselines
+        if: steps.mode.outputs.mode == 'update'
+        env:
+          UPDATE_COMMAND: ${{ inputs.update-command }}
+          PATTERN: ${{ inputs.snapshot-pattern }}
+        run: |
+          set -euo pipefail
+          eval "$UPDATE_COMMAND"
+          out="$GITHUB_WORKSPACE/.visual-regression"
+          mkdir -p "$out"
+          find . -type d -name node_modules -prune -o -type f -print | sed 's|^\./||' | grep -E -- "$PATTERN" > "$out/baselines.txt" || true
+          if [ ! -s "$out/baselines.txt" ]; then
+            echo "::error::The update wrote no file that matches $PATTERN."
+            exit 1
+          fi
+          tar -cf "$out/baselines.tar" -T "$out/baselines.txt"
+          echo "Baselines: $(wc -l < "$out/baselines.txt")"
+      - name: Upload the baselines
+        if: steps.mode.outputs.mode == 'update'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-regression-baselines
+          path: .visual-regression/baselines.tar
+          retention-days: 1
+
+  comment:
+    name: Comment
+    needs: screenshots
+    if: ${{ !cancelled() && needs.screenshots.outputs.comment == 'true' }}
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/sticky-comment.yml
+    with:
+      marker: visual-regression
+      artifact: visual-regression-comment
+
+  commit:
+    name: Commit the new baselines
+    needs: screenshots
+    if: ${{ !cancelled() && needs.screenshots.result == 'success' && needs.screenshots.outputs.mode == 'update' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: visual-commit-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check the push token
+        env:
+          HAS_TOKEN: ${{ secrets.snapshots-token != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != 'true' ]; then
+            echo "::error::Pass snapshots-token. A push with the default token starts no workflow, so the checks would not run on the new baselines."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: repo
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visual-regression-baselines
+          path: ${{ runner.temp }}/baselines
+      - name: Check and unpack the baselines
+        working-directory: repo/${{ inputs.working-directory }}
+        env:
+          PATTERN: ${{ inputs.snapshot-pattern }}
+          ARCHIVE: ${{ runner.temp }}/baselines/baselines.tar
+        run: |
+          set -euo pipefail
+          if tar -tvf "$ARCHIVE" | cut -c1 | grep -qv -- '-'; then
+            echo '::error::The baselines archive holds something other than plain files.'
+            exit 1
+          fi
+          while IFS= read -r path; do
+            if [[ "$path" == /* || "/$path/" == */../* ]] || ! grep -Eq -- "$PATTERN" <<< "$path"; then
+              echo "::error::Refusing $path: it is not a baseline that matches $PATTERN."
+              exit 1
+            fi
+          done < <(tar -tf "$ARCHIVE")
+          tar -xf "$ARCHIVE" --no-same-owner --no-same-permissions
+      - name: Remove the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          set -euo pipefail
+          label="$(jq --raw-output --null-input --arg label "$LABEL" '$label | @uri')"
+          gh api --method DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$label" --silent
+      - name: Commit and push the baselines
+        working-directory: repo
+        env:
+          TOKEN: ${{ secrets.snapshots-token }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          WORKDIR: ${{ inputs.working-directory }}
+          PATTERN: ${{ inputs.snapshot-pattern }}
+          OWNER_NAME: ${{ inputs.owner-name }}
+          OWNER_EMAIL: ${{ inputs.owner-email }}
+          MESSAGE: ${{ inputs.commit-message }}
+        run: |
+          set -euo pipefail
+          git config user.name "$OWNER_NAME"
+          git config user.email "$OWNER_EMAIL"
+          git add --all -- "$WORKDIR"
+          if git diff --cached --quiet; then
+            echo 'The baselines already match. Nothing to commit.'
+            exit 0
+          fi
+          while IFS= read -r path; do
+            if ! grep -Eq -- "$PATTERN" <<< "$path"; then
+              echo "::error::Refusing to commit $path."
+              exit 1
+            fi
+          done < <(git diff --cached --name-only)
+          git commit --quiet -m "$MESSAGE"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)"
+          echo "::add-mask::$auth"
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push "https://github.com/$REPO.git" "HEAD:refs/heads/$HEAD_REF"; then
+            echo "::error::The push failed. The branch may have moved since the run started. Add the label again to retry."
+            exit 1
+          fi
+          echo "Pushed $(git rev-parse --short HEAD) to $HEAD_REF. The checks run again on it."
