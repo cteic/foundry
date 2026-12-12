@@ -54,3 +54,13 @@ export {
 export type { Commit, Finding, Location, ProseInput, RuleName } from './rules.ts';
 export { exitCode, run } from './run.ts';
 export type { Io } from './run.ts';
+export {
+  alertsOnAddedLines,
+  defaultValeFiles,
+  formatAlerts,
+  parseValeOutput,
+  runValeCheck,
+  sharedValeConfig,
+  ValeError,
+} from './vale.ts';
+export type { ValeAlert } from './vale.ts';

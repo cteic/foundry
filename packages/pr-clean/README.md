@@ -105,9 +105,47 @@ It skips text that is not the author's prose:
 
 For rewrites of the flagged sentences, run [`@cteic/prose-suggest`](../prose-suggest/README.md). It asks Claude for a plainer version of each one and never edits a file.
 
+### Vale
+
+`pr-clean-vale` runs [Vale](https://vale.sh), the prose linter, on the `.md` and `.mdx` files a branch changes. It reports only the alerts on added lines, like the `prose` rule. Vale is a separate binary: install it first, from <https://vale.sh/docs/install>.
+
+```sh
+pnpm exec pr-clean-vale --base origin/dev
+```
+
+The shared config is [`vale/.vale.ini`](vale/.vale.ini). It uses Vale's own rules, the write-good v0.4.1 and alex v0.2.3 styles, and an `AISpeak` style taken from an existing Vale setup. The styles ship inside this package, so the check needs no `vale sync` and no network.
+
+Only error-level alerts fail. The config sets these rules to `error`:
+
+| Rule                 | Fails on                                             | Example                    |
+| -------------------- | ---------------------------------------------------- | -------------------------- |
+| `AISpeak.Phrases`    | Stock phrases that read as machine-written           | `leverage`, `in order to`  |
+| `AISpeak.Openings`   | Stock openings                                       | `When it comes to`         |
+| `alex.Condescending` | Words that talk down to the reader                   | `easy`, `obviously`        |
+| `write-good.ThereIs` | A sentence that opens with `There is` or `There are` | `There is a cache that...` |
+| `Vale.Repetition`    | A word typed twice                                   | `the the`                  |
+
+Pass `--config <path>` to use a repo's own Vale config instead, or `--min-alert-level warning` to see the softer alerts as well.
+
+### Which tool owns which rule
+
+Each rule runs in one place, so one mistake gives one finding.
+
+| Rule                                     | Owner                  | Off in the other       |
+| ---------------------------------------- | ---------------------- | ---------------------- |
+| Em dash                                  | pr-clean `em-dash`     | Vale has none          |
+| Tool credit lines                        | pr-clean `attribution` | Vale has none          |
+| Filler words and hedges                  | pr-clean `prose`       | `write-good.Weasel`    |
+| Sentence length                          | pr-clean `prose`       | Vale has none          |
+| Soft tells, including an opening "So"    | pr-clean `prose`       | `write-good.So`        |
+| Repeated words                           | Vale `Vale.Repetition` | `write-good.Illusions` |
+| Stock phrases, condescension, `There is` | Vale                   | pr-clean has none      |
+
+One overlap remains. `simply` is a pr-clean filler word and an alex condescending word, so it gets two findings.
+
 ### When a match is real product text
 
-- End the line with a comment that holds `pr-clean-allow`, for example `<!-- pr-clean-allow -->` in Markdown or `// pr-clean-allow` in code. The `attribution`, `em-dash` and `prose` rules skip that line.
+- End the line with a comment that holds `pr-clean-allow`, for example `<!-- pr-clean-allow -->` in Markdown or `// pr-clean-allow` in code. The `attribution`, `em-dash` and `prose` rules and `pr-clean-vale` skip that line.
 - Or skip whole files with `--ignore <glob>` or the `ignore` config key.
 
 When `pr-clean` checks the repo that holds its own source, it skips its own `src/patterns.ts` and `src/**/*.test.ts`, because those files must hold the text they search for.
@@ -201,7 +239,7 @@ Save as `.git/hooks/pre-push` and make it executable, or call the same line from
 
 ```sh
 #!/bin/sh
-exec pnpm exec pr-clean --base origin/dev --prose
+pnpm exec pr-clean --base origin/dev --prose && exec pnpm exec pr-clean-vale --base origin/dev
 ```
 
 git stops the push when `pr-clean` exits 1.

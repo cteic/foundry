@@ -16,3 +16,4 @@ jobs:
     uses: ./.github/workflows/pr-clean.yml
     with:
       prose: true
+      vale: true

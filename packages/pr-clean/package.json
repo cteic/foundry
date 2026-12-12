@@ -10,17 +10,20 @@
     "directory": "packages/pr-clean"
   },
   "bin": {
-    "pr-clean": "./dist/cli.js"
+    "pr-clean": "./dist/cli.js",
+    "pr-clean-vale": "./dist/vale-cli.js"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./vale.ini": "./vale/.vale.ini"
   },
   "files": [
     "dist",
+    "vale",
     "LICENSE"
   ],
   "scripts": {

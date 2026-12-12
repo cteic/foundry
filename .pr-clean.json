@@ -1,3 +1,8 @@
 {
-  "ignore": ["packages/pr-clean/src/patterns.ts", "packages/*/src/**/*.test.ts", "CHANGELOG.md"]
+  "ignore": [
+    "packages/pr-clean/src/patterns.ts",
+    "packages/*/src/**/*.test.ts",
+    "CHANGELOG.md",
+    "packages/pr-clean/vale/styles/**"
+  ]
 }
