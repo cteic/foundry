@@ -14,6 +14,7 @@ const report = workflow.jobs.report;
 const step = report.steps.find(({ name }) => name === 'Open or update the issue');
 
 function fakeGh(dir, openIssues) {
+  const pages = [openIssues.slice(0, 100), openIssues.slice(100)];
   const log = join(dir, 'gh.log');
   const gh = join(dir, 'gh');
   writeFileSync(
@@ -21,7 +22,7 @@ function fakeGh(dir, openIssues) {
     [
       '#!/usr/bin/env bash',
       `printf '%s\\n' "$*" >> '${log}'`,
-      `if [ "$1 $2" = 'issue list' ]; then printf '%s' '${JSON.stringify(openIssues)}'; fi`,
+      `if [ "$1" = 'api' ]; then printf '%s' '${JSON.stringify(pages)}'; fi`,
     ].join('\n')
   );
   chmodSync(gh, 0o755);
@@ -37,6 +38,7 @@ function runReport({ openIssues, title = 'Dependency audit failed' }) {
     env: {
       ...process.env,
       PATH: `${dir}:${process.env.PATH}`,
+      GH_REPO: 'cteic/example',
       TITLE: title,
       EVENT: 'schedule',
       REF: 'dev',
@@ -87,4 +89,15 @@ test('a title with search qualifiers still finds the open issue', () => {
   assert.equal(run.status, 0, run.stderr);
   assert.doesNotMatch(calls, /--search/);
   assert.match(calls, /^issue comment 4 --body /m);
+});
+
+test('every page of open issues is read, and pull requests are skipped', () => {
+  const title = 'Dependency audit failed';
+  const others = Array.from({ length: 150 }, (_, i) => ({ number: i + 1, title: `Other ${i}` }));
+  const { run, calls } = runReport({
+    openIssues: [...others, { number: 300, title, pull_request: {} }, { number: 301, title }],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(calls, /^api --paginate --slurp repos\/cteic\/example\/issues\?state=open/m);
+  assert.match(calls, /^issue comment 301 --body /m);
 });
