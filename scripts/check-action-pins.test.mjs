@@ -72,6 +72,26 @@ test('quoted keys and flow mappings are checked too', () => {
   ]);
 });
 
+test('an alias that resolves to a tag fails at the alias', () => {
+  const text = [
+    'env:',
+    '  CHECKOUT: &checkout actions/checkout@v7',
+    'steps:',
+    '  - uses: *checkout',
+  ].join('\n');
+  assert.deepEqual(findUnpinned(text), [{ line: 4, ref: 'actions/checkout@v7' }]);
+});
+
+test('a uses input under with is not an action', () => {
+  const text = [
+    'steps:',
+    `  - uses: example/action@${sha}`,
+    '    with:',
+    '      uses: some-input@v1',
+  ].join('\n');
+  assert.deepEqual(findUnpinned(text), []);
+});
+
 test('a uses: line inside a run script is not an action', () => {
   const text = [
     'steps:',

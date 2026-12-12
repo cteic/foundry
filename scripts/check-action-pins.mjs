@@ -3,10 +3,23 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { isScalar, LineCounter, parseDocument, visit } from 'yaml';
+import { isAlias, isPair, isScalar, LineCounter, parseDocument, visit } from 'yaml';
 
 const FULL_SHA = /@[0-9a-f]{40}$/;
 const DOCKER_DIGEST = /@sha256:[0-9a-f]{64}$/;
+const INPUT_KEYS = new Set(['with', 'env']);
+
+function isUsesKey(pair, path) {
+  if (!isScalar(pair.key) || pair.key.value !== 'uses') return false;
+  // A `uses` key under `with` or `env` is an input or a variable, not code.
+  const parent = path.at(-2);
+  return !(isPair(parent) && isScalar(parent.key) && INPUT_KEYS.has(String(parent.key.value)));
+}
+
+function isPinned(ref) {
+  if (ref.startsWith('./')) return true;
+  return ref.startsWith('docker://') ? DOCKER_DIGEST.test(ref) : FULL_SHA.test(ref);
+}
 
 export function findUnpinned(text) {
   const lines = new LineCounter();
@@ -14,13 +27,13 @@ export function findUnpinned(text) {
   if (doc.errors.length > 0) throw new Error(`not valid YAML: ${doc.errors[0].message}`);
   const found = [];
   visit(doc, {
-    Pair(_, pair) {
-      if (!isScalar(pair.key) || pair.key.value !== 'uses') return;
-      if (!isScalar(pair.value) || typeof pair.value.value !== 'string') return;
-      const ref = pair.value.value.trim();
-      if (ref.startsWith('./')) return;
-      if (ref.startsWith('docker://') ? DOCKER_DIGEST.test(ref) : FULL_SHA.test(ref)) return;
-      const offset = pair.value.range?.[0] ?? 0;
+    Pair(_, pair, path) {
+      if (!isUsesKey(pair, path)) return;
+      const node = isAlias(pair.value) ? pair.value.resolve(doc) : pair.value;
+      if (!isScalar(node) || typeof node.value !== 'string') return;
+      const ref = node.value.trim();
+      if (isPinned(ref)) return;
+      const offset = pair.value?.range?.[0] ?? 0;
       found.push({ line: lines.linePos(offset).line, ref });
     },
   });
