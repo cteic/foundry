@@ -115,7 +115,7 @@ summary`Upstream says ${response.statusText}.`; // does not compile
 - **Never return a secret.** A credential the agent does not need stays in the server. Return `credentialExists: true`, never the credential.
 - **Register every secret when it loads.** Kit: `secrets.add('meter_api_key', key)`. The registry knows its base64, base64url, hex, URL and JSON encodings.
 - **Write logs only through the audit writer.** Kit: `createAuditLog` redacts by key name and by value, and drops a line that still holds a secret. An `Error` is logged by name only.
-- **Prove it with a test.** Run every tool, including the failure paths, then `assertFileHasNoSecrets(auditPath, secrets)` and `assertNoSecrets(transcript.toJsonLines(), secrets)`.
+- **Prove it with a test.** Run every tool, including the failure paths, then `assertFileHasNoSecrets(auditPath, secrets)` and `assertNoSecrets(rawTranscript.toJsonLines(), secrets)`, where `rawTranscript` comes from `createTranscript()` with no registry. A transcript built with the registry is already redacted, so it cannot show a secret the client received. Keep the raw one in memory and commit only the redacted one.
 
 ## Side effects need idempotency keys
 
@@ -178,7 +178,7 @@ Elicitation is shown by the client, and a compromised client can answer yes on i
 | Every tool and every refusal path, at the protocol level | The real SDK client. 2025-11-25: `connectInMemory` from `@cteic/mcp-kit/testing`. 2026-07-28: `StreamableHTTPClientTransport` with `fetch` pointed at `handler.fetch`                               |
 | `tools/list`                                             | Names, annotations, required arguments, an `outputSchema` on every tool                                                                                                                             |
 | Adversarial                                              | A fence breakout and a bidi override in an upstream body, an upstream error holding a key, 15 parallel spends against a budget of 10, the same key twice at once, a lost answer, a restart mid-call |
-| Secrets                                                  | `assertNoSecrets` over the transcript and the audit log after every path above                                                                                                                      |
+| Secrets                                                  | `assertNoSecrets` over an unredacted transcript and the audit log after every path above                                                                                                            |
 | Evidence                                                 | `createTranscript(secrets)` records every message redacted. Commit it and compare on each run                                                                                                       |
 
 `fixtures/mcp-servers` has a test for each row.
