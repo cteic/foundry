@@ -31,6 +31,16 @@ describe('SecretRegistry', () => {
     expect(secrets.redact(text)).toBe('GET /v1?k=[redacted:api_key] 200');
   });
 
+  it('matches a URL-encoded form whatever the case of its percent escapes', () => {
+    const secrets = new SecretRegistry();
+    secrets.add('api_key', 'test/key+123');
+    const text = 'GET /v1?key=test%2fkey%2b123 200';
+
+    expect(secrets.findIn(text)).toEqual(['api_key']);
+    expect(secrets.redact(text)).toBe('GET /v1?key=[redacted:api_key] 200');
+    expect(secrets.findIn('GET /v1?key=TEST%2FKEY%2B123 200')).toEqual([]);
+  });
+
   it('refuses a value too short to hold or to match safely', () => {
     expect(() => {
       new SecretRegistry().add('pin', '1234');
@@ -75,6 +85,63 @@ describe('createAuditLog', () => {
       assertFileHasNoSecrets(path, secrets);
     }).not.toThrow();
     expect(readFileSync(path, 'utf8')).toContain('[redacted');
+  });
+
+  it('writes valid JSON when a number holds a secret', () => {
+    const lines: string[] = [];
+    const secrets = new SecretRegistry();
+    secrets.add('pin', '12345678');
+    const audit = createAuditLog({
+      secrets,
+      sink: { write: (line) => lines.push(line) },
+      clock: () => new Date('2026-12-08T10:00:00Z'),
+    });
+
+    audit.record('call', { id: 12345678, count: 3 });
+
+    expect(JSON.parse(lines[0] ?? '')).toEqual({
+      at: '2026-12-08T10:00:00.000Z',
+      event: 'call',
+      id: '[redacted:pin]',
+      count: 3,
+    });
+  });
+
+  it('writes no secret in the failure record when redaction fails', () => {
+    const lines: string[] = [];
+    const secrets = new SecretRegistry();
+    secrets.add('password', 'password');
+    const audit = createAuditLog({
+      secrets,
+      sink: { write: (line) => lines.push(line) },
+      clock: () => new Date('2026-12-08T10:00:00Z'),
+    });
+
+    audit.record('call', { at: 'password' });
+
+    expect(lines).toEqual(['{"at":"2026-12-08T10:00:00.000Z","event":"redaction_failed"}']);
+  });
+
+  it('redacts the fields a toJSON hook returns', () => {
+    const lines: string[] = [];
+    const audit = createAuditLog({
+      secrets: new SecretRegistry(),
+      sink: { write: (line) => lines.push(line) },
+      clock: () => new Date('2026-12-08T10:00:00Z'),
+    });
+
+    audit.record('call', {
+      payload: {
+        toJSON: () => ({ password: 'hunter22', when: new Date('2026-12-08T09:00:00Z') }),
+      },
+      toJSON: () => ({ password: 'hunter22' }),
+    });
+
+    expect(JSON.parse(lines[0] ?? '')).toEqual({
+      at: '2026-12-08T10:00:00.000Z',
+      event: 'call',
+      payload: { password: '[redacted]', when: '2026-12-08T09:00:00.000Z' },
+    });
   });
 
   it('names the secret, never its value, when a check fails', () => {
