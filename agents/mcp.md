@@ -131,6 +131,8 @@ Every tool that changes the world takes a required `idempotency_key` and passes 
 
 `begin` writes before it returns, so two parallel calls cannot both start.
 
+In production, give `BudgetLedger` and `IdempotencyStore` durable `openFileJournal` journals on storage that survives restarts, with durable writes on. Use `memoryJournal` only in tests. This holds even when the upstream has no idempotency keys. A restart test checks recovery; a reviewer checks the production configuration.
+
 ## Tools that spend or act on the world
 
 | Rule                                                                                                      | Example                                                                                                            | Checked by          |
