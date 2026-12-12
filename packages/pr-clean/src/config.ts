@@ -10,6 +10,9 @@ export interface Config {
   ignore: string[] | undefined;
   emDashFiles: string[] | undefined;
   claudeSettings: boolean | undefined;
+  prose: boolean | undefined;
+  proseFiles: string[] | undefined;
+  maxSentenceWords: number | undefined;
 }
 
 export interface Options {
@@ -19,11 +22,18 @@ export interface Options {
   ignore: string[];
   emDashFiles: string[];
   claudeSettings: boolean;
+  prose: boolean;
+  proseFiles: string[];
+  maxSentenceWords: number;
 }
 
 export class UsageError extends Error {}
 
 export const defaultEmDashFiles: readonly string[] = ['*.md', '*.mdx', '*.txt'];
+
+export const defaultProseFiles: readonly string[] = ['*.md', '*.mdx'];
+
+export const defaultMaxSentenceWords = 25;
 
 export const emptyConfig: Config = {
   base: undefined,
@@ -32,6 +42,9 @@ export const emptyConfig: Config = {
   ignore: undefined,
   emDashFiles: undefined,
   claudeSettings: undefined,
+  prose: undefined,
+  proseFiles: undefined,
+  maxSentenceWords: undefined,
 };
 
 const configKeys = Object.keys(emptyConfig);
@@ -56,6 +69,17 @@ function toStrings(value: unknown, name: string): string[] | undefined {
   });
 }
 
+export function toWordLimit(value: unknown, name: string): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const limit = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1) {
+    throw new UsageError(`${name} must be a whole number above 0. Got ${JSON.stringify(value)}.`);
+  }
+  return limit;
+}
+
 export function parseConfig(value: unknown, source: string): Config {
   if (!isRecord(value)) {
     throw new UsageError(`${source} must hold a JSON object.`);
@@ -72,6 +96,9 @@ export function parseConfig(value: unknown, source: string): Config {
   if (value.claudeSettings !== undefined && typeof value.claudeSettings !== 'boolean') {
     throw new UsageError(`${source}: claudeSettings must be true or false.`);
   }
+  if (value.prose !== undefined && typeof value.prose !== 'boolean') {
+    throw new UsageError(`${source}: prose must be true or false.`);
+  }
   return {
     base: value.base,
     allowAuthors: toStrings(value.allowAuthors, `${source}: allowAuthors`),
@@ -79,6 +106,9 @@ export function parseConfig(value: unknown, source: string): Config {
     ignore: toStrings(value.ignore, `${source}: ignore`),
     emDashFiles: toStrings(value.emDashFiles, `${source}: emDashFiles`),
     claudeSettings: value.claudeSettings,
+    prose: value.prose,
+    proseFiles: toStrings(value.proseFiles, `${source}: proseFiles`),
+    maxSentenceWords: toWordLimit(value.maxSentenceWords, `${source}: maxSentenceWords`),
   };
 }
 
@@ -134,5 +164,8 @@ export function resolveOptions(flags: Config, config: Config): Options {
     ignore: [...(config.ignore ?? []), ...(flags.ignore ?? [])],
     emDashFiles: flags.emDashFiles ?? config.emDashFiles ?? [...defaultEmDashFiles],
     claudeSettings: flags.claudeSettings ?? config.claudeSettings ?? false,
+    prose: flags.prose ?? config.prose ?? false,
+    proseFiles: flags.proseFiles ?? config.proseFiles ?? [...defaultProseFiles],
+    maxSentenceWords: flags.maxSentenceWords ?? config.maxSentenceWords ?? defaultMaxSentenceWords,
   };
 }

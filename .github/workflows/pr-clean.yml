@@ -3,7 +3,9 @@ name: PR clean
 # Fails a pull request whose commits or text credit a coding tool: an author or
 # committer not on the allowed list, co-author trailers, credit lines, tool
 # session links and em dashes. It also fails when the repo's
-# .claude/settings.json does not turn off coding tool credit. It reads the
+# .claude/settings.json does not turn off coding tool credit. With prose: true it
+# also fails filler words, hedges and long sentences in changed prose. With
+# vale: true it runs Vale with the shared config on added prose lines. It reads the
 # commits since the PR base and the PR body, so callers also run it when the
 # body is edited.
 
@@ -18,6 +20,14 @@ on:
         description: Fail when .claude/settings.json does not match the foundry baseline in claude/settings.json.
         type: boolean
         default: true
+      prose:
+        description: Also fail filler words, hedges, sentences over 25 words and dense soft tells in changed prose, commit bodies and the PR body.
+        type: boolean
+        default: false
+      vale:
+        description: Also run Vale with the shared foundry config on the prose lines the PR adds. Only error-level alerts fail.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,7 +83,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - name: Check the commits, the PR text and the Claude settings
+      - name: Check the commits, the PR text, the Claude settings and the prose
         working-directory: repo
         env:
           # Passed through the environment, never inlined into the script.
@@ -81,6 +91,7 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           EXTRA_AUTHORS: ${{ inputs.allow-authors }}
           CLAUDE_SETTINGS: ${{ inputs.claude-settings }}
+          PROSE: ${{ inputs.prose }}
           DEFAULT_AUTHORS: |-
             Pete Watters <2938440+pete-watters@users.noreply.github.com>
             Peter Watters <2938440+pete-watters@users.noreply.github.com>
@@ -99,4 +110,29 @@ jobs:
           if [[ "$CLAUDE_SETTINGS" == 'true' ]]; then
             args+=(--claude-settings)
           fi
+          if [[ "$PROSE" == 'true' ]]; then
+            args+=(--prose)
+          fi
           node "$GITHUB_WORKSPACE/foundry/packages/pr-clean/src/cli.ts" "${args[@]}"
+      # Vale is a Go binary, not an npm package. The version and checksum are
+      # pinned. The styles in packages/pr-clean/vale were tested against it.
+      - name: Install Vale
+        if: ${{ inputs.vale && (success() || failure()) }}
+        env:
+          VALE_VERSION: 3.15.1
+          VALE_SHA256: c024d9c157874fb043d4f24a055d60050d1bb18755251f590593eed5bace1857
+        run: |
+          archive="$RUNNER_TEMP/vale.tar.gz"
+          curl -sSfL -o "$archive" \
+            "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          echo "$VALE_SHA256  $archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/vale"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/vale" vale
+          echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+      # Runs even when the pr-clean step failed, so one push shows both reports.
+      - name: Run Vale on the added prose lines
+        if: ${{ inputs.vale && (success() || failure()) }}
+        working-directory: repo
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: node "$GITHUB_WORKSPACE/foundry/packages/pr-clean/src/vale-cli.ts" --base "origin/$BASE_REF"

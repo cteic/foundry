@@ -352,6 +352,8 @@ A pull request from a fork has no secrets, so the `if` skips it.
 | Credit          | A commit message, an added line or the PR body holds a co-author trailer or a credit line            |
 | Em dash         | An added prose line, a commit message or the PR body holds an em dash                                |
 | Claude settings | `.claude/settings.json` does not hold the baseline in [`claude/settings.json`](claude/settings.json) |
+| Prose           | Opt-in. A changed sentence holds a filler word or a hedge, or runs over 25 words                     |
+| Vale            | Opt-in. Vale finds an error-level alert on an added prose line                                       |
 
 The workflow holds the default allowed authors: Pete Watters under both name forms, `GitHub <noreply@github.com>` for commits made in the browser, and the Dependabot, Renovate and GitHub Actions bots. It skips PRs opened by a bot and `dev` to `main` release PRs. The PR body reaches the script through an environment variable, never inlined into it.
 
@@ -372,8 +374,27 @@ jobs:
 | ----------------- | ------- | ------------------------------------------------------------- |
 | `allow-authors`   | empty   | Extra allowed `Name <email>` identities, one per line         |
 | `claude-settings` | `true`  | Fail when `.claude/settings.json` does not match the baseline |
+| `prose`           | `false` | Fail filler, hedges and long sentences in changed prose       |
+| `vale`            | `false` | Run Vale with the shared config on added prose lines          |
 
 A repo's `.pr-clean.json` still applies: its `allowAuthors` add to the defaults, and its `ignore` globs skip files.
+
+#### Prose
+
+`prose: true` turns on the `prose` rule in [`@cteic/pr-clean`](packages/pr-clean/README.md#prose-rule). It reads only the sentences a PR changes, so old docs that break the rules do not block it. A repo can set `maxSentenceWords` or `proseFiles` in its `.pr-clean.json`.
+
+```yaml
+jobs:
+  pr-clean:
+    uses: cteic/foundry/.github/workflows/pr-clean.yml@<commit sha>
+    with:
+      prose: true
+      vale: true
+```
+
+`vale: true` installs a pinned Vale release, checks its checksum, and runs `pr-clean-vale` with the shared config in [`packages/pr-clean/vale`](packages/pr-clean/vale/.vale.ini). The [pr-clean README](packages/pr-clean/README.md#which-tool-owns-which-rule) lists which tool owns each rule.
+
+The same checks run before a push with `pnpm exec pr-clean --prose` and `pnpm exec pr-clean-vale`. For suggested rewrites of what it flags, run [`@cteic/prose-suggest`](packages/prose-suggest/README.md) on demand. That tool calls the Anthropic API, so it costs money and its output varies between runs. It is never a CI gate.
 
 #### Claude Code settings baseline
 
