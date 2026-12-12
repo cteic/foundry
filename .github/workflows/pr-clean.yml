@@ -21,7 +21,7 @@ on:
         type: boolean
         default: true
       prose:
-        description: Also fail filler words, hedges, sentences over 25 words and dense soft tells in changed prose, commit bodies and the PR body.
+        description: Turn on the prose rule, which fails filler words, hedges, sentences over 25 words and dense soft tells. When false, the repo's .pr-clean.json decides.
         type: boolean
         default: false
       vale:
