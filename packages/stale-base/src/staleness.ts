@@ -71,3 +71,37 @@ export function decideVerdict(
   }
   return 'pass';
 }
+
+export interface BaseCommit {
+  sha: string;
+  tree: string;
+  parents: string[];
+}
+
+export function parseCommits(output: string): BaseCommit[] {
+  return output
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const [sha, tree, ...parents] = line.trim().split(' ');
+      if (sha === undefined || tree === undefined) {
+        throw new Error(`Cannot parse the commit line: ${JSON.stringify(line)}`);
+      }
+      return { sha, tree, parents };
+    });
+}
+
+export function outsideParents(commits: readonly BaseCommit[]): string[] {
+  const onBase = new Set(commits.map((commit) => commit.sha));
+  const parents = commits.flatMap((commit) => commit.parents);
+  return [...new Set(parents.filter((parent) => !onBase.has(parent)))];
+}
+
+export function countMergeOnly(
+  commits: readonly BaseCommit[],
+  treeOf: ReadonlyMap<string, string>
+): number {
+  return commits.filter((commit) =>
+    commit.parents.some((parent) => treeOf.get(parent) === commit.tree)
+  ).length;
+}

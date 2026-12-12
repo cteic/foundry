@@ -11,6 +11,7 @@ export interface Report {
   verdict: Verdict;
   dryRun: boolean;
   behind: number;
+  mergeOnly: number;
   ahead: number;
   maxBehind: number;
   fetched: boolean;
@@ -27,6 +28,17 @@ const shownFiles = 20;
 
 function plural(count: number, noun: string): string {
   return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function mergeOnlyLine(report: Report): string[] {
+  const { mergeOnly, base } = report;
+  if (mergeOnly === 0) {
+    return [];
+  }
+  const verb = mergeOnly === 1 ? 'only merges' : 'only merge';
+  return [
+    `  not counted: ${plural(mergeOnly, 'commit')} on ${base.ref} that ${verb} in work this branch has`,
+  ];
 }
 
 function mergeLine(report: Report): string {
@@ -93,6 +105,7 @@ export function formatReport(report: Report): string {
     `stale-base: ${report.verdict.toUpperCase()}${dryRun}`,
     `  ${head.ref} is ${plural(report.behind, 'commit')} behind ${base.ref} and ${String(report.ahead)} ahead`,
     `  merge base ${mergeBase.sha.slice(0, 7)}, committed ${mergeBase.date.slice(0, 10)}, ${plural(mergeBase.ageDays, 'day')} ago`,
+    ...mergeOnlyLine(report),
     mergeLine(report),
     freshness,
     ...overlapTable(report),
