@@ -29,18 +29,24 @@ function fakeCatalogue(items: Record<string, UpstreamItem> = { 'blue-kettle': ke
 
 const seenVersions = new Set<string>();
 
-async function connectHttp(origin?: string) {
-  const handle = createReadOnlyHttpHandler({
+function createHandler(limit = 100) {
+  return createReadOnlyHttpHandler({
     catalogue: fakeCatalogue(),
-    limiter: createFixedWindowLimiter({ limit: 100, windowMs: 60_000 }),
+    limiter: createFixedWindowLimiter({ limit, windowMs: 60_000 }),
     clientKey: () => 'test-client',
   });
+}
+
+async function connectHttp(origin?: string, responses: Response[] = []) {
+  const handle = createHandler();
   const transport = new StreamableHTTPClientTransport(new URL('http://test.local/mcp'), {
-    fetch: (url, init) => {
+    fetch: async (url, init) => {
       const request = new Request(url, init);
       if (origin !== undefined) request.headers.set('origin', origin);
       seenVersions.add(request.headers.get('mcp-protocol-version') ?? 'none');
-      return handle(request);
+      const response = await handle(request);
+      responses.push(response);
+      return response;
     },
   });
   const client = new Client(
@@ -117,14 +123,45 @@ describe('read-only server over Streamable HTTP, 2026-07-28', () => {
     });
 
     expect(result.isError).toBe(true);
+    expect(texts(result)[0]).toMatch(/^Input validation error: .*\bid\b.*must match pattern/);
   });
 
   it('serves a browser on any origin, because the data is public and read-only', async () => {
-    const client = await connectHttp('https://any-site.example');
+    const responses: Response[] = [];
+    const client = await connectHttp('https://any-site.example', responses);
+    const preflight = await createHandler()(
+      new Request('http://test.local/mcp', {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'https://any-site.example',
+          'access-control-request-method': 'POST',
+        },
+      })
+    );
 
     const { tools } = await client.listTools();
 
     expect(tools).toHaveLength(1);
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('*');
+    expect(preflight.headers.get('access-control-allow-methods')).toContain('POST');
+    expect(responses.length).toBeGreaterThan(0);
+    expect(
+      responses.map((response) => response.headers.get('access-control-allow-origin'))
+    ).toEqual(responses.map(() => '*'));
+  });
+
+  it('lets a browser read a guard refusal, such as a rate limit', async () => {
+    const refused = await createHandler(0)(
+      new Request('http://test.local/mcp', {
+        method: 'POST',
+        headers: { origin: 'https://any-site.example', 'content-type': 'application/json' },
+        body: '{}',
+      })
+    );
+
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('access-control-allow-origin')).toBe('*');
   });
 });
 
