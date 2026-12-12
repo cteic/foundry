@@ -69,3 +69,9 @@ export {
   type SanitiseOptions,
   type UntrustedText,
 } from './untrusted.ts';
+export { corsHeaders, guardRequest, type GuardOutcome, type HttpGuardOptions } from './http.ts';
+export {
+  createFixedWindowLimiter,
+  type FixedWindowOptions,
+  type RateLimiter,
+} from './rate-limit.ts';
