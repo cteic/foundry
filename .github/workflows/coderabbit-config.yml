@@ -1,0 +1,63 @@
+name: CodeRabbit config
+
+# Fails when the repo's .coderabbit.yaml differs from foundry's shared config
+# outside its repo-specific regions. The shared config comes from the same
+# foundry commit as this workflow, so a repo picks up a change to it only when
+# it moves its pin. Nothing from the calling repo is installed or run.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  coderabbit-config:
+    name: CodeRabbit config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          sparse-checkout: .coderabbit.yaml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Find the foundry commit that holds this workflow
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "$WORKFLOW_REPOSITORY" || -z "$WORKFLOW_SHA" ]]; then
+            echo "::error::job.workflow_repository or job.workflow_sha is empty, so the matching shared config cannot be checked out."
+            exit 1
+          fi
+          echo "shared config from $WORKFLOW_REPOSITORY@$WORKFLOW_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: foundry
+          sparse-checkout: |
+            .node-version
+            coderabbit/base.yaml
+            scripts/check-coderabbit-drift.mjs
+            scripts/coderabbit-regions.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: foundry/.node-version
+          package-manager-cache: false
+      - name: Compare .coderabbit.yaml with the shared config
+        run: |
+          if [[ ! -f repo/.coderabbit.yaml ]]; then
+            echo "::error file=.coderabbit.yaml::This repo has no .coderabbit.yaml. Create it with foundry's scripts/sync-coderabbit.mjs."
+            exit 1
+          fi
+          if ! node foundry/scripts/check-coderabbit-drift.mjs repo/.coderabbit.yaml foundry/coderabbit/base.yaml; then
+            echo "::error file=.coderabbit.yaml::.coderabbit.yaml differs from foundry's shared config. From a foundry checkout at the pinned commit, run: node scripts/sync-coderabbit.mjs <this repo>/.coderabbit.yaml"
+            exit 1
+          fi
