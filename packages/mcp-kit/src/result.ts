@@ -62,7 +62,10 @@ function validateOutput<Structured>(
   value: unknown
 ): Structured {
   const result = schema['~standard'].validate(value);
-  if (result instanceof Promise) throw new TypeError('output schemas must validate synchronously');
+  if (result instanceof Promise) {
+    void result.catch(() => undefined);
+    throw new TypeError('output schemas must validate synchronously');
+  }
   if (result.issues === undefined) return result.value;
   throw new OutputSchemaError(
     result.issues.map((issue) =>
@@ -75,9 +78,15 @@ function validateOutput<Structured>(
 
 const MAX_DEPTH = 32;
 
+const UNTRUSTED_KEYS = new Set(['untrusted', 'source', 'text', 'hiddenCharacters', 'truncated']);
+
 function replaceUntrusted(value: unknown, found: UntrustedText[], depth: number): unknown {
   if (depth > MAX_DEPTH) throw new Error('structured content is nested too deeply');
   if (isUntrustedText(value)) {
+    const extra = Object.keys(value).filter((key) => !UNTRUSTED_KEYS.has(key));
+    if (extra.length > 0) {
+      throw new Error(`untrusted text has unexpected properties: ${extra.join(', ')}`);
+    }
     found.push(value);
     return { ...value, text: `[fenced block ${String(found.length)} below]` };
   }
