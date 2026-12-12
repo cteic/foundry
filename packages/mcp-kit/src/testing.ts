@@ -29,9 +29,11 @@ export function createTranscript(secrets?: SecretRegistry): Transcript {
   return {
     entries,
     record: (direction, message) => {
-      const text = JSON.stringify(message);
-      const redacted: unknown = JSON.parse(secrets === undefined ? text : secrets.redact(text));
-      entries.push({ direction, message: redacted });
+      const copy: unknown = JSON.parse(JSON.stringify(message));
+      entries.push({
+        direction,
+        message: secrets === undefined ? copy : secrets.redactValue(copy),
+      });
     },
     toJsonLines: () => entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n',
   };
@@ -77,11 +79,14 @@ function wire({ from, to, direction, transcript }: Link): void {
     queueMicrotask(() => to.onmessage?.(copy));
     return Promise.resolve();
   };
-  from.close = () => {
-    if (isClosed) return Promise.resolve();
+  from.close = async () => {
+    if (isClosed) return;
     isClosed = true;
-    from.onclose?.();
-    return to.close();
+    try {
+      from.onclose?.();
+    } finally {
+      await to.close();
+    }
   };
 }
 
