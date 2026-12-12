@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { loadConfig, UsageError } from './config.ts';
 import { parseAddedLines, type AddedLine } from './diff.ts';
-import { diffAddedLines, GitError, repoRoot, resolveBase } from './git.ts';
+import { diffAddedLines, fileAtHead, GitError, repoRoot, resolveBase } from './git.ts';
 import { firstMatch } from './glob.ts';
 import { allowMarker } from './patterns.ts';
 import type { Io } from './run.ts';
@@ -152,13 +153,16 @@ function parseFlags(argv: string[]) {
 interface ValeRun {
   binary: string;
   config: string;
-  root: string;
+  level: string;
+  // The directory Vale runs in. It holds the files at their repo paths.
+  cwd: string;
   files: string[];
 }
 
-function runVale({ binary, config, root, files }: ValeRun): string {
-  const result = spawnSync(binary, ['--config', config, '--output=JSON', ...files], {
-    cwd: root,
+function runVale({ binary, config, level, cwd, files }: ValeRun): string {
+  const args = ['--config', config, `--minAlertLevel=${level}`, '--output=JSON', ...files];
+  const result = spawnSync(binary, args, {
+    cwd,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -196,15 +200,28 @@ function check(values: ReturnType<typeof parseFlags>, io: Io): number {
     .filter((line) => firstMatch(line.path, globs) !== undefined)
     .filter((line) => firstMatch(line.path, config.ignore ?? []) === undefined)
     .filter((line) => !line.text.includes(allowMarker));
-  const files = [...new Set(added.map((line) => line.path))].filter((path) =>
-    existsSync(join(root, path))
-  );
+  const files = [...new Set(added.map((line) => line.path))];
   if (files.length === 0) {
     io.stdout('pr-clean-vale: no changed prose files.\n');
     return 0;
   }
-  const output = runVale({ binary: values.vale ?? 'vale', config: valeConfig, root, files });
-  const alerts = alertsOnAddedLines(parseValeOutput(output, root), added, level);
+  // Vale reads a snapshot of HEAD, so uncommitted edits cannot change what the
+  // line numbers from the diff point at.
+  const snapshot = mkdtempSync(join(tmpdir(), 'pr-clean-vale-'));
+  try {
+    for (const path of files) {
+      mkdirSync(dirname(join(snapshot, path)), { recursive: true });
+      writeFileSync(join(snapshot, path), fileAtHead(root, path));
+    }
+    const binary = values.vale === undefined ? 'vale' : resolve(io.cwd, values.vale);
+    const output = runVale({ binary, config: valeConfig, level, cwd: snapshot, files });
+    return report(alertsOnAddedLines(parseValeOutput(output, snapshot), added, level), files, io);
+  } finally {
+    rmSync(snapshot, { recursive: true, force: true });
+  }
+}
+
+function report(alerts: ValeAlert[], files: readonly string[], io: Io): number {
   io.stdout(formatAlerts(alerts, files.length));
   return alerts.length === 0 ? 0 : 1;
 }

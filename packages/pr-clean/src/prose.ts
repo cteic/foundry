@@ -1,3 +1,4 @@
+import { visibleLines } from './markdown-lines.ts';
 import {
   allowMarker,
   fillerWords,
@@ -11,6 +12,9 @@ export interface Sentence {
   // The 1-based line each character of text came from, so a hit maps to its line.
   lineOf: number[];
   text: string;
+  // The last source line of the sentence, set when lines that hold only code
+  // or markup follow it in the same paragraph.
+  endLine?: number;
 }
 
 export interface ProseHit {
@@ -32,11 +36,8 @@ interface Piece {
   text: string;
 }
 
-const fenceOpen = /^ {0,3}(`{3,}|~{3,})/;
-const literalOpen = /^ {0,3}<(pre|script|style|textarea)(?=[\s>]|$)/i;
 const listItem = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
 const heading = /^\s{0,3}#{1,6}\s+/;
-const indented = /^(?:\t| {4,})/;
 // Lines that hold no sentences of the author's own: quoted evidence, table rows,
 // HTML blocks and link definitions.
 const skippedLine = /^(?:\s*>|\s*\||\s*<|\s*\[[^\]]+\]:\s)/;
@@ -55,108 +56,40 @@ function clean(text: string): string {
     .trim();
 }
 
-interface Scan {
-  // The opening fence, such as "````", while inside a fenced block.
-  fence: string | undefined;
-  // The closing tag, such as "</pre>", while inside a literal HTML block.
-  literalEnd: string | undefined;
-  isInComment: boolean;
-  isInFrontmatter: boolean;
-}
-
-function closesFence(raw: string, open: string): boolean {
-  const match = /^ {0,3}(`+|~+)\s*$/.exec(raw);
-  const marker = match?.[1];
-  return marker !== undefined && marker.startsWith(open.charAt(0)) && marker.length >= open.length;
-}
-
-// Removes HTML comments from one line and carries an open comment on to the
-// next line, so prose before or after a comment is kept.
-function stripComments(raw: string, scan: Scan): string {
-  let rest = raw;
-  let kept = '';
-  while (rest !== '') {
-    if (scan.isInComment) {
-      const end = rest.indexOf('-->');
-      scan.isInComment = end === -1;
-      rest = end === -1 ? '' : rest.slice(end + 3);
-    } else {
-      const start = rest.indexOf('<!--');
-      kept += start === -1 ? rest : `${rest.slice(0, start)} `;
-      scan.isInComment = start !== -1;
-      rest = start === -1 ? '' : rest.slice(start + 4);
-    }
-  }
-  return kept;
-}
-
-// Inside a block that holds no prose, hides the line and watches for the end.
-// Returns false when the line is not inside such a block.
-function continueBlock(raw: string, index: number, scan: Scan): boolean {
-  if (scan.isInFrontmatter) {
-    scan.isInFrontmatter = index === 0 || raw.trim() !== '---';
-    return true;
-  }
-  if (scan.fence !== undefined) {
-    scan.fence = closesFence(raw, scan.fence) ? undefined : scan.fence;
-    return true;
-  }
-  if (scan.literalEnd !== undefined) {
-    scan.literalEnd = raw.toLowerCase().includes(scan.literalEnd) ? undefined : scan.literalEnd;
-    return true;
-  }
-  return false;
-}
-
-// Opens a fenced code block or a literal HTML block (pre, script, style,
-// textarea). Returns true for the opening line, which is hidden too.
-function openBlock(raw: string, scan: Scan): boolean {
-  const fence = fenceOpen.exec(raw)?.[1];
-  if (fence !== undefined) {
-    scan.fence = fence;
-    return true;
-  }
-  const tag = literalOpen.exec(raw)?.[1];
-  if (tag === undefined) {
-    return false;
-  }
-  const end = `</${tag.toLowerCase()}>`;
-  scan.literalEnd = raw.toLowerCase().includes(end) ? undefined : end;
-  return true;
-}
-
-// The text of each line with comments removed, or undefined for a line inside
-// a block that holds no prose.
-function visibleLines(lines: readonly string[]): (string | undefined)[] {
-  const scan: Scan = {
-    fence: undefined,
-    literalEnd: undefined,
-    isInComment: false,
-    isInFrontmatter: lines[0]?.trim() === '---',
-  };
-  return lines.map((raw, index) => {
-    if (!scan.isInComment && (continueBlock(raw, index, scan) || openBlock(raw, scan))) {
-      return undefined;
-    }
-    return stripComments(raw, scan);
-  });
-}
-
 type LineKind = 'break' | 'heading' | 'item' | 'text';
 
 interface Layout {
   isInList: boolean;
   isInParagraph: boolean;
+  // Where the text of the current list item starts, such as 2 for "- item".
+  contentIndent: number;
 }
 
-// An indented line continues a list item or a paragraph. Anywhere else it is
-// indented code.
+const outside: Layout = { isInList: false, isInParagraph: false, contentIndent: 0 };
+
+function indentOf(text: string): number {
+  const lead = /^[ \t]*/.exec(text)?.[0] ?? '';
+  return lead.replaceAll('\t', '    ').length;
+}
+
+// A line that continues a paragraph is prose at any indentation. Otherwise a
+// line indented 4 or more beyond its list item's text, or beyond the margin
+// outside a list, is indented code.
+function isIndentedCode(visible: string, layout: Layout): boolean {
+  if (layout.isInParagraph) {
+    return false;
+  }
+  const indent = indentOf(visible);
+  const margin = layout.isInList && indent >= layout.contentIndent ? layout.contentIndent : 0;
+  return indent - margin >= 4;
+}
+
 function kindOf(raw: string, visible: string | undefined, layout: Layout): LineKind {
   if (visible === undefined || visible.trim() === '' || raw.includes(allowMarker)) {
     return 'break';
   }
-  if (indented.test(visible)) {
-    return layout.isInList || layout.isInParagraph ? 'text' : 'break';
+  if (isIndentedCode(visible, layout)) {
+    return 'break';
   }
   if (skippedLine.test(visible)) {
     return 'break';
@@ -168,19 +101,25 @@ function kindOf(raw: string, visible: string | undefined, layout: Layout): LineK
 }
 
 function nextLayout(kind: LineKind, visible: string, layout: Layout): Layout {
-  const isBlank = visible.trim() === '';
   if (kind === 'item') {
-    return { isInList: true, isInParagraph: true };
+    return {
+      isInList: true,
+      isInParagraph: true,
+      contentIndent: listItem.exec(visible)?.[0].length ?? 0,
+    };
   }
   if (kind === 'heading') {
-    return { isInList: false, isInParagraph: false };
+    return outside;
   }
   if (kind === 'text') {
-    // An unindented line after a blank line ends the list.
-    const isListEnd = !layout.isInParagraph && !/^\s/.test(visible);
-    return { isInList: layout.isInList && !isListEnd, isInParagraph: true };
+    // After a blank line, a line left of the item's text ends the list.
+    const isListEnd = !layout.isInParagraph && indentOf(visible) < layout.contentIndent;
+    return layout.isInList && !isListEnd
+      ? { ...layout, isInParagraph: true }
+      : { ...outside, isInParagraph: true };
   }
-  return { isInList: layout.isInList && isBlank, isInParagraph: false };
+  const isBlank = visible.trim() === '';
+  return { ...layout, isInList: layout.isInList && isBlank, isInParagraph: false };
 }
 
 // Splits Markdown or plain text into paragraphs, with each line kept apart so
@@ -190,7 +129,7 @@ export function paragraphs(text: string): Piece[][] {
   const lines = text.split('\n');
   const visible = visibleLines(lines);
   const blocks: Piece[][] = [[]];
-  let layout: Layout = { isInList: false, isInParagraph: false };
+  let layout: Layout = outside;
   lines.forEach((raw, index) => {
     const shown = visible[index];
     const kind = kindOf(raw, shown, layout);
@@ -235,13 +174,20 @@ function splitSentences(block: Piece[]): Sentence[] {
     start = end;
   }
   sentences.push({ text: text.slice(start), lineOf: lineOf.slice(start) });
-  return sentences
+  const kept = sentences
     .map((sentence) => {
       const lead = sentence.text.length - sentence.text.trimStart().length;
-      const kept = sentence.text.trim();
-      return { text: kept, lineOf: sentence.lineOf.slice(lead, lead + kept.length) };
+      const trimmed = sentence.text.trim();
+      return { text: trimmed, lineOf: sentence.lineOf.slice(lead, lead + trimmed.length) };
     })
     .filter((sentence) => sentence.text !== '');
+  // Lines at the end of the paragraph that hold only code still belong to the
+  // last sentence, so its source span keeps them.
+  const last = kept.at(-1);
+  const blockEnd = block.at(-1)?.line;
+  return last === undefined || blockEnd === undefined
+    ? kept
+    : [...kept.slice(0, -1), { ...last, endLine: blockEnd }];
 }
 
 export function sentences(text: string): Sentence[] {
@@ -273,7 +219,7 @@ function whole(sentence: Sentence): { text: string; line: number; lastLine: numb
   return {
     text: sentence.text,
     line: lineAt(sentence, 0),
-    lastLine: lineAt(sentence, sentence.lineOf.length - 1),
+    lastLine: sentence.endLine ?? lineAt(sentence, sentence.lineOf.length - 1),
   };
 }
 

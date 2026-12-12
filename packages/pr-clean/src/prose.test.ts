@@ -79,6 +79,36 @@ describe('sentences', () => {
     expect(sentences(code).map((sentence) => sentence.text)).toEqual(['Intro.']);
   });
 
+  it('drops a fenced block indented inside a list item', () => {
+    const text = '- Example.\n\n    ```text\n    It just works.\n    ```\n';
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Example.']);
+    expect(checks(text, (line) => line === 4)).toEqual([]);
+  });
+
+  it('keeps prose after a comment opener inside inline code', () => {
+    const text = 'Document the `<!--` marker. It just works.\n';
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual([
+      'Document the marker.',
+      'It just works.',
+    ]);
+  });
+
+  it('drops indented code inside a list item, and keeps a list paragraph', () => {
+    const code = '- Item.\n\n      It just works.\n';
+    const paragraph = '- Item.\n\n  It just works.\n';
+
+    expect(checks(code, (line) => line === 3)).toEqual([]);
+    expect(checks(paragraph, (line) => line === 3)).toEqual(['filler:3']);
+  });
+
+  it('ends a sentence span at the last line of its paragraph', () => {
+    const [hit] = checkText('Simply run\n`pnpm test`\n', everyLine, options);
+
+    expect(hit?.sentence).toMatchObject({ line: 1, lastLine: 2 });
+  });
+
   it('handles a line longer than the function argument limit', () => {
     const text = `${'a'.repeat(300_000)}.\n\nNew text.\n`;
 

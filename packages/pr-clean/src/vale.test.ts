@@ -48,15 +48,17 @@ function check(...argv: string[]) {
   return { code, stdout, stderr };
 }
 
-// A stand-in for Vale that reports one error on every line of each file it gets.
+// A stand-in for Vale that reports one error on every line of each file it gets,
+// naming the alert level it was given.
 function fakeVale(): string {
   const path = join(repo, '.fake-vale.mjs');
   writeFileSync(
     path,
     `#!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+const level = process.argv.find((arg) => arg.startsWith('--minAlertLevel='))?.split('=')[1];
 const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--') && !arg.endsWith('.ini'));
-const report = Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8').split('\\n').filter(Boolean).map((_text, index) => ({ Line: index + 1, Check: 'Fake.Rule', Message: 'flagged', Severity: 'error', Match: 'x' }))]));
+const report = Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8').split('\\n').filter(Boolean).map((_text, index) => ({ Line: index + 1, Check: 'Fake.Rule', Message: 'flagged at ' + level, Severity: 'error', Match: 'x' }))]));
 process.stdout.write(JSON.stringify(report));
 process.exitCode = 1;
 `
@@ -171,6 +173,27 @@ describe('pr-clean-vale with a stand-in Vale', () => {
 
     expect(result.stdout).toContain('no changed prose files');
     expect(result.code).toBe(0);
+  });
+
+  it('passes the alert level to Vale', () => {
+    write('docs/guide.md', 'Old line one.\nNew line two.\n');
+    commitAll('docs: extend the guide');
+
+    const result = check('--base', 'main', '--min-alert-level', 'warning', '--vale', fakeVale());
+
+    expect(result.stdout).toContain('docs/guide.md:2  Fake.Rule: flagged at warning');
+  });
+
+  it('checks the committed file, not the working tree', () => {
+    write('docs/guide.md', 'Old line one.\nNew line two.\n');
+    commitAll('docs: extend the guide');
+    const vale = fakeVale();
+    rmSync(join(repo, 'docs/guide.md'));
+
+    const result = check('--base', 'main', '--vale', vale);
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('docs/guide.md:2  Fake.Rule');
   });
 
   it('exits 2 when Vale is missing or the level is unknown', () => {

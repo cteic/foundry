@@ -10,6 +10,7 @@ import {
   loadConfig,
   parseAddedLines,
   resolveBase,
+  visibleLines,
 } from '@cteic/pr-clean';
 
 export interface Flagged {
@@ -46,7 +47,9 @@ export function flagSentences({
   maxSentenceWords,
   placeOf,
 }: FlagInput): Flagged[] {
-  const lines = text.split('\n');
+  // Comments and code blocks are hidden, so the source sent to the model holds
+  // only what the scanner read.
+  const lines = visibleLines(text.split('\n')).map((line) => (line ?? '').trimEnd());
   const bySentence = new Map<string, Flagged>();
   for (const hit of checkText(text, isChanged, { maxSentenceWords })) {
     if (hit.sentence === undefined) {

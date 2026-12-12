@@ -39,6 +39,17 @@ describe('flagSentences', () => {
     expect(item?.source).toBe('Simply run `pnpm test`\nbefore [the release](https://x.test).');
   });
 
+  it('keeps a line of code that ends the sentence, and drops comments', () => {
+    const [item] = flagSentences({
+      text: 'Simply run <!-- hidden note -->\n`pnpm test`\n',
+      isChanged: () => true,
+      maxSentenceWords: 25,
+      placeOf: place,
+    });
+
+    expect(item?.source).toBe('Simply run\n`pnpm test`');
+  });
+
   it('skips sentences on unchanged lines', () => {
     expect(
       flagSentences({
