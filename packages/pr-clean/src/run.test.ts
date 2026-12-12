@@ -105,6 +105,7 @@ describe('pr-clean in a real repository', () => {
       trailers: 'pass',
       attribution: 'pass',
       'em-dash': 'pass',
+      prose: 'skipped',
       'claude-settings': 'skipped',
     });
   });
@@ -125,6 +126,7 @@ describe('pr-clean in a real repository', () => {
       ['co-authored-by'],
       ['built-with-tool'],
       ['em-dash'],
+      [],
       [],
     ]);
   });
@@ -228,6 +230,54 @@ describe('pr-clean in a real repository', () => {
 
     expect(result.code).toBe(0);
     expect(statuses(jsonReport(result))).toMatchObject({ 'claude-settings': 'pass' });
+  });
+
+  it('checks changed prose with --prose and leaves old prose alone', () => {
+    write('docs/guide.md', '# Guide\n\nOld text is just here.\n\nOld text is fine.\n');
+    commitAll('docs: add the guide');
+    git(ada, 'switch', '--quiet', 'main');
+    git(ada, 'merge', '--quiet', '--ff-only', 'feat/change');
+    git(ada, 'switch', '--quiet', '--create', 'feat/prose');
+    write(
+      'docs/guide.md',
+      '# Guide\n\nOld text is just here.\n\nOld text is fine, and this new line\nwas probably added.\n'
+    );
+    commitAll('docs: extend the guide\n\nThis body simply explains the change.');
+    write('body.md', '## Summary\n\n- It is quite small.\n');
+
+    const off = prClean('--base', 'main', '--allow-author', owner, '--json');
+    const result = prClean(
+      '--base',
+      'main',
+      '--allow-author',
+      owner,
+      '--prose',
+      '--pr-body-file',
+      'body.md',
+      '--json'
+    );
+    const prose = jsonReport(result).rules.find((rule) => rule.rule === 'prose');
+
+    expect(statuses(jsonReport(off))).toMatchObject({ prose: 'skipped' });
+    expect(result.code).toBe(1);
+    expect(prose?.findings.map((finding) => finding.check)).toEqual(['filler', 'hedge', 'filler']);
+  });
+
+  it('turns the prose rule on from the config and applies its word limit', () => {
+    write('docs/long.md', `${'word '.repeat(12)}end.\n`);
+    commitAll('docs: add a long line');
+    write('.pr-clean.json', JSON.stringify({ prose: true, maxSentenceWords: 10 }));
+
+    const result = prClean('--base', 'main', '--allow-author', owner);
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('docs/long.md:1  long-sentence: 13 words');
+    expect(
+      prClean('--base', 'main', '--allow-author', owner, '--max-sentence-words', '20').code
+    ).toBe(0);
+    expect(
+      prClean('--base', 'main', '--allow-author', owner, '--max-sentence-words', 'x').code
+    ).toBe(2);
   });
 
   it('prints help and exits 0', () => {

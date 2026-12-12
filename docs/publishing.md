@@ -40,6 +40,7 @@ The npm docs also say the first successful publish must happen within 2 days of 
 - `@cteic/playwright-config`
 - `@cteic/commitlint-config`
 - `@cteic/pr-clean`
+- `@cteic/prose-suggest`
 - `@cteic/pr-size`
 - `@cteic/stale-base`
 - `@cteic/fix-has-test`

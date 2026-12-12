@@ -1,12 +1,14 @@
 import type { AddedLine } from './diff.ts';
 import { firstMatch } from './glob.ts';
 import { allowMarker, creditPatterns, emDash, type Scope } from './patterns.ts';
+import { checkText, type ProseHit, type ProseOptions } from './prose.ts';
 
 export const ruleNames = [
   'author',
   'trailers',
   'attribution',
   'em-dash',
+  'prose',
   'claude-settings',
 ] as const;
 
@@ -155,4 +157,49 @@ export function checkEmDash(
     .filter(({ text }) => text.includes(emDash))
     .map(({ line, text }) => finding({ kind: 'pr-body', line }, text, 'PR body has an em dash'));
   return [...inMessages, ...inProse, ...inBody];
+}
+
+export interface ProseInput {
+  commits: readonly Commit[];
+  lines: readonly AddedLine[];
+  prBody: string | undefined;
+  proseGlobs: readonly string[];
+  // The file as it is at HEAD, so a sentence that wraps across lines is read whole.
+  readFile: (path: string) => string | undefined;
+  options: ProseOptions;
+}
+
+function proseFinding(hit: ProseHit, location: Location): Finding {
+  return { rule: 'prose', check: hit.check, location, message: hit.message, excerpt: hit.excerpt };
+}
+
+// The subject line is exempt: Conventional Commits owns it.
+function commitBody(message: string): string {
+  const [, ...body] = message.split('\n');
+  return ['', ...body].join('\n');
+}
+
+export function checkProse(input: ProseInput): Finding[] {
+  const changedByPath = new Map<string, Set<number>>();
+  for (const added of input.lines) {
+    if (firstMatch(added.path, input.proseGlobs) !== undefined) {
+      const changed = changedByPath.get(added.path) ?? new Set<number>();
+      changed.add(added.line);
+      changedByPath.set(added.path, changed);
+    }
+  }
+  const inFiles = [...changedByPath].flatMap(([path, changed]) =>
+    checkText(input.readFile(path) ?? '', (line) => changed.has(line), input.options).map((hit) =>
+      proseFinding(hit, { kind: 'file', path, line: hit.line })
+    )
+  );
+  const inMessages = input.commits.flatMap((commit) =>
+    checkText(commitBody(commit.message), () => true, input.options).map((hit) =>
+      proseFinding(hit, { kind: 'commit', commit: commit.hash })
+    )
+  );
+  const inBody = checkText(input.prBody ?? '', () => true, input.options).map((hit) =>
+    proseFinding(hit, { kind: 'pr-body', line: hit.line })
+  );
+  return [...inMessages, ...inFiles, ...inBody];
 }

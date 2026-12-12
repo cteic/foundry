@@ -99,3 +99,11 @@ export function diffAddedLines(cwd: string, base: Base): string {
     'HEAD',
   ]);
 }
+
+export function fileAtHead(cwd: string, path: string): string | undefined {
+  try {
+    return git(cwd, ['show', `HEAD:${path}`]);
+  } catch {
+    return undefined;
+  }
+}

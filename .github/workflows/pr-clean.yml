@@ -3,7 +3,8 @@ name: PR clean
 # Fails a pull request whose commits or text credit a coding tool: an author or
 # committer not on the allowed list, co-author trailers, credit lines, tool
 # session links and em dashes. It also fails when the repo's
-# .claude/settings.json does not turn off coding tool credit. It reads the
+# .claude/settings.json does not turn off coding tool credit. With prose: true it
+# also fails filler words, hedges and long sentences in changed prose. It reads the
 # commits since the PR base and the PR body, so callers also run it when the
 # body is edited.
 
@@ -18,6 +19,10 @@ on:
         description: Fail when .claude/settings.json does not match the foundry baseline in claude/settings.json.
         type: boolean
         default: true
+      prose:
+        description: Also fail filler words, hedges, sentences over 25 words and dense soft tells in changed prose, commit bodies and the PR body.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,7 +78,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - name: Check the commits, the PR text and the Claude settings
+      - name: Check the commits, the PR text, the Claude settings and the prose
         working-directory: repo
         env:
           # Passed through the environment, never inlined into the script.
@@ -81,6 +86,7 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           EXTRA_AUTHORS: ${{ inputs.allow-authors }}
           CLAUDE_SETTINGS: ${{ inputs.claude-settings }}
+          PROSE: ${{ inputs.prose }}
           DEFAULT_AUTHORS: |-
             Pete Watters <2938440+pete-watters@users.noreply.github.com>
             Peter Watters <2938440+pete-watters@users.noreply.github.com>
@@ -98,5 +104,8 @@ jobs:
           done <<< "$DEFAULT_AUTHORS"$'\n'"$EXTRA_AUTHORS"
           if [[ "$CLAUDE_SETTINGS" == 'true' ]]; then
             args+=(--claude-settings)
+          fi
+          if [[ "$PROSE" == 'true' ]]; then
+            args+=(--prose)
           fi
           node "$GITHUB_WORKSPACE/foundry/packages/pr-clean/src/cli.ts" "${args[@]}"
