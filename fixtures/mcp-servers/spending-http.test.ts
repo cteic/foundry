@@ -7,7 +7,11 @@ import { createSpendingServer } from './spending-server.ts';
 
 type Answer = 'approve' | 'decline' | 'cannot_ask';
 
-async function connectModern(world: SpendingWorld, answer: Answer) {
+async function connectModern(
+  world: SpendingWorld,
+  answer: Answer,
+  onAsk: () => Promise<void> = () => Promise.resolve()
+) {
   const handler = createMcpHandler(() => createSpendingServer(world.options), { legacy: 'reject' });
   const transport = new StreamableHTTPClientTransport(new URL('http://test.local/mcp'), {
     fetch: (url, init) => handler.fetch(new Request(url, init)),
@@ -18,11 +22,12 @@ async function connectModern(world: SpendingWorld, answer: Answer) {
     { capabilities, versionNegotiation: { mode: { pin: '2026-07-28' } } }
   );
   if (answer !== 'cannot_ask') {
-    client.setRequestHandler('elicitation/create', () =>
-      answer === 'approve'
+    client.setRequestHandler('elicitation/create', async () => {
+      await onAsk();
+      return answer === 'approve'
         ? { action: 'accept', content: { approve: true } }
-        : { action: 'decline' }
-    );
+        : { action: 'decline' };
+    });
   }
   await client.connect(transport);
   return client;
@@ -30,18 +35,18 @@ async function connectModern(world: SpendingWorld, answer: Answer) {
 
 describe('spending server over Streamable HTTP, 2026-07-28', () => {
   it.each([
-    { answer: 'approve', expected: { status: 'done', charged: '600' }, runs: 1 },
+    { answer: 'approve', expected: { status: 'done', charged: '600' }, charged: 600n },
     {
       answer: 'decline',
       expected: { status: 'refused', refusal: { reason: 'confirmation_declined' } },
-      runs: 0,
+      charged: 0n,
     },
     {
       answer: 'cannot_ask',
       expected: { status: 'refused', refusal: { reason: 'confirmation_unavailable' } },
-      runs: 0,
+      charged: 0n,
     },
-  ] as const)('confirms through input_required: $answer', async ({ answer, expected, runs }) => {
+  ] as const)('confirms through input_required: $answer', async ({ answer, expected, charged }) => {
     const world = createSpendingWorld();
     const client = await connectModern(world, answer);
 
@@ -51,18 +56,32 @@ describe('spending server over Streamable HTTP, 2026-07-28', () => {
     });
 
     expect(result.structuredContent).toMatchObject(expected);
-    expect(world.meter.runs).toHaveLength(runs);
+    expect(world.meter.charged()).toBe(charged);
   });
 
   it('holds no budget while the question is out with the person', async () => {
     const world = createSpendingWorld();
-    const client = await connectModern(world, 'decline');
+    const asked = Promise.withResolvers<undefined>();
+    const answered = Promise.withResolvers<undefined>();
+    const client = await connectModern(world, 'decline', () => {
+      asked.resolve(undefined);
+      return answered.promise;
+    });
 
-    await client.callTool({
+    const call = client.callTool({
       name: 'run_job',
       arguments: { job: 'charge-600', max_cost_credits: 900, idempotency_key: 'modern-held' },
     });
+    await asked.promise;
+    const during = await client.callTool({ name: 'budget_status', arguments: {} });
+    answered.resolve(undefined);
+    const result = await call;
 
-    expect(world.options.ledger.snapshot()).toMatchObject({ sessionSpent: 0n, unsettled: [] });
+    expect(during.structuredContent).toMatchObject({
+      sessionSpent: '0',
+      available: '1000',
+      unsettled: [],
+    });
+    expect(result.structuredContent).toMatchObject({ status: 'refused' });
   });
 });

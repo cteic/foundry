@@ -16,18 +16,17 @@ import type { SpendingServerOptions } from './spending-server.ts';
 
 export const METER_API_KEY = 'mk_test_4f9a1c2e7b';
 
-export function createFakeMeter(): Meter & { runs: string[]; settled: Map<string, MeterOutcome> } {
-  const runs: string[] = [];
+export function createFakeMeter(): Meter & { charged: () => bigint } {
   const settled = new Map<string, MeterOutcome>();
+  let total = 0n;
   return {
-    runs,
-    settled,
+    charged: () => total,
     run: async ({ job, key, maxCost }) => {
-      runs.push(key);
       await delay(5);
       if (job === 'reject') return { status: 'rejected' };
       const charged = job === 'lost' ? maxCost - 50n : BigInt(job.replace('charge-', ''));
       settled.set(key, { status: 'charged', charged });
+      total += charged;
       if (job === 'lost')
         throw new Error(`timeout calling https://meter.example/run?api_key=${METER_API_KEY}`);
       return { status: 'charged', charged };
