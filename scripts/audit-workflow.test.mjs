@@ -80,3 +80,11 @@ test('a title is read as text, never run as shell', () => {
   assert.equal(run.status, 0, run.stderr);
   assert.match(calls, /--title Audit \$\(touch pwned\) failed/);
 });
+
+test('a title with search qualifiers still finds the open issue', () => {
+  const title = 'Dependency audit is:closed';
+  const { run, calls } = runReport({ openIssues: [{ number: 4, title }], title });
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(calls, /--search/);
+  assert.match(calls, /^issue comment 4 --body /m);
+});
