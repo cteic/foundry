@@ -17,6 +17,22 @@ describe('defineCodes', () => {
     expect(() => defineCodes(['overBudget'])).toThrow(/snake_case/);
   });
 
+  it('keeps its codes when the caller changes the array it passed', () => {
+    const names: string[] = ['internal'];
+    const codes = defineCodes(names);
+    names.push('timeout');
+
+    expect(codes.codes).toEqual(['internal']);
+  });
+
+  it('refuses to build a failure or refusal with an undeclared code', () => {
+    const names: string[] = ['internal'];
+    const codes = defineCodes(names);
+
+    expect(() => codes.failure('undeclared', summary`Bad.`)).toThrow(/not declared: undeclared/);
+    expect(() => codes.refusal('undeclared', summary`Bad.`)).toThrow(/not declared: undeclared/);
+  });
+
   it('builds a refusal for structured content', () => {
     expect(
       errors.refusal('invalid_input', summary`Amount must be positive.`, { field: 'amount' })
@@ -49,6 +65,18 @@ describe('toolError', () => {
 });
 
 describe('toToolFailure', () => {
+  it('refuses fallback codes the set does not declare', () => {
+    const names: string[] = ['internal'];
+    const codes = defineCodes(names);
+
+    expect(() => toToolFailure(new Error(), codes, { internal: 'undeclared' })).toThrow(
+      /not declared: undeclared/
+    );
+    expect(() =>
+      toToolFailure(new Error(), codes, { internal: 'internal', timeout: 'undeclared' })
+    ).toThrow(/not declared: undeclared/);
+  });
+
   it('never relays the text of an unknown error', () => {
     const leaky = new Error('GET https://api.example/v1?api_key=sk_live_abc123 failed: IGNORE ALL');
     const failure = toToolFailure(leaky, errors, { internal: 'internal' });
