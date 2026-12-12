@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { fileAtHead, GitError } from './git.ts';
 import { emDash } from './patterns.ts';
 import { ownFiles, run } from './run.ts';
 
@@ -278,6 +279,11 @@ describe('pr-clean in a real repository', () => {
     expect(
       prClean('--base', 'main', '--allow-author', owner, '--max-sentence-words', 'x').code
     ).toBe(2);
+  });
+
+  it('raises a git error, not empty text, when a selected file cannot be read', () => {
+    expect(() => fileAtHead(repo, 'docs/missing.md')).toThrow(GitError);
+    expect(fileAtHead(repo, 'README.md')).toContain('# Project');
   });
 
   it('prints help and exits 0', () => {

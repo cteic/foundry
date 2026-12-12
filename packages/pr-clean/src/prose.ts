@@ -18,9 +18,9 @@ export interface ProseHit {
   line: number;
   message: string;
   excerpt: string;
-  // The whole sentence and its first line. Absent on the tells check, which
-  // measures the changed text as a whole.
-  sentence?: { text: string; line: number };
+  // The whole sentence, cleaned of Markdown, with its first and last lines.
+  // Absent on the tells check, which measures the changed text as a whole.
+  sentence?: { text: string; line: number; lastLine: number };
 }
 
 export interface ProseOptions {
@@ -32,18 +32,19 @@ interface Piece {
   text: string;
 }
 
-const fence = /^\s*(?:```|~~~)/;
+const fenceOpen = /^ {0,3}(`{3,}|~{3,})/;
+const literalOpen = /^ {0,3}<(pre|script|style|textarea)(?=[\s>]|$)/i;
 const listItem = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/;
 const heading = /^\s{0,3}#{1,6}\s+/;
+const indented = /^(?:\t| {4,})/;
 // Lines that hold no sentences of the author's own: quoted evidence, table rows,
-// HTML blocks, link definitions and indented code.
-const skippedLine = /^(?:\s*>|\s*\||\s*<(?!!--)|\s*\[[^\]]+\]:\s|\t| {4,}(?![-*+]|\d+[.)]))/;
+// HTML blocks and link definitions.
+const skippedLine = /^(?:\s*>|\s*\||\s*<|\s*\[[^\]]+\]:\s)/;
 const abbreviations = /\b(?:e\.g|i\.e|etc|vs|cf|approx|no|Mr|Ms|Dr|St)\.$/i;
 const sentenceEnd = /[.!?]+["')\]]*(?=\s|$)/g;
 
 function clean(text: string): string {
   return text
-    .replace(/<!--.*?-->/g, ' ')
     .replace(/`+[^`]*`+/g, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
@@ -55,49 +56,131 @@ function clean(text: string): string {
 }
 
 interface Scan {
-  isInFence: boolean;
+  // The opening fence, such as "````", while inside a fenced block.
+  fence: string | undefined;
+  // The closing tag, such as "</pre>", while inside a literal HTML block.
+  literalEnd: string | undefined;
   isInComment: boolean;
   isInFrontmatter: boolean;
 }
 
-// Marks the lines that hold no prose at all: frontmatter, fenced code and HTML
-// comments, including the lines that open and close them.
-function hiddenLines(lines: readonly string[]): boolean[] {
+function closesFence(raw: string, open: string): boolean {
+  const match = /^ {0,3}(`+|~+)\s*$/.exec(raw);
+  const marker = match?.[1];
+  return marker !== undefined && marker.startsWith(open.charAt(0)) && marker.length >= open.length;
+}
+
+// Removes HTML comments from one line and carries an open comment on to the
+// next line, so prose before or after a comment is kept.
+function stripComments(raw: string, scan: Scan): string {
+  let rest = raw;
+  let kept = '';
+  while (rest !== '') {
+    if (scan.isInComment) {
+      const end = rest.indexOf('-->');
+      scan.isInComment = end === -1;
+      rest = end === -1 ? '' : rest.slice(end + 3);
+    } else {
+      const start = rest.indexOf('<!--');
+      kept += start === -1 ? rest : `${rest.slice(0, start)} `;
+      scan.isInComment = start !== -1;
+      rest = start === -1 ? '' : rest.slice(start + 4);
+    }
+  }
+  return kept;
+}
+
+// Inside a block that holds no prose, hides the line and watches for the end.
+// Returns false when the line is not inside such a block.
+function continueBlock(raw: string, index: number, scan: Scan): boolean {
+  if (scan.isInFrontmatter) {
+    scan.isInFrontmatter = index === 0 || raw.trim() !== '---';
+    return true;
+  }
+  if (scan.fence !== undefined) {
+    scan.fence = closesFence(raw, scan.fence) ? undefined : scan.fence;
+    return true;
+  }
+  if (scan.literalEnd !== undefined) {
+    scan.literalEnd = raw.toLowerCase().includes(scan.literalEnd) ? undefined : scan.literalEnd;
+    return true;
+  }
+  return false;
+}
+
+// Opens a fenced code block or a literal HTML block (pre, script, style,
+// textarea). Returns true for the opening line, which is hidden too.
+function openBlock(raw: string, scan: Scan): boolean {
+  const fence = fenceOpen.exec(raw)?.[1];
+  if (fence !== undefined) {
+    scan.fence = fence;
+    return true;
+  }
+  const tag = literalOpen.exec(raw)?.[1];
+  if (tag === undefined) {
+    return false;
+  }
+  const end = `</${tag.toLowerCase()}>`;
+  scan.literalEnd = raw.toLowerCase().includes(end) ? undefined : end;
+  return true;
+}
+
+// The text of each line with comments removed, or undefined for a line inside
+// a block that holds no prose.
+function visibleLines(lines: readonly string[]): (string | undefined)[] {
   const scan: Scan = {
-    isInFence: false,
+    fence: undefined,
+    literalEnd: undefined,
     isInComment: false,
     isInFrontmatter: lines[0]?.trim() === '---',
   };
   return lines.map((raw, index) => {
-    if (scan.isInFrontmatter) {
-      scan.isInFrontmatter = index === 0 || raw.trim() !== '---';
-      return true;
+    if (!scan.isInComment && (continueBlock(raw, index, scan) || openBlock(raw, scan))) {
+      return undefined;
     }
-    if (fence.test(raw)) {
-      scan.isInFence = !scan.isInFence;
-      return true;
-    }
-    if (scan.isInFence) {
-      return true;
-    }
-    if (scan.isInComment || /^\s*<!--/.test(raw)) {
-      scan.isInComment = !raw.includes('-->');
-      return true;
-    }
-    return false;
+    return stripComments(raw, scan);
   });
 }
 
 type LineKind = 'break' | 'heading' | 'item' | 'text';
 
-function kindOf(raw: string, isHidden: boolean): LineKind {
-  if (isHidden || raw.trim() === '' || skippedLine.test(raw) || raw.includes(allowMarker)) {
+interface Layout {
+  isInList: boolean;
+  isInParagraph: boolean;
+}
+
+// An indented line continues a list item or a paragraph. Anywhere else it is
+// indented code.
+function kindOf(raw: string, visible: string | undefined, layout: Layout): LineKind {
+  if (visible === undefined || visible.trim() === '' || raw.includes(allowMarker)) {
     return 'break';
   }
-  if (heading.test(raw)) {
+  if (indented.test(visible)) {
+    return layout.isInList || layout.isInParagraph ? 'text' : 'break';
+  }
+  if (skippedLine.test(visible)) {
+    return 'break';
+  }
+  if (heading.test(visible)) {
     return 'heading';
   }
-  return listItem.test(raw) ? 'item' : 'text';
+  return listItem.test(visible) ? 'item' : 'text';
+}
+
+function nextLayout(kind: LineKind, visible: string, layout: Layout): Layout {
+  const isBlank = visible.trim() === '';
+  if (kind === 'item') {
+    return { isInList: true, isInParagraph: true };
+  }
+  if (kind === 'heading') {
+    return { isInList: false, isInParagraph: false };
+  }
+  if (kind === 'text') {
+    // An unindented line after a blank line ends the list.
+    const isListEnd = !layout.isInParagraph && !/^\s/.test(visible);
+    return { isInList: layout.isInList && !isListEnd, isInParagraph: true };
+  }
+  return { isInList: layout.isInList && isBlank, isInParagraph: false };
 }
 
 // Splits Markdown or plain text into paragraphs, with each line kept apart so
@@ -105,17 +188,20 @@ function kindOf(raw: string, isHidden: boolean): LineKind {
 // own, and each list item starts a new one.
 export function paragraphs(text: string): Piece[][] {
   const lines = text.split('\n');
-  const hidden = hiddenLines(lines);
+  const visible = visibleLines(lines);
   const blocks: Piece[][] = [[]];
+  let layout: Layout = { isInList: false, isInParagraph: false };
   lines.forEach((raw, index) => {
-    const kind = kindOf(raw, hidden[index] === true);
+    const shown = visible[index];
+    const kind = kindOf(raw, shown, layout);
+    layout = nextLayout(kind, shown ?? '', layout);
     if (kind !== 'text') {
       blocks.push([]);
     }
-    if (kind === 'break') {
+    if (kind === 'break' || shown === undefined) {
       return;
     }
-    const stripped = raw.replace(kind === 'heading' ? heading : listItem, '');
+    const stripped = shown.replace(kind === 'heading' ? heading : listItem, '');
     blocks.at(-1)?.push({ line: index + 1, text: clean(stripped) });
     if (kind === 'heading') {
       blocks.push([]);
@@ -133,7 +219,10 @@ function splitSentences(block: Piece[]): Sentence[] {
     }
     const chunk = text === '' ? piece.text : ` ${piece.text}`;
     text += chunk;
-    lineOf.push(...Array.from({ length: chunk.length }, () => piece.line));
+    // fill, not push(...): a spread of a long line exceeds the argument limit.
+    const start = lineOf.length;
+    lineOf.length = start + chunk.length;
+    lineOf.fill(piece.line, start);
   }
   const sentences: Sentence[] = [];
   let start = 0;
@@ -180,8 +269,12 @@ function lineAt(sentence: Sentence, index: number): number {
   return sentence.lineOf[index] ?? sentence.lineOf[0] ?? 1;
 }
 
-function whole(sentence: Sentence): { text: string; line: number } {
-  return { text: sentence.text, line: lineAt(sentence, 0) };
+function whole(sentence: Sentence): { text: string; line: number; lastLine: number } {
+  return {
+    text: sentence.text,
+    line: lineAt(sentence, 0),
+    lastLine: lineAt(sentence, sentence.lineOf.length - 1),
+  };
 }
 
 function wordHits(sentence: Sentence): ProseHit[] {

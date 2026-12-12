@@ -41,6 +41,50 @@ describe('sentences', () => {
     expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Kept.']);
   });
 
+  it('keeps a fenced block open until a matching fence', () => {
+    const text = ['````md', '```', 'It just works.', '````', 'Kept.'].join('\n');
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Kept.']);
+  });
+
+  it('drops the content of literal HTML blocks', () => {
+    const text = [
+      '<pre>',
+      'It just works.',
+      '</pre>',
+      '',
+      '<script>',
+      'simply()',
+      '</script>',
+      'Kept.',
+    ].join('\n');
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Kept.']);
+  });
+
+  it('drops a comment that opens after prose and keeps the prose around it', () => {
+    const text = ['Before. <!-- a note', 'It just works.', 'end --> After.'].join('\n');
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Before.', 'After.']);
+  });
+
+  it('keeps an indented continuation of a list item, and drops indented code', () => {
+    const list = '- Run the command and\n    simply wait.\n';
+    const code = 'Intro.\n\n    simply_run()\n';
+
+    expect(sentences(list).map((sentence) => sentence.text)).toEqual([
+      'Run the command and simply wait.',
+    ]);
+    expect(checks(list, (line) => line === 2)).toEqual(['filler:2']);
+    expect(sentences(code).map((sentence) => sentence.text)).toEqual(['Intro.']);
+  });
+
+  it('handles a line longer than the function argument limit', () => {
+    const text = `${'a'.repeat(300_000)}.\n\nNew text.\n`;
+
+    expect(() => checkText(text, (line) => line === 3, options)).not.toThrow();
+  });
+
   it('starts a new sentence at each list item and heading', () => {
     const text = '# Title\n- first item\n- second item\n';
 

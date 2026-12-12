@@ -165,7 +165,7 @@ export interface ProseInput {
   prBody: string | undefined;
   proseGlobs: readonly string[];
   // The file as it is at HEAD, so a sentence that wraps across lines is read whole.
-  readFile: (path: string) => string | undefined;
+  readFile: (path: string) => string;
   options: ProseOptions;
 }
 
@@ -189,7 +189,7 @@ export function checkProse(input: ProseInput): Finding[] {
     }
   }
   const inFiles = [...changedByPath].flatMap(([path, changed]) =>
-    checkText(input.readFile(path) ?? '', (line) => changed.has(line), input.options).map((hit) =>
+    checkText(input.readFile(path), (line) => changed.has(line), input.options).map((hit) =>
       proseFinding(hit, { kind: 'file', path, line: hit.line })
     )
   );

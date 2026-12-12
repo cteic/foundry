@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { run, type Suggester } from './run.ts';
+import { SuggestError } from './suggest.ts';
 
 let repo = '';
 
@@ -86,6 +87,38 @@ describe('prose-suggest', () => {
     const result = await suggestCli(['--base', 'main']);
 
     expect(result.stdout).toContain('no flagged sentences');
+  });
+
+  it('skips files the repo ignores and lines with the allow comment', async () => {
+    writeFileSync(join(repo, '.pr-clean.json'), JSON.stringify({ ignore: ['vendor/**'] }));
+    commit('guide.md', 'It just works. <!-- pr-clean-allow -->\n', 'docs: add the guide');
+    execFileSync('mkdir', ['-p', join(repo, 'vendor')]);
+    commit('vendor/notes.md', 'It simply works.\n', 'docs: add vendored notes');
+    const never: Suggester = () => Promise.reject(new Error('called'));
+
+    const result = await suggestCli(['--base', 'main'], never);
+
+    expect(result.stdout).toContain('no flagged sentences');
+  });
+
+  it('exits 2 and prints the reason when the model refuses or the reply is cut off', async () => {
+    commit('guide.md', 'It probably works.\n', 'docs: add the guide');
+    const refuses: Suggester = () =>
+      Promise.reject(new SuggestError('The model declined the request.'));
+
+    const result = await suggestCli(['--base', 'main'], refuses);
+
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain('The model declined the request.');
+  });
+
+  it('prints the source Markdown, not the cleaned sentence', async () => {
+    commit('guide.md', 'Simply run `pnpm test` first.\n', 'docs: add the guide');
+    const fake: Suggester = () => Promise.resolve([{ id: 1, rewrite: 'Run `pnpm test` first.' }]);
+
+    const result = await suggestCli(['--base', 'main'], fake);
+
+    expect(result.stdout).toContain('  - Simply run `pnpm test` first.');
   });
 
   it('exits 2 on a bad flag or a missing base', async () => {

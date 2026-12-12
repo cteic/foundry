@@ -100,10 +100,13 @@ export function diffAddedLines(cwd: string, base: Base): string {
   ]);
 }
 
-export function fileAtHead(cwd: string, path: string): string | undefined {
+// Throws when the file cannot be read, so a check never passes on text it did
+// not see.
+export function fileAtHead(cwd: string, path: string): string {
   try {
     return git(cwd, ['show', `HEAD:${path}`]);
-  } catch {
-    return undefined;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new GitError(`Cannot read ${path} at HEAD: ${reason}`);
   }
 }
