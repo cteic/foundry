@@ -38,11 +38,20 @@ export function defineCodes<const Codes extends readonly string[]>(
   if (bad.length > 0) throw new Error(`codes must be snake_case: ${bad.join(', ')}`);
   const is = (value: unknown): value is Codes[number] =>
     typeof value === 'string' && known.has(value);
+  const declared = (code: string): void => {
+    if (!known.has(code)) throw new Error(`code is not declared: ${code}`);
+  };
   return {
-    codes,
+    codes: Object.freeze([...codes]),
     is,
-    failure: (code, message, details = {}) => new ToolFailure(code, message, details),
-    refusal: (code, message, details = {}) => ({ reason: code, message: message.text, details }),
+    failure: (code, message, details = {}) => {
+      declared(code);
+      return new ToolFailure(code, message, details);
+    },
+    refusal: (code, message, details = {}) => {
+      declared(code);
+      return { reason: code, message: message.text, details };
+    },
   };
 }
 
@@ -66,6 +75,11 @@ export function toToolFailure<Code extends string>(
   codes: CodeSet<Code>,
   fallback: FallbackCodes<NoInfer<Code>>
 ): ToolFailure<Code> {
+  for (const code of [fallback.internal, fallback.timeout]) {
+    if (code !== undefined && !codes.codes.includes(code)) {
+      throw new Error(`fallback code is not declared: ${code}`);
+    }
+  }
   if (isFailureOf(error, codes)) return error;
   const isTimeout =
     error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
