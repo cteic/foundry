@@ -26,19 +26,20 @@ Use the v2 TypeScript SDK, `@modelcontextprotocol/server` and `@modelcontextprot
 
 On stdio, `console.log` corrupts the JSON-RPC stream. Log through the audit writer or stderr. Lint: add `boundary({ files: ['src/server/**'], globals: ['console'], message: 'Use the audit log' })` from `@cteic/eslint-config`.
 
-A local HTTP server binds to `127.0.0.1`, never `0.0.0.0`, and still checks `Origin`: a web page can reach localhost through DNS rebinding.
+A local HTTP server binds to `127.0.0.1`, never `0.0.0.0`, and still checks `Host` and `Origin`: a web page can reach localhost through DNS rebinding, and a same-origin GET carries no `Origin`.
 
 ### Remote: the four checks before the handler
 
 | Check         | Rule                                                                                                                                                                                                                                                         | Checked by                         |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| Origin        | A present `Origin` not on the allow-list gets 403. A wildcard only for public, unauthenticated, read-only data where no cookie or credential is read, with that reason written next to it                                                                    | Kit: `guardRequest`, `corsHeaders` |
+| Origin        | A `Host` not on the allow-list gets 403, and so does a present `Origin` not on its allow-list. A wildcard only for public, unauthenticated, read-only data where no cookie or credential is read, with that reason written next to it                        | Kit: `guardRequest`, `corsHeaders` |
 | Body size     | Refuse over the cap with 413, and read with a cap: a chunked body has no `Content-Length`. A tool call is rarely over 16 KiB                                                                                                                                 | Kit: `guardRequest`                |
 | Rate limit    | Per caller, 429 with `Retry-After`. A caller you cannot identify is refused, never let through. The key comes from a header your platform's proxy sets, never one the caller can                                                                             | Kit: `guardRequest`                |
 | Authorization | Anything not public is an OAuth 2.1 resource server: publish protected resource metadata (RFC 9728), accept only tokens issued for this server (RFC 8707 audience), never pass a client's token upstream. A state handle is never proof of who the caller is | Review                             |
 
 ```ts
 const outcome = await guardRequest(request, {
+  hosts: ['mcp.example'],
   origins: ['https://app.example'],
   maxBodyBytes: 16_384,
   limiter,
