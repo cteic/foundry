@@ -53,7 +53,7 @@ export class IdempotencyStore<Outcome extends JsonValue> {
     if (known === undefined) return this.#start(key, fingerprint);
     if (known !== fingerprint) return { state: 'conflict' };
     const outcome = this.#outcomes.get(key);
-    if (outcome !== undefined) return { state: 'done', outcome };
+    if (outcome !== undefined) return { state: 'done', outcome: this.#snapshot(key, outcome) };
     const pending = this.#pending.get(key);
     if (pending !== undefined) return { state: 'in_flight', settled: pending.settled };
     return { state: 'unresolved' };
@@ -71,7 +71,7 @@ export class IdempotencyStore<Outcome extends JsonValue> {
     if (!this.#fingerprints.has(key) || this.#outcomes.has(key) || this.#pending.has(key)) {
       throw new Error(`key ${key} is not unresolved`);
     }
-    this.#write({ type: 'finish', key, outcome, at: this.#now() });
+    this.#write({ type: 'finish', key, outcome: this.#snapshot(key, outcome), at: this.#now() });
   }
 
   #start(key: string, fingerprint: string): BeginResult<Outcome> {
@@ -82,9 +82,10 @@ export class IdempotencyStore<Outcome extends JsonValue> {
       state: 'started',
       finish: (outcome) => {
         this.#assertPending(key, pending);
-        this.#write({ type: 'finish', key, outcome, at: this.#now() });
+        const stored = this.#snapshot(key, outcome);
+        this.#write({ type: 'finish', key, outcome: stored, at: this.#now() });
         this.#pending.delete(key);
-        pending.resolve(outcome);
+        pending.resolve(this.#snapshot(key, stored));
       },
       abandon: () => {
         this.#assertPending(key, pending);
@@ -109,8 +110,13 @@ export class IdempotencyStore<Outcome extends JsonValue> {
       throw new Error('idempotency journal holds a malformed record');
     if (record.type === 'begin') this.#fingerprints.set(record.key, record.fingerprint);
     else if (record.type === 'abandon') this.#fingerprints.delete(record.key);
-    else if (this.#isOutcome(record.outcome)) this.#outcomes.set(record.key, record.outcome);
-    else throw new Error(`idempotency journal holds an invalid outcome for ${record.key}`);
+    else this.#outcomes.set(record.key, this.#snapshot(record.key, record.outcome));
+  }
+
+  #snapshot(key: string, outcome: unknown): Outcome {
+    const copy: unknown = JSON.parse(JSON.stringify(outcome));
+    if (!this.#isOutcome(copy)) throw new Error(`invalid outcome for ${key}`);
+    return copy;
   }
 
   #now(): string {
