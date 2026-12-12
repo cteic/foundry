@@ -133,7 +133,13 @@ async function dispatch(deps: SpendingDeps, args: JobArgs, held: Dispatch): Prom
     await reportProgress(held.ctx, 'Job sent; waiting for the meter.');
   } catch (error) {
     held.reservation.release('never_sent');
-    held.begun.abandon();
+    held.begun.finish(
+      refusedOutcome(
+        args.key,
+        args.job,
+        refusals.refusal('not_sent', summary`The job was not sent; retry with a new key.`)
+      )
+    );
     throw error;
   }
 }
