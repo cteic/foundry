@@ -37,3 +37,7 @@ test('the base turns off every finishing touch that commits', () => {
 test('the base turns off automatic approvals', () => {
   assert.equal(enabledAt(['reviews', 'auto_approvals']), false, 'auto_approvals must be off');
 });
+
+test('the base keeps the CodeRabbit summary out of PR descriptions', () => {
+  assert.equal(base.reviews.high_level_summary, false);
+});
