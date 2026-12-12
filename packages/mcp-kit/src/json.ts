@@ -8,7 +8,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function canonicalJson(value: JsonValue): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (Array.isArray(value)) {
+    const items = Array.from(value, (item: JsonValue | undefined) => canonicalJson(item ?? null));
+    return `[${items.join(',')}]`;
+  }
   if (value !== null && typeof value === 'object') {
     const keys = Object.keys(value).sort();
     return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key] ?? null)}`).join(',')}}`;
