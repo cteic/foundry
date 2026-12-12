@@ -14,14 +14,17 @@ export function createFixedWindowLimiter(options: FixedWindowOptions): RateLimit
   return {
     take(key) {
       const now = clock();
+      pruneExpired(windows, now, options.windowMs);
       const current = windows.get(key);
       const window =
         current === undefined || now - current.start >= options.windowMs
           ? { start: now, count: 0 }
           : current;
       window.count += 1;
-      windows.set(key, window);
-      if (windows.size > 10_000) pruneExpired(windows, now, options.windowMs);
+      if (window !== current) {
+        windows.delete(key);
+        windows.set(key, window);
+      }
       const retryAfterSeconds = Math.ceil((window.start + options.windowMs - now) / 1000);
       return { isAllowed: window.count <= options.limit, retryAfterSeconds };
     },
@@ -33,5 +36,8 @@ function pruneExpired(
   now: number,
   windowMs: number
 ): void {
-  for (const [key, window] of windows) if (now - window.start >= windowMs) windows.delete(key);
+  for (const [key, window] of windows) {
+    if (now - window.start < windowMs) return;
+    windows.delete(key);
+  }
 }
