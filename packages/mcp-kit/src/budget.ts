@@ -73,6 +73,7 @@ export class BudgetLedger {
   readonly #options: Required<Omit<BudgetLedgerOptions, 'journal'>>;
   readonly #journal: Journal<BudgetRecord>;
   readonly #entries = new Map<string, Entry>();
+  #journalFailure: unknown;
 
   constructor(options: BudgetLedgerOptions) {
     assertLimits(options.limits);
@@ -90,6 +91,11 @@ export class BudgetLedger {
   }
 
   reserve(request: { key: string; amount: Amount }): ReserveResult {
+    if (this.#journalFailure !== undefined) {
+      throw new Error('budget journal write failed; reconcile the journal and restart', {
+        cause: this.#journalFailure,
+      });
+    }
     const available = this.available();
     const refusal = this.#refusalFor(request, available);
     if (refusal !== undefined) return { ok: false, refusal: { ...refusal, available } };
@@ -114,26 +120,31 @@ export class BudgetLedger {
   }
 
   available(): Amount {
-    const { limits } = this.#options;
-    const sessionLeft =
-      limits.perSession - this.#counted((entry) => entry.sessionId === this.#options.sessionId);
-    const periodLeft =
-      limits.perPeriod - this.#counted((entry) => entry.period === this.#currentPeriod());
-    const tightest = [limits.perCall, sessionLeft, periodLeft].reduce((low, value) =>
-      value < low ? value : low
-    );
-    return tightest > 0n ? tightest : 0n;
+    return this.#available(this.#currentPeriod());
   }
 
   snapshot(): BudgetSnapshot {
+    const period = this.#currentPeriod();
     return {
       sessionSpent: this.#counted((entry) => entry.sessionId === this.#options.sessionId),
-      periodSpent: this.#counted((entry) => entry.period === this.#currentPeriod()),
-      available: this.available(),
+      periodSpent: this.#counted((entry) => entry.period === period),
+      available: this.#available(period),
       unsettled: [...this.#entries]
         .filter(([, entry]) => entry.state === 'reserved' || entry.state === 'unknown')
         .map(([key]) => key),
     };
+  }
+
+  #available(period: string): Amount {
+    if (this.#journalFailure !== undefined) return 0n;
+    const { limits } = this.#options;
+    const sessionLeft =
+      limits.perSession - this.#counted((entry) => entry.sessionId === this.#options.sessionId);
+    const periodLeft = limits.perPeriod - this.#counted((entry) => entry.period === period);
+    const tightest = [limits.perCall, sessionLeft, periodLeft].reduce((low, value) =>
+      value < low ? value : low
+    );
+    return tightest > 0n ? tightest : 0n;
   }
 
   #refusalFor(
@@ -195,7 +206,13 @@ export class BudgetLedger {
   }
 
   #write(record: BudgetRecord): void {
-    this.#journal.append(record);
+    try {
+      this.#journal.append(record);
+    } catch (error) {
+      this.#journalFailure = error ?? new Error('journal append failed');
+      this.#replay(record);
+      throw error;
+    }
     this.#replay(record);
   }
 
