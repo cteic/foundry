@@ -1,6 +1,18 @@
 export { parseAmount, minAmount, toSmallestUnit, type Amount } from './amount.ts';
 export { createAuditLog, type AuditLog, type AuditLogOptions, type AuditSink } from './audit.ts';
 export {
+  BudgetLedger,
+  OverspendError,
+  type BudgetLedgerOptions,
+  type BudgetLimits,
+  type BudgetRefusal,
+  type BudgetRefusalCode,
+  type BudgetSnapshot,
+  type Reservation,
+  type ReservationState,
+  type ReserveResult,
+} from './budget.ts';
+export {
   isBudgetRecord,
   utcDay,
   type BudgetRecord,
