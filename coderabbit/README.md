@@ -92,4 +92,18 @@ Example of an allowed addition:
 
 `pnpm test` runs the sync and drift check tests.
 
-Wiring the check into CI belongs with the reusable workflows (CTE-175).
+## Run the drift check in CI
+
+`.github/workflows/coderabbit-config.yml` runs the same check on each pull request. Add this file to the repo as `.github/workflows/coderabbit-config.yml`, pinned to a foundry commit:
+
+```yaml
+name: CodeRabbit config
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  coderabbit-config:
+    uses: cteic/foundry/.github/workflows/coderabbit-config.yml@<foundry commit>
+```
+
+The check compares against `base.yaml` at that pinned commit. When the base changes, a repo fails the check only when it moves its pin, and fixes it by running the sync. A repo with no `.coderabbit.yaml` fails.
