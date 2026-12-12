@@ -1,0 +1,15 @@
+{
+  "name": "@cteic/fixture-visual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:visual": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cteic/tsconfig": "workspace:*",
+    "@playwright/test": "1.65.0",
+    "@types/node": "24.19.2",
+    "typescript": "6.0.3"
+  }
+}
