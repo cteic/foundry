@@ -1,6 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 
 import {
+  countMergeOnly,
+  outsideParents,
+  parseCommits,
   parseCounts,
   parseMergeTree,
   parsePaths,
@@ -136,6 +139,21 @@ export function countCommits(cwd: string, base: Ref, head: Ref): Counts {
   return parseCounts(
     git(cwd, ['rev-list', '--left-right', '--count', `${base.sha}...${head.sha}`])
   );
+}
+
+export function countMergeOnlyCommits(cwd: string, base: Ref, head: Ref): number {
+  const commits = parseCommits(
+    git(cwd, ['rev-list', '--no-commit-header', '--format=%H %T %P', `${head.sha}..${base.sha}`])
+  );
+  const parents = outsideParents(commits);
+  if (parents.length === 0) {
+    return 0;
+  }
+  const trees = git(cwd, ['rev-parse', ...parents.map((parent) => `${parent}^{tree}`)])
+    .split('\n')
+    .filter((line) => line !== '');
+  const treeOf = new Map(parents.map((parent, index) => [parent, trees[index] ?? '']));
+  return countMergeOnly(commits, treeOf);
 }
 
 export function commitDate(cwd: string, sha: string): Date {

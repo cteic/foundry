@@ -7,6 +7,7 @@ function report(overrides: Partial<Report> = {}): Report {
     verdict: 'pass',
     dryRun: false,
     behind: 0,
+    mergeOnly: 0,
     ahead: 2,
     maxBehind: 0,
     fetched: false,
@@ -32,6 +33,15 @@ describe('formatReport', () => {
         '  origin/dev as of the last fetch. Pass --fetch to update it first',
         '',
       ].join('\n')
+    );
+  });
+
+  it('says how many merge-only commits it did not count', () => {
+    expect(formatReport(report({ mergeOnly: 2 }))).toContain(
+      '  not counted: 2 commits on origin/dev that only merge in work this branch has\n'
+    );
+    expect(formatReport(report({ mergeOnly: 1 }))).toContain(
+      '  not counted: 1 commit on origin/dev that only merges in work this branch has\n'
     );
   });
 

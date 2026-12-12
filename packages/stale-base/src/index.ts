@@ -15,10 +15,20 @@ export { exitCode, run } from './run.ts';
 export type { Io } from './run.ts';
 export {
   ageInDays,
+  countMergeOnly,
   decideVerdict,
   findOverlap,
+  outsideParents,
+  parseCommits,
   parseCounts,
   parseMergeTree,
   parsePaths,
 } from './staleness.ts';
-export type { Counts, MergeCheck, MergeStatus, OverlapFile, Verdict } from './staleness.ts';
+export type {
+  BaseCommit,
+  Counts,
+  MergeCheck,
+  MergeStatus,
+  OverlapFile,
+  Verdict,
+} from './staleness.ts';

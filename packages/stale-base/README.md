@@ -45,7 +45,7 @@ pnpm exec stale-base --dry-run           # report, but always exit 0
 
 | Reported                     | How it is found                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Commits behind and ahead     | `git rev-list --left-right --count <base>...HEAD`                                                                      |
+| Commits behind and ahead     | `git rev-list --left-right --count <base>...HEAD`, less the merge-only commits below                                   |
 | Merge base, its date and age | `git merge-base <base> HEAD`, then the committer date of that commit                                                   |
 | Overlapping files            | Paths changed on the base since the merge base that the branch also changes. A rename counts as both of its paths      |
 | Merge result                 | `git merge-tree --write-tree <base> HEAD`: the merge git would make, done in memory. `clean`, or the files in conflict |
@@ -57,6 +57,14 @@ The verdict comes from two facts:
 | `fail`  | The branch is more than `--max-behind` commits behind, or the merge with the base would conflict | `1`  |
 | `warn`  | The branch is behind, inside the allowance, and the base changed a file the branch changes       | `0`  |
 | `pass`  | Anything else                                                                                    | `0`  |
+
+### Merge-only commits
+
+A commit on the base is merge-only when its tree is the same as the tree of a parent that the branch already has. It brings in work the branch holds and changes nothing else, so it does not count as behind. The report says how many it left out.
+
+Example: a repo releases by merging `dev` into `main` with a merge commit. That merge commit is on `main` and never on `dev`. Without this rule, the next `dev` to `main` pull request is 1 commit behind and fails. With it, that pull request is 0 behind.
+
+A merge commit still counts when `main` had its own change, such as a hotfix. The hotfix commit and the merge that carries it are both behind.
 
 The age of the merge base is information, not a rule. A branch cut today from a base that last moved a month ago has a month-old merge base and is 0 commits behind.
 
@@ -128,6 +136,7 @@ An unknown key is an error, so a typo such as `maxBehnd` cannot silently fall ba
   "verdict": "fail",
   "dryRun": false,
   "behind": 7,
+  "mergeOnly": 0,
   "ahead": 3,
   "maxBehind": 0,
   "fetched": false,
@@ -145,7 +154,7 @@ An unknown key is an error, so a typo such as `maxBehnd` cannot silently fall ba
 }
 ```
 
-`verdict` is `pass`, `warn` or `fail`. `merge.status` is `clean`, `conflict` or `unknown`. It is `unknown` when git is older than 2.38 and cannot run the in-memory merge. `head.ref` is `HEAD` when the checkout is detached. `changedOnBase` and `changedOnBranch` count the files each side changed since the merge base.
+`verdict` is `pass`, `warn` or `fail`. `merge.status` is `clean`, `conflict` or `unknown`. It is `unknown` when git is older than 2.38 and cannot run the in-memory merge. `head.ref` is `HEAD` when the checkout is detached. `behind` leaves out the merge-only commits, and `mergeOnly` counts them. `changedOnBase` and `changedOnBranch` count the files each side changed since the merge base.
 
 ## Pre-push hook
 

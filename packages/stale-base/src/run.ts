@@ -15,6 +15,7 @@ import {
   checkMerge,
   commitDate,
   countCommits,
+  countMergeOnlyCommits,
   fetchBase,
   GitError,
   mergeBase,
@@ -90,17 +91,23 @@ function buildReport(root: string, options: Options, now: Date, dryRun: boolean)
   const base = resolveBase(root, options.base);
   const head = resolveHead(root);
   const ancestor = mergeBase(root, base, head);
-  const { behind, ahead } = countCommits(root, base, head);
+  const counts = countCommits(root, base, head);
+  const { ahead } = counts;
+  const mergeOnly = counts.behind === 0 ? 0 : countMergeOnlyCommits(root, base, head);
+  const behind = counts.behind - mergeOnly;
   const ancestorDate = commitDate(root, ancestor);
-  const onBase = behind === 0 ? [] : changedPaths(root, ancestor, base.sha);
+  const onBase = counts.behind === 0 ? [] : changedPaths(root, ancestor, base.sha);
   const onBranch = ahead === 0 ? [] : changedPaths(root, ancestor, head.sha);
   const merge: MergeCheck =
-    behind === 0 || ahead === 0 ? { status: 'clean', conflicts: [] } : checkMerge(root, base, head);
+    counts.behind === 0 || ahead === 0
+      ? { status: 'clean', conflicts: [] }
+      : checkMerge(root, base, head);
   const overlap = findOverlap(onBase, onBranch, merge.conflicts);
   return {
     verdict: decideVerdict(behind, options.maxBehind, merge.status, overlap.length),
     dryRun,
     behind,
+    mergeOnly,
     ahead,
     maxBehind: options.maxBehind,
     fetched: options.fetch,

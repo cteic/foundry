@@ -15,6 +15,7 @@ interface Result {
 interface JsonReport {
   verdict: string;
   behind: number;
+  mergeOnly: number;
   ahead: number;
   fetched: boolean;
   base: { ref: string; sha: string };
@@ -198,6 +199,53 @@ describe('stale-base in a real repository', () => {
     expect(jsonReport(staleBase('--base', 'release', '--json'))).toMatchObject({
       verdict: 'pass',
       base: { ref: 'release' },
+    });
+  });
+
+  describe('a release branch merged into with merge commits', () => {
+    function release(): void {
+      git(upstream, 'switch', '--quiet', 'main');
+      git(upstream, 'merge', '--quiet', '--no-ff', '--message', 'Merge trunk into main', 'trunk');
+      git(upstream, 'switch', '--quiet', 'trunk');
+    }
+
+    beforeEach(() => {
+      git(upstream, 'branch', 'main');
+      commit(upstream, 'src/first.ts', 'first\n', 'feat: first release');
+      release();
+      commit(upstream, 'src/second.ts', 'second\n', 'feat: second release');
+      release();
+      commit(upstream, 'src/next.ts', 'next\n', 'feat: work for the next release');
+      git(repo, 'fetch', '--quiet', 'origin');
+      git(repo, 'switch', '--quiet', '--create', 'next-release', 'origin/trunk');
+    });
+
+    it('does not count merge commits that only bring in commits the branch has', () => {
+      const result = staleBase('--base', 'origin/main', '--json');
+
+      expect(result.code).toBe(0);
+      expect(jsonReport(result)).toMatchObject({
+        verdict: 'pass',
+        behind: 0,
+        mergeOnly: 2,
+        ahead: 1,
+        merge: { status: 'clean' },
+      });
+      expect(staleBase('--base', 'origin/main').stdout).toContain(
+        '  not counted: 2 commits on origin/main that only merge in work this branch has\n'
+      );
+    });
+
+    it('still counts a commit on the base that changes files, and the merge that carries it', () => {
+      git(upstream, 'switch', '--quiet', 'main');
+      commit(upstream, 'src/hotfix.ts', 'hotfix\n', 'fix: hotfix on main');
+      git(upstream, 'switch', '--quiet', 'trunk');
+      release();
+      git(repo, 'fetch', '--quiet', 'origin');
+      const result = staleBase('--base', 'origin/main', '--json');
+
+      expect(result.code).toBe(1);
+      expect(jsonReport(result)).toMatchObject({ verdict: 'fail', behind: 2, mergeOnly: 2 });
     });
   });
 
