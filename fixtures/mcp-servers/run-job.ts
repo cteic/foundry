@@ -20,7 +20,7 @@ import {
   type JobOutcome,
   type RefusalCode,
 } from './job-outcome.ts';
-import type { Meter } from './meter.ts';
+import type { Meter, MeterOutcome } from './meter.ts';
 
 export const errors = defineCodes(['idempotency_conflict', 'internal']);
 
@@ -71,9 +71,11 @@ export async function runJob(deps: SpendingDeps, args: JobArgs, ctx: ServerConte
       });
     }
   }
-  const outcome = await charge(deps, args, { reservation: reserved.reservation, ctx });
-  begun.finish(outcome);
-  return renderOutcome(outcome);
+  await dispatch(deps, args, { begun, reservation: reserved.reservation, ctx });
+  const settled = await charge(deps, args, { reservation: reserved.reservation, ctx });
+  begun.finish(settled.outcome);
+  deps.audit.record(settled.event, settled.fields);
+  return renderOutcome(settled.outcome);
 }
 
 async function replay(
@@ -93,16 +95,16 @@ async function replay(
         )
       );
     case 'unresolved':
-      return renderOutcome(
-        refusedOutcome(
-          args.key,
-          args.job,
-          refusals.refusal(
-            'outcome_unknown',
-            summary`An earlier call with this key may have run; call check_job.`
-          )
-        )
-      );
+      return renderOutcome({
+        status: 'outcome_unknown',
+        key: args.key,
+        job: args.job,
+        charged: null,
+        refusal: refusals.refusal(
+          'outcome_unknown',
+          summary`An earlier call with this key may have run; call check_job.`
+        ),
+      });
   }
 }
 
@@ -119,33 +121,86 @@ function finishRefused(deps: SpendingDeps, { begun, args, refusal }: RefusedCall
   return renderOutcome(outcome);
 }
 
+interface Dispatch {
+  begun: Extract<BeginResult<JobOutcome>, { state: 'started' }>;
+  reservation: Reservation;
+  ctx: ServerContext;
+}
+
+async function dispatch(deps: SpendingDeps, args: JobArgs, held: Dispatch): Promise<void> {
+  try {
+    deps.audit.record('job_sent', { key: args.key, job: args.job, cap: args.cap });
+    await reportProgress(held.ctx, 'Job sent; waiting for the meter.');
+  } catch (error) {
+    held.reservation.release('never_sent');
+    held.begun.abandon();
+    throw error;
+  }
+}
+
+interface Settled {
+  outcome: JobOutcome;
+  event: string;
+  fields: Record<string, unknown>;
+}
+
 async function charge(
   deps: SpendingDeps,
   args: JobArgs,
-  held: { reservation: Reservation; ctx: ServerContext }
-): Promise<JobOutcome> {
+  { reservation, ctx }: { reservation: Reservation; ctx: ServerContext }
+): Promise<Settled> {
   const base = { key: args.key, job: args.job, refusal: null };
-  deps.audit.record('job_sent', { key: args.key, job: args.job, cap: args.cap });
-  await reportProgress(held.ctx, 'Job sent; waiting for the meter.');
+  let result: MeterOutcome;
   try {
-    const result = await deps.meter.run({
+    result = await deps.meter.run({
       job: args.job,
       maxCost: args.cap,
       key: args.key,
-      signal: held.ctx.mcpReq.signal,
+      signal: ctx.mcpReq.signal,
     });
-    if (result.status === 'rejected') {
-      held.reservation.release('definitive_failure');
-      deps.audit.record('job_rejected', { key: args.key });
-      return { ...base, status: 'failed', charged: '0' };
-    }
-    held.reservation.commit(result.charged);
-    deps.audit.record('job_charged', { key: args.key, charged: result.charged });
-    return { ...base, status: 'done', charged: result.charged.toString() };
   } catch (error) {
-    held.reservation.markUnknown();
-    deps.audit.record('job_outcome_unknown', { key: args.key, error });
-    return { ...base, status: 'outcome_unknown', charged: null };
+    const fields = {
+      key: args.key,
+      error,
+      ...settle(() => {
+        reservation.markUnknown();
+      }),
+    };
+    return {
+      outcome: { ...base, status: 'outcome_unknown', charged: null },
+      event: 'job_outcome_unknown',
+      fields,
+    };
+  }
+  if (result.status === 'rejected') {
+    const fields = {
+      key: args.key,
+      ...settle(() => {
+        reservation.release('definitive_failure');
+      }),
+    };
+    return { outcome: { ...base, status: 'failed', charged: '0' }, event: 'job_rejected', fields };
+  }
+  const { charged } = result;
+  return {
+    outcome: { ...base, status: 'done', charged: charged.toString() },
+    event: 'job_charged',
+    fields: {
+      key: args.key,
+      charged,
+      ...settle(() => {
+        reservation.commit(charged);
+      }),
+    },
+  };
+}
+
+function settle(step: () => void): { settleError?: unknown } {
+  try {
+    step();
+    return {};
+  } catch (error) {
+    return { settleError: error };
   }
 }
 
