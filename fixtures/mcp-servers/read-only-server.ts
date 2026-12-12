@@ -115,6 +115,7 @@ export function createReadOnlyHttpHandler(
 ): (request: Request) => Promise<Response> {
   const handler = createMcpHandler(() => createReadOnlyServer(options.catalogue));
   const guard: HttpGuardOptions = {
+    hosts: 'any',
     origins: 'any',
     maxBodyBytes: 16_384,
     limiter: options.limiter,
@@ -122,8 +123,7 @@ export function createReadOnlyHttpHandler(
   };
   return async (request) => {
     const outcome = await guardRequest(request, guard);
-    if (!outcome.ok) return outcome.response;
-    const response = await handler.fetch(outcome.request);
+    const response = outcome.ok ? await handler.fetch(outcome.request) : outcome.response;
     for (const [name, value] of Object.entries(corsHeaders(request, guard)))
       response.headers.set(name, value);
     return response;
