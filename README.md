@@ -2,13 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                    |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                        |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                 |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                    |
-| CI                 | Reusable GitHub Actions workflows for code checks, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                                    |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
+| CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
 
 ## Start a new product
 
@@ -441,6 +441,55 @@ jobs:
 | `strict`  | `false`     | Fail the job on a finding  |
 | `adr-dir` | `docs/adr`  | Folder that holds the ADRs |
 | `rfc-dir` | `docs/rfcs` | Folder that holds the RFCs |
+
+### Audit
+
+`.github/workflows/audit.yml` is a reusable workflow that runs `pnpm audit --prod --audit-level high`. It reads the lockfile, so nothing installs. A high or critical advisory in a production dependency fails the job.
+
+A failed run on a schedule or a manual dispatch opens an issue titled `Dependency audit failed`. If that issue is already open, the run comments on it instead. Nobody watches a scheduled run, so the issue is how its failure gets seen. A failed pull request run opens no issue, because the PR already shows it.
+
+Add this caller as `.github/workflows/audit.yml`. Run it on pull requests and once a week:
+
+```yaml
+name: Audit
+on:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  audit:
+    permissions:
+      contents: read
+      issues: write
+    uses: cteic/foundry/.github/workflows/audit.yml@<commit sha>
+```
+
+| Input               | Default                                | What it does                                                    |
+| ------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `working-directory` | `.`                                    | Directory that holds `package.json` and `pnpm-lock.yaml`        |
+| `audit-command`     | `pnpm audit --prod --audit-level high` | The audit to run                                                |
+| `open-issue`        | `true`                                 | Open or update an issue when a scheduled or manual run fails    |
+| `issue-title`       | `Dependency audit failed`              | Title of that issue. A run comments on an open issue this title |
+
+To prove the issue path in this repo, run `Audit (self)` by hand with `force-failure` ticked: `gh workflow run audit-self.yml -f force-failure=true`.
+
+### Secret scan
+
+`.github/workflows/secrets.yml` is a reusable workflow that runs [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1. It downloads the release archive and checks its SHA-256 before it runs, so no third-party action and no licence key is needed. On a pull request it scans only the PR's commits, so an old finding on the base branch cannot fail a new PR. On any other event it scans the whole history.
+
+```yaml
+name: Secret scan
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  secrets:
+    uses: cteic/foundry/.github/workflows/secrets.yml@<commit sha>
+```
+
+Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one.
 
 ### Measurement workflows
 
