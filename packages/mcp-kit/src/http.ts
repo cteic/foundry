@@ -1,6 +1,7 @@
 import type { RateLimiter } from './rate-limit.ts';
 
 export interface HttpGuardOptions {
+  hosts: readonly string[] | 'any';
   origins: readonly string[] | 'any';
   maxBodyBytes: number;
   limiter?: RateLimiter;
@@ -13,6 +14,7 @@ export async function guardRequest(
   request: Request,
   options: HttpGuardOptions
 ): Promise<GuardOutcome> {
+  if (!isHostAllowed(request, options)) return refuse(403, 'host not allowed');
   if (!isOriginAllowed(request, options)) return refuse(403, 'origin not allowed');
   if (request.method === 'OPTIONS') return { ok: false, response: preflight(request, options) };
   const limited = checkRate(request, options);
@@ -36,6 +38,14 @@ export function corsHeaders(request: Request, options: HttpGuardOptions): Record
     'Access-Control-Max-Age': '600',
     ...(options.origins === 'any' ? {} : { Vary: 'Origin' }),
   };
+}
+
+function isHostAllowed(request: Request, options: HttpGuardOptions): boolean {
+  if (options.hosts === 'any') return true;
+  const host = request.headers.get('host') ?? new URL(request.url).host;
+  if (!URL.canParse(`http://${host}`)) return false;
+  const { hostname } = new URL(`http://${host}`);
+  return options.hosts.some((allowed) => allowed.toLowerCase() === hostname);
 }
 
 function isOriginAllowed(request: Request, options: HttpGuardOptions): boolean {
@@ -64,10 +74,17 @@ async function readCapped(
 ): Promise<Uint8Array | undefined> {
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of stream) {
-    size += chunk.byteLength;
-    if (size > maxBytes) return undefined;
-    chunks.push(chunk);
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+      return undefined;
+    }
+    chunks.push(value);
   }
   const body = new Uint8Array(size);
   let offset = 0;
