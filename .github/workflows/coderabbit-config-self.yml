@@ -1,0 +1,15 @@
+name: CodeRabbit config (self)
+
+# Calls the reusable CodeRabbit config workflow from this commit, so a change to
+# it or to the shared config checks this repo before any other repo picks it up.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coderabbit-config:
+    uses: ./.github/workflows/coderabbit-config.yml
