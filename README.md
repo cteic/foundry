@@ -355,6 +355,8 @@ A pull request from a fork has no secrets, so the `if` skips it.
 
 The workflow holds the default allowed authors: Pete Watters under both name forms, `GitHub <noreply@github.com>` for commits made in the browser, and the Dependabot, Renovate and GitHub Actions bots. It skips PRs opened by a bot and `dev` to `main` release PRs. The PR body reaches the script through an environment variable, never inlined into it.
 
+Renovate commits pass in two ways. A PR that Renovate opens has a bot as its author, so the job skips it. A Renovate commit that lands on a person's branch, such as a rebase Renovate pushes, passes because `renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>` is on the default list. Any other identity fails, including the owner's name with another email. `scripts/pr-clean-workflow.test.mjs` checks each case.
+
 Add this caller as `.github/workflows/pr-clean.yml`. Trigger on `edited` as well, so a change to the PR body runs the check again:
 
 ```yaml
@@ -412,6 +414,32 @@ jobs:
 ```
 
 `scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
+
+### PR checks
+
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs.
+
+```yaml
+name: PR checks
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  pr-checks:
+    uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
+```
+
+| Input            | Default | What it does                            |
+| ---------------- | ------- | --------------------------------------- |
+| `issue-prefix`   | `CTE`   | Team key the link must use              |
+| `allow-type-tag` | `true`  | Accept a `Type:` line instead of a link |
+
+The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
+
+### Action pins
+
+`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. CI runs it next to actionlint. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
 
 ### Decision records
 
