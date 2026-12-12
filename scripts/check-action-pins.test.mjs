@@ -34,9 +34,13 @@ test('an action pinned to a tag fails', () => {
 
 test('a branch, a short SHA and a quoted tag all fail', () => {
   const text = [
+    'jobs:',
+    '  a:',
+    '    steps:',
     '      - uses: actions/checkout@main',
     '      - uses: actions/checkout@3d3c42e',
     "      - uses: 'actions/checkout@v7.0.1'",
+    '  b:',
     '    uses: cteic/foundry/.github/workflows/checks.yml@dev',
   ].join('\n');
   assert.equal(findUnpinned(text).length, 4);
@@ -45,11 +49,42 @@ test('a branch, a short SHA and a quoted tag all fail', () => {
 test('local paths pass, and a Docker image needs a digest', () => {
   const digest = 'a'.repeat(64);
   const text = [
+    'jobs:',
+    '  a:',
     '    uses: ./.github/workflows/checks.yml',
+    '  b:',
+    '    steps:',
     `      - uses: docker://alpine@sha256:${digest}`,
     '      - uses: docker://alpine:3.22',
   ].join('\n');
-  assert.deepEqual(findUnpinned(text), [{ line: 3, ref: 'docker://alpine:3.22' }]);
+  assert.deepEqual(findUnpinned(text), [{ line: 7, ref: 'docker://alpine:3.22' }]);
+});
+
+test('quoted keys and flow mappings are checked too', () => {
+  const text = [
+    'steps:',
+    "  - 'uses': actions/checkout@v7",
+    '  - { uses: actions/setup-node@v7 }',
+  ].join('\n');
+  assert.deepEqual(findUnpinned(text), [
+    { line: 2, ref: 'actions/checkout@v7' },
+    { line: 3, ref: 'actions/setup-node@v7' },
+  ]);
+});
+
+test('a uses: line inside a run script is not an action', () => {
+  const text = [
+    'steps:',
+    '  - run: |',
+    '      echo "uses: example/action@v1"',
+    '      uses: example/action@v1',
+    '  - uses: actions/checkout@v7',
+  ].join('\n');
+  assert.deepEqual(findUnpinned(text), [{ line: 5, ref: 'actions/checkout@v7' }]);
+});
+
+test('a file that is not valid YAML throws', () => {
+  assert.throws(() => findUnpinned('jobs:\n  a: [\n'), /not valid YAML/);
 });
 
 test('the CLI fails on a repo with a tag-pinned action and names the line', () => {

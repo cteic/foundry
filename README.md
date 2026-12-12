@@ -417,7 +417,7 @@ jobs:
 
 ### PR checks
 
-`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs.
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs from the same repo.
 
 ```yaml
 name: PR checks
@@ -430,16 +430,16 @@ jobs:
     uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
 ```
 
-| Input            | Default | What it does                            |
-| ---------------- | ------- | --------------------------------------- |
-| `issue-prefix`   | `CTE`   | Team key the link must use              |
-| `allow-type-tag` | `true`  | Accept a `Type:` line instead of a link |
+| Input            | Default | What it does                                  |
+| ---------------- | ------- | --------------------------------------------- |
+| `issue-prefix`   | `CTE`   | Team key the link must use                    |
+| `allow-type-tag` | `true`  | Accept a `Type: chore` line instead of a link |
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
 ### Action pins
 
-`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. CI runs it next to actionlint. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
+`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
 
 ### Decision records
 
@@ -517,7 +517,9 @@ jobs:
     uses: cteic/foundry/.github/workflows/secrets.yml@<commit sha>
 ```
 
-Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one.
+Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one. A `.gitleaks.toml` replaces the default rules, so one that only adds an allowlist turns detection off. Start it with `[extend]` and `useDefault = true` to keep the defaults.
+
+The scan reads each merge commit as the difference from a clean merge of its parents, so a secret added while resolving a conflict fails the check.
 
 ### Visual regression
 

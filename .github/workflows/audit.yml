@@ -88,7 +88,7 @@ jobs:
 
           Fix the advisories in the run log, then close this issue. A later failure comments here while the issue is open."
           number="$(
-            gh issue list --state open --search "in:title $TITLE" --limit 100 --json number,title |
+            gh issue list --state open --limit 1000 --json number,title |
               jq --raw-output --arg title "$TITLE" 'map(select(.title == $title)) | .[0].number // empty'
           )"
           if [ -n "$number" ]; then
