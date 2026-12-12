@@ -28,6 +28,14 @@ export {
   type Refusal,
 } from './codes.ts';
 export { FENCE_NOTE, FENCE_TAG, fenceUntrusted, type FenceOptions } from './fence.ts';
+export {
+  IdempotencyAbandonedError,
+  IdempotencyStore,
+  isIdempotencyRecord,
+  type BeginResult,
+  type IdempotencyRecord,
+  type IdempotencyStoreOptions,
+} from './idempotency.ts';
 export { canonicalJson, type JsonObject, type JsonValue } from './json.ts';
 export { memoryJournal, type Journal, type MemoryJournal } from './journal.ts';
 export {
