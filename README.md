@@ -6,7 +6,7 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                    |
 | Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                        |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                 |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                               |
 | Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                    |
 | CI                 | Reusable GitHub Actions workflows for code checks, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
 
@@ -171,6 +171,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 ### `@cteic/go-wasm`
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
+
+### `@cteic/mcp-kit`
+
+Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. [agents/mcp.md](agents/mcp.md) holds the rules. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
 
 ### `@cteic/page-weight`
 

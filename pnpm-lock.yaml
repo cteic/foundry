@@ -70,6 +70,9 @@ importers:
       '@cteic/maestro-config':
         specifier: workspace:*
         version: link:../../packages/maestro-config
+      '@cteic/mcp-kit':
+        specifier: workspace:*
+        version: link:../../packages/mcp-kit
       '@cteic/playwright-config':
         specifier: workspace:*
         version: link:../../packages/playwright-config
