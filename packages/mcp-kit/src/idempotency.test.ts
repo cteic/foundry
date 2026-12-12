@@ -107,11 +107,9 @@ describe('IdempotencyStore', () => {
 
   it('refuses an invalid outcome before recording it', () => {
     const journal = memoryJournal<IdempotencyRecord>();
-    const store = new IdempotencyStore<Outcome>({
-      isOutcome: (value): value is Outcome =>
-        isOutcome(value) && (value.status === 'done' || value.status === 'failed'),
-      journal,
-    });
+    const isFinal = (value: unknown): value is Outcome =>
+      isOutcome(value) && (value.status === 'done' || value.status === 'failed');
+    const store = new IdempotencyStore<Outcome>({ isOutcome: isFinal, journal });
     const begun = store.begin('k1', {});
     if (begun.state !== 'started') throw new Error(begun.state);
 
@@ -120,7 +118,7 @@ describe('IdempotencyStore', () => {
     }).toThrow(/invalid outcome for k1/);
     begun.finish({ status: 'done' });
 
-    const restarted = createStore(journal).store;
+    const restarted = new IdempotencyStore<Outcome>({ isOutcome: isFinal, journal });
     expect(restarted.begin('k1', {})).toEqual({ state: 'done', outcome: { status: 'done' } });
   });
 
