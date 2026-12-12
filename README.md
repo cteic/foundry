@@ -533,7 +533,7 @@ The scan reads each merge commit as the difference from a clean merge of its par
 
 The baseline commit has no `[skip ci]`, so the new baselines go through the same checks as any other commit. It commits only files that match `snapshot-pattern`, and refuses anything else in the archive. A PR from a fork never updates baselines.
 
-A push made with the default `GITHUB_TOKEN` starts no workflow, so the label flow needs a token that can push: a fine-grained personal access token or a GitHub App token with contents write on the repo. Store it as a repo secret and pass it as `snapshots-token`.
+A push made with the default `GITHUB_TOKEN` starts no workflow, so the label flow needs a token that can push: a fine-grained personal access token with contents write on the repo. Store it as a repo secret and pass it as `snapshots-token`. Do not store a GitHub App installation token: it expires after one hour, so the push would fail after the label is gone.
 
 ```yaml
 name: Visual regression
@@ -553,15 +553,20 @@ jobs:
       snapshots-token: ${{ secrets.SNAPSHOTS_TOKEN }}
 ```
 
-| Input               | Default                                        | What it does                                      |
-| ------------------- | ---------------------------------------------- | ------------------------------------------------- |
-| `image`             | required                                       | Playwright image, pinned by digest                |
-| `working-directory` | `.`                                            | Where the commands run                            |
-| `test-command`      | `pnpm exec playwright test`                    | Compares the screenshots                          |
-| `update-command`    | `pnpm exec playwright test --update-snapshots` | Writes new baselines                              |
-| `snapshot-pattern`  | `-snapshots/[^/]+\.png$`                       | Paths the label flow may commit                   |
-| `owner-name`        | `Pete Watters`                                 | Author and committer of the baseline commit       |
-| `owner-email`       | the owner's GitHub noreply address             | Must be on the [PR clean](#pr-clean) allowed list |
+| Input               | Default                                        | What it does                                        |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| `image`             | required                                       | Playwright image, pinned by digest                  |
+| `working-directory` | `.`                                            | Where the commands run                              |
+| `test-command`      | `pnpm exec playwright test`                    | Compares the screenshots                            |
+| `update-command`    | `pnpm exec playwright test --update-snapshots` | Writes new baselines                                |
+| `snapshot-pattern`  | `-snapshots/[^/]+\.png$`                       | Paths the label flow may commit                     |
+| `report-path`       | `playwright-report`                            | HTML report folder uploaded when screenshots differ |
+| `owner-name`        | `Pete Watters`                                 | Author and committer of the baseline commit         |
+| `owner-email`       | the owner's GitHub noreply address             | Must be on the [PR clean](#pr-clean) allowed list   |
+
+`snapshot-pattern` matches paths relative to `working-directory`. The label flow never unpacks a path with a `.git` part, whatever the pattern.
+
+The shared `@cteic/playwright-config` preset uses the blob reporter in CI, which writes no HTML report. Add an HTML reporter that writes to `report-path`, as `fixtures/visual/playwright.config.ts` does, or the report artifact is empty.
 
 `fixtures/visual` is the fixture this repo runs the workflow on.
 

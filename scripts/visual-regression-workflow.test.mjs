@@ -78,6 +78,60 @@ test('a checkout with a symlink is refused before anything unpacks', () => {
   assert.ok(!existsSync(join(dir, 'elsewhere/card.png')));
 });
 
+test('an archive entry under .git is refused whatever the pattern', () => {
+  const tar = archive(['.git/config']);
+  const dir = mkdtempSync(join(tmpdir(), 'visual-checkout-'));
+  const run = spawnSync('bash', ['-e', '-c', unpack.run], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, PATTERN: '.*', ARCHIVE: tar },
+  });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout + run.stderr, /Refusing \.git\/config/);
+  assert.ok(!existsSync(join(dir, '.git/config')));
+});
+
+function runCommit(workdir, pattern) {
+  const repo = mkdtempSync(join(tmpdir(), 'visual-repo-'));
+  const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  git('init', '--quiet');
+  const file = join(repo, workdir, 'card.spec.ts-snapshots/card.png');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, 'png');
+  const run = spawnSync('bash', ['-e', '-c', commit.run], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      TOKEN: 'synthetic',
+      REPO: 'cteic/does-not-exist',
+      HEAD_REF: 'feature',
+      WORKDIR: workdir,
+      PATTERN: pattern,
+      OWNER_NAME: 'Test',
+      OWNER_EMAIL: 'test@example.com',
+      MESSAGE: 'test: update baselines',
+      GIT_TERMINAL_PROMPT: '0',
+      // Send the push to a missing local path, so the test needs no network.
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: `url.${join(repo, 'missing')}/.insteadOf`,
+      GIT_CONFIG_VALUE_0: 'https://github.com/',
+    },
+  });
+  return run.stdout + run.stderr;
+}
+
+test('the commit step matches the pattern relative to the working directory', () => {
+  const output = runCommit('fixtures/visual', '^card\\.spec\\.ts-snapshots/[^/]+\\.png$');
+  assert.doesNotMatch(output, /Refusing to commit/);
+  assert.match(output, /The push failed/);
+});
+
+test('the commit step still refuses a file the pattern does not match', () => {
+  const output = runCommit('fixtures/visual', '^other/[^/]+\\.png$');
+  assert.match(output, /Refusing to commit fixtures\/visual\/card\.spec\.ts-snapshots\/card\.png/);
+});
+
 test('git in the commit step ignores fsmonitor and hooks from the checkout', () => {
   assert.match(
     commit.run,

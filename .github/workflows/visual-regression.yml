@@ -222,7 +222,9 @@ jobs:
             exit 1
           fi
           while IFS= read -r path; do
-            if [[ "$path" == /* || "/$path/" == */../* ]] || ! grep -Eq -- "$PATTERN" <<< "$path"; then
+            lower="$(tr '[:upper:]' '[:lower:]' <<< "$path")"
+            if [[ "$path" == /* || "/$path/" == */../* || "/$lower/" == */.git/* ]] ||
+              ! grep -Eq -- "$PATTERN" <<< "$path"; then
               echo "::error::Refusing $path: it is not a baseline that matches $PATTERN."
               exit 1
             fi
@@ -261,8 +263,20 @@ jobs:
             echo 'The baselines already match. Nothing to commit.'
             exit 0
           fi
+          # The pattern is matched against paths relative to WORKDIR, as in
+          # the screenshots job and the unpack step.
+          prefix="${WORKDIR#./}"
+          prefix="${prefix%/}"
           while IFS= read -r path; do
-            if ! grep -Eq -- "$PATTERN" <<< "$path"; then
+            relative="$path"
+            if [ -n "$prefix" ] && [ "$prefix" != '.' ]; then
+              if [[ "$path" != "$prefix"/* ]]; then
+                echo "::error::Refusing to commit $path: it is outside $WORKDIR."
+                exit 1
+              fi
+              relative="${path#"$prefix"/}"
+            fi
+            if ! grep -Eq -- "$PATTERN" <<< "$relative"; then
               echo "::error::Refusing to commit $path."
               exit 1
             fi
