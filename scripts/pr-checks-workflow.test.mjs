@@ -55,6 +55,12 @@ test('a Type: tag passes unless the caller turns it off', () => {
   assert.equal(check('## Linked issue\n\nType: chore', { allowTypeTag: 'false' }).status, 1);
 });
 
+test('only Type: chore passes, not another type', () => {
+  assert.equal(check('## Linked issue\n\n  Type: chore  ').status, 0);
+  assert.equal(check('## Linked issue\n\nType: feature').status, 1);
+  assert.equal(check('## Linked issue\n\nType: chores').status, 1);
+});
+
 test('another team key is honoured', () => {
   assert.equal(check('Closes OPS-4', { prefix: 'OPS' }).status, 0);
   assert.equal(check('Closes CTE-4', { prefix: 'OPS' }).status, 1);
@@ -70,8 +76,9 @@ test('the body is read as text, never run as shell', () => {
   assert.equal(check('Closes CTE-1 $(exit 7) `exit 7`').status, 0);
 });
 
-test('bot PRs and dev to main release PRs skip the check', () => {
+test('bot PRs and same-repo dev to main release PRs skip the check', () => {
   assert.match(job.if, /user\.type != 'Bot'/);
+  assert.match(job.if, /head\.repo\.full_name == github\.repository &&/);
   assert.match(job.if, /head\.ref == 'dev' && github\.event\.pull_request\.base\.ref == 'main'/);
   assert.deepEqual(job.permissions, {});
 });
