@@ -1,6 +1,6 @@
 {
   "name": "@cteic/maestro-config",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Conventions and a checker for Maestro mobile E2E flows in cteic projects, tying each flow to its Gherkin feature",
   "license": "MIT",
   "type": "module",
