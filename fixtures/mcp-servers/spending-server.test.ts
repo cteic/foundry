@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/client';
 import { describe, expect, it } from 'vitest';
 
@@ -44,6 +45,24 @@ function runJob(client: Client, job: string, call: { cap: number; key: string })
 async function budget(client: Client): Promise<unknown> {
   const result = await client.callTool({ name: 'budget_status', arguments: {} });
   return result.structuredContent;
+}
+
+function failAuditOnce(world: SpendingWorld, event: string): void {
+  const audit = world.options.audit;
+  let hasFailed = false;
+  world.options.audit = {
+    record: (name, fields) => {
+      if (name === event && !hasFailed) {
+        hasFailed = true;
+        throw new Error('audit disk full');
+      }
+      audit.record(name, fields);
+    },
+  };
+}
+
+function withinASecond<T>(call: Promise<T>): Promise<T | 'still waiting'> {
+  return Promise.race([call, delay(1_000).then(() => 'still waiting' as const)]);
 }
 
 function status(result: Awaited<ReturnType<typeof runJob>>): unknown {
@@ -141,8 +160,85 @@ describe('spending server', () => {
 
     const result = await runJob(client, 'charge-100', { cap: 100, key: 'crash-key-1' });
 
-    expect(result.structuredContent).toMatchObject({ refusal: { reason: 'outcome_unknown' } });
+    expect(result.structuredContent).toMatchObject({
+      status: 'outcome_unknown',
+      refusal: { reason: 'outcome_unknown' },
+    });
+    expect(JSON.stringify(result.content[0])).toContain('may have run before a restart');
     expect(restarted.meter.charged()).toBe(0n);
+  });
+
+  it('settles the key and frees the budget when the audit fails before the job is sent', async () => {
+    const world = createSpendingWorld();
+    failAuditOnce(world, 'job_sent');
+    const client = await connect(world);
+
+    const failed = await runJob(client, 'charge-100', { cap: 100, key: 'audit-sent-1' });
+    const retried = await withinASecond(
+      runJob(client, 'charge-100', { cap: 100, key: 'audit-sent-1' })
+    );
+
+    expect(failed.isError).toBe(true);
+    expect(retried !== 'still waiting' && retried.structuredContent).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'not_sent' },
+    });
+    expect(world.meter.charged()).toBe(0n);
+    expect(await budget(client)).toMatchObject({ sessionSpent: '0', unsettled: [] });
+  });
+
+  it('keeps a known charge when the audit fails after the meter answers', async () => {
+    const world = createSpendingWorld();
+    failAuditOnce(world, 'job_charged');
+    const client = await connect(world);
+
+    const failed = await runJob(client, 'charge-100', { cap: 100, key: 'audit-charged-1' });
+    const retried = await withinASecond(
+      runJob(client, 'charge-100', { cap: 100, key: 'audit-charged-1' })
+    );
+
+    expect(failed.isError).toBe(true);
+    expect(retried !== 'still waiting' && retried.structuredContent).toMatchObject({
+      status: 'done',
+      charged: '100',
+    });
+    expect(world.meter.charged()).toBe(100n);
+    expect(await budget(client)).toMatchObject({ sessionSpent: '100', unsettled: [] });
+  });
+
+  it('reports a charge above the cap as done and counts all of it', async () => {
+    const world = createSpendingWorld();
+    const client = await connect(world);
+
+    const result = await withinASecond(
+      runJob(client, 'charge-150', { cap: 100, key: 'overspend-1' })
+    );
+
+    expect(result !== 'still waiting' && result.structuredContent).toMatchObject({
+      status: 'done',
+      charged: '150',
+    });
+    expect(await budget(client)).toMatchObject({ sessionSpent: '150', unsettled: [] });
+  });
+
+  it('answers two parallel check_job calls for one key without an error', async () => {
+    const world = createSpendingWorld();
+    const client = await connect(world);
+    await runJob(client, 'lost', { cap: 300, key: 'lost-twice-1' });
+
+    const checks = await Promise.all([
+      client.callTool({ name: 'check_job', arguments: { idempotency_key: 'lost-twice-1' } }),
+      client.callTool({ name: 'check_job', arguments: { idempotency_key: 'lost-twice-1' } }),
+    ]);
+
+    expect(checks.map((check) => check.isError ?? false)).toEqual([false, false]);
+    expect(checks.map((check) => check.structuredContent)).toEqual(
+      expect.arrayContaining([
+        { key: 'lost-twice-1', state: 'charged' },
+        { key: 'lost-twice-1', state: 'settled' },
+      ])
+    );
+    expect(await budget(client)).toMatchObject({ sessionSpent: '250', unsettled: [] });
   });
 
   it('leaves no secret in the transcript or the audit log', async () => {
