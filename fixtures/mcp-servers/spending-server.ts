@@ -102,6 +102,13 @@ function registerCheckJob(server: McpServer, deps: SpendingDeps): void {
         });
       }
       const status = await deps.meter.status(key);
+      if (deps.ledger.state(key) !== 'unknown') {
+        return toolResult({
+          schema: checkSchema,
+          structured: { key, state: 'settled' },
+          summary: summary`That job has no unknown outcome to settle.`,
+        });
+      }
       if (status === 'pending' || status === 'not_found') {
         return toolResult({
           schema: checkSchema,

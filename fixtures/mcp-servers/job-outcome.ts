@@ -70,6 +70,9 @@ function describeOutcome(outcome: JobOutcome): Summary {
     case 'failed':
       return summary`Job ${job} was rejected upstream; nothing was charged.`;
     case 'outcome_unknown':
+      if (outcome.refusal !== null) {
+        return summary`Job ${job} may have run before a restart; its outcome is unknown until check_job settles it.`;
+      }
       return summary`Job ${job} was sent but its outcome is unknown; its cap stays counted until check_job settles it.`;
     case 'refused':
       return summary`Job ${job} was not run: ${trusted(outcome.refusal?.reason ?? 'refused')}.`;
