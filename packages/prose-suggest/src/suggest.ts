@@ -9,6 +9,10 @@ export interface Suggestion {
 
 export const defaultModel = 'claude-opus-5-5';
 
+// An expected way for a suggestion request to end without suggestions: a
+// refusal, a reply cut off at max_tokens, or a reply that is not the schema.
+export class SuggestError extends Error {}
+
 // The writing rules the prose check enforces, plus the ones only a reader can
 // judge: verdict first, one claim per sentence, active voice, a named actor.
 export const systemPrompt = `You rewrite sentences from engineering documents, commit messages and pull request descriptions so they read plainly.
@@ -22,9 +26,9 @@ Rules for every rewrite:
 - Use the plain word: "use", not "utilise"; "before", not "prior to".
 - Never use an em dash. Use a colon, a full stop or commas.
 - Do not credit any AI tool.
-- Keep Markdown links and inline code exactly as given.
+- Keep Markdown links and inline code exactly as the source has them.
 
-Each item lists the problems a lint check found. Fix those, and apply the rules above to the rest of the sentence. Return one rewrite per item, keyed by its id.`;
+Each item holds the sentence as a lint check read it, the Markdown source lines it came from, and the problems the check found. Rewrite the sentence as Markdown: keep its inline code, links and emphasis from the source, and leave the other sentences on those lines out. Fix those problems, and apply the rules above to the rest of the sentence. Return one rewrite per item, keyed by its id.`;
 
 const outputSchema = {
   type: 'object',
@@ -48,6 +52,7 @@ export function userPrompt(items: readonly Flagged[], maxSentenceWords: number):
     [
       `<item id="${String(index + 1)}">`,
       `<sentence>${item.sentence}</sentence>`,
+      `<source>${item.source}</source>`,
       ...item.problems.map((problem) => `<problem>${problem}</problem>`),
       '</item>',
     ].join('\n')
@@ -67,14 +72,19 @@ function isSuggestion(value: unknown): value is Suggestion {
 }
 
 export function parseSuggestions(text: string): Suggestion[] {
-  const parsed: unknown = JSON.parse(text);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new SuggestError('The model reply is not JSON.');
+  }
   if (
     typeof parsed !== 'object' ||
     parsed === null ||
     !('suggestions' in parsed) ||
     !Array.isArray(parsed.suggestions)
   ) {
-    throw new Error('The model reply has no suggestions list.');
+    throw new SuggestError('The model reply has no suggestions list.');
   }
   const list: unknown[] = parsed.suggestions;
   return list.filter(isSuggestion);
@@ -100,10 +110,10 @@ export async function suggest(
     messages: [{ role: 'user', content: userPrompt(items, options.maxSentenceWords) }],
   });
   if (response.stop_reason === 'refusal') {
-    throw new Error('The model declined the request.');
+    throw new SuggestError('The model declined the request.');
   }
   if (response.stop_reason === 'max_tokens') {
-    throw new Error('The reply hit max_tokens. Run on a smaller range with --base.');
+    throw new SuggestError('The reply hit max_tokens. Run on a smaller range with --base.');
   }
   const text = response.content
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))

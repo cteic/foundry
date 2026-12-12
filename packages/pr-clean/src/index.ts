@@ -15,7 +15,7 @@ export {
   UsageError,
 } from './config.ts';
 export type { Config, Options } from './config.ts';
-export { parseAddedLines } from './diff.ts';
+export { parseAddedLines, unquote } from './diff.ts';
 export type { AddedLine } from './diff.ts';
 export {
   diffAddedLines,
@@ -27,7 +27,7 @@ export {
   parseLog,
 } from './git.ts';
 export type { Base } from './git.ts';
-export { globToRegExp } from './glob.ts';
+export { firstMatch, globToRegExp } from './glob.ts';
 export {
   allowMarker,
   creditPatterns,

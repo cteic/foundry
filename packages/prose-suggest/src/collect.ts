@@ -3,9 +3,11 @@ import {
   defaultMaxSentenceWords,
   defaultProseFiles,
   diffAddedLines,
+  dropIgnored,
   fileAtHead,
-  globToRegExp,
+  firstMatch,
   listCommits,
+  loadConfig,
   parseAddedLines,
   resolveBase,
 } from '@cteic/pr-clean';
@@ -13,26 +15,22 @@ import {
 export interface Flagged {
   // Where the sentence is: "docs/guide.md:12", "commit 4f2a9c1" or "PR body:3".
   place: string;
+  // The sentence as the lint check read it, with code and link targets removed.
   sentence: string;
+  // The Markdown lines the sentence came from, as written.
+  source: string;
   problems: string[];
 }
 
+// Flags from the command line. An undefined value falls back to the repo's
+// pr-clean config, then to the pr-clean default.
 export interface CollectOptions {
   base: string | undefined;
   prBody: string | undefined;
-  proseFiles: readonly string[];
-  maxSentenceWords: number;
+  proseFiles: readonly string[] | undefined;
+  maxSentenceWords: number | undefined;
 }
 
-export const defaultCollectOptions: CollectOptions = {
-  base: undefined,
-  prBody: undefined,
-  proseFiles: defaultProseFiles,
-  maxSentenceWords: defaultMaxSentenceWords,
-};
-
-// Groups the hits of one text by sentence, so the model sees each sentence once
-// with every problem pr-clean found in it.
 export interface FlagInput {
   text: string;
   isChanged: (line: number) => boolean;
@@ -40,21 +38,29 @@ export interface FlagInput {
   placeOf: (line: number) => string;
 }
 
+// Groups the hits of one text by sentence, so the model sees each sentence once
+// with every problem pr-clean found in it.
 export function flagSentences({
   text,
   isChanged,
   maxSentenceWords,
   placeOf,
 }: FlagInput): Flagged[] {
+  const lines = text.split('\n');
   const bySentence = new Map<string, Flagged>();
   for (const hit of checkText(text, isChanged, { maxSentenceWords })) {
     if (hit.sentence === undefined) {
       continue;
     }
-    const key = `${String(hit.sentence.line)}:${hit.sentence.text}`;
+    const { line, lastLine } = hit.sentence;
+    const key = `${String(line)}:${hit.sentence.text}`;
     const flagged = bySentence.get(key) ?? {
-      place: placeOf(hit.sentence.line),
+      place: placeOf(line),
       sentence: hit.sentence.text,
+      source: lines
+        .slice(line - 1, lastLine)
+        .join('\n')
+        .trim(),
       problems: [],
     };
     flagged.problems.push(`${hit.check}: ${hit.message}`);
@@ -68,21 +74,28 @@ function commitBody(message: string): string {
   return ['', ...body].join('\n');
 }
 
-export function collect(root: string, options: CollectOptions): Flagged[] {
-  const base = resolveBase(root, options.base);
-  const globs = options.proseFiles.map(globToRegExp);
+// Reads the same text as pr-clean --prose, with the repo's ignore list, file
+// globs and word limit, so nothing the gate skips is sent to the model.
+export interface Collected {
+  items: Flagged[];
+  maxSentenceWords: number;
+}
+
+export function collect(root: string, options: CollectOptions): Collected {
+  const config = loadConfig(root);
+  const globs = options.proseFiles ?? config.proseFiles ?? defaultProseFiles;
+  const limit = options.maxSentenceWords ?? config.maxSentenceWords ?? defaultMaxSentenceWords;
+  const base = resolveBase(root, options.base ?? config.base);
+  const added = dropIgnored(parseAddedLines(diffAddedLines(root, base)), config.ignore ?? []);
   const changedByPath = new Map<string, Set<number>>();
-  for (const added of parseAddedLines(diffAddedLines(root, base))) {
-    if (globs.some((glob) => glob.test(added.path))) {
-      const changed = changedByPath.get(added.path) ?? new Set<number>();
-      changed.add(added.line);
-      changedByPath.set(added.path, changed);
-    }
+  for (const line of added.filter((entry) => firstMatch(entry.path, globs) !== undefined)) {
+    const changed = changedByPath.get(line.path) ?? new Set<number>();
+    changed.add(line.line);
+    changedByPath.set(line.path, changed);
   }
-  const limit = options.maxSentenceWords;
   const inFiles = [...changedByPath].flatMap(([path, changed]) =>
     flagSentences({
-      text: fileAtHead(root, path) ?? '',
+      text: fileAtHead(root, path),
       isChanged: (line) => changed.has(line),
       maxSentenceWords: limit,
       placeOf: (line) => `${path}:${String(line)}`,
@@ -102,5 +115,5 @@ export function collect(root: string, options: CollectOptions): Flagged[] {
     maxSentenceWords: limit,
     placeOf: (line) => `PR body:${String(line)}`,
   });
-  return [...inCommits, ...inFiles, ...inBody];
+  return { items: [...inCommits, ...inFiles, ...inBody], maxSentenceWords: limit };
 }
