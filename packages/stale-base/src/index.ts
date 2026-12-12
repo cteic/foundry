@@ -15,9 +15,10 @@ export { exitCode, run } from './run.ts';
 export type { Io } from './run.ts';
 export {
   ageInDays,
-  countMergeOnly,
   decideVerdict,
   findOverlap,
+  keepsEveryParent,
+  mergeOnlyCandidates,
   outsideParents,
   parseCommits,
   parseCounts,

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ageInDays,
-  countMergeOnly,
   decideVerdict,
   findOverlap,
+  keepsEveryParent,
+  mergeOnlyCandidates,
   outsideParents,
   parseCommits,
   parseCounts,
@@ -122,8 +123,8 @@ describe('outsideParents', () => {
   });
 });
 
-describe('countMergeOnly', () => {
-  it('counts a merge whose tree equals a parent the branch has', () => {
+describe('mergeOnlyCandidates', () => {
+  it('keeps a merge whose tree equals a parent the branch has', () => {
     const commits = [
       { sha: 'm2', tree: 'tree-d2', parents: ['m1', 'd2'] },
       { sha: 'm1', tree: 'tree-d1', parents: ['root', 'd1'] },
@@ -134,7 +135,7 @@ describe('countMergeOnly', () => {
       ['d1', 'tree-d1'],
     ]);
 
-    expect(countMergeOnly(commits, treeOf)).toBe(2);
+    expect(mergeOnlyCandidates(commits, treeOf).map((commit) => commit.sha)).toEqual(['m2', 'm1']);
   });
 
   it('leaves out a commit that changes files, and a merge that carries such a commit', () => {
@@ -147,7 +148,7 @@ describe('countMergeOnly', () => {
       ['root', 'tree-root'],
     ]);
 
-    expect(countMergeOnly(commits, treeOf)).toBe(0);
+    expect(mergeOnlyCandidates(commits, treeOf)).toEqual([]);
   });
 
   it('leaves out a merge that keeps the tree of a base-only parent, which the branch lacks', () => {
@@ -160,6 +161,27 @@ describe('countMergeOnly', () => {
       ['root', 'tree-root'],
     ]);
 
-    expect(countMergeOnly(commits, treeOf)).toBe(0);
+    expect(mergeOnlyCandidates(commits, treeOf)).toEqual([]);
+  });
+});
+
+describe('keepsEveryParent', () => {
+  const merge = { sha: 'm', tree: 'tree-d', parents: ['a', 'd'] };
+
+  it('accepts a commit with one parent', () => {
+    expect(keepsEveryParent({ sha: 'e', tree: 't', parents: ['p'] }, undefined)).toBe(true);
+  });
+
+  it('accepts a merge whose tree is the clean merge of its parents', () => {
+    expect(keepsEveryParent(merge, 'tree-d')).toBe(true);
+  });
+
+  it('rejects a merge that discards a parent, such as git merge -s ours', () => {
+    expect(keepsEveryParent({ ...merge, tree: 'tree-a' }, 'tree-d')).toBe(false);
+  });
+
+  it('rejects a merge whose parents conflict, and an octopus merge', () => {
+    expect(keepsEveryParent(merge, undefined)).toBe(false);
+    expect(keepsEveryParent({ ...merge, parents: ['a', 'b', 'c'] }, 'tree-d')).toBe(false);
   });
 });

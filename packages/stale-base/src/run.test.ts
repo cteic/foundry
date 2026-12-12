@@ -236,6 +236,30 @@ describe('stale-base in a real repository', () => {
       );
     });
 
+    it('counts a merge that discards the work it merges in, such as git merge -s ours', () => {
+      git(upstream, 'branch', '--force', 'main', 'trunk');
+      commit(upstream, 'src/dropped.ts', 'dropped\n', 'feat: work that main drops');
+      git(upstream, 'switch', '--quiet', 'main');
+      git(
+        upstream,
+        'merge',
+        '--quiet',
+        '--no-ff',
+        '-s',
+        'ours',
+        '--message',
+        'Merge, ours',
+        'trunk'
+      );
+      git(upstream, 'switch', '--quiet', 'trunk');
+      git(repo, 'fetch', '--quiet', '--force', 'origin');
+      git(repo, 'reset', '--quiet', '--hard', 'origin/trunk');
+      const result = staleBase('--base', 'origin/main', '--json');
+
+      expect(result.code).toBe(1);
+      expect(jsonReport(result)).toMatchObject({ verdict: 'fail', behind: 1, mergeOnly: 0 });
+    });
+
     it('still counts a commit on the base that changes files, and the merge that carries it', () => {
       git(upstream, 'switch', '--quiet', 'main');
       commit(upstream, 'src/hotfix.ts', 'hotfix\n', 'fix: hotfix on main');

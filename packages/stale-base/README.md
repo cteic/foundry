@@ -60,11 +60,11 @@ The verdict comes from two facts:
 
 ### Merge-only commits
 
-A commit on the base is merge-only when its tree is the same as the tree of a parent that the branch already has. It brings in work the branch holds and changes nothing else, so it does not count as behind. The report says how many it left out.
+A commit on the base is merge-only when its tree is the same as the tree of a parent that the branch already has, and, for a merge, the same as the tree a clean merge of its two parents gives. It brings in work the branch holds and changes nothing else, so it does not count as behind. The report says how many it left out.
 
 Example: a repo releases by merging `dev` into `main` with a merge commit. That merge commit is on `main` and never on `dev`. Without this rule, the next `dev` to `main` pull request is 1 commit behind and fails. With it, that pull request is 0 behind.
 
-A merge commit still counts when `main` had its own change, such as a hotfix. The hotfix commit and the merge that carries it are both behind.
+A merge commit still counts when `main` had its own change, such as a hotfix. The hotfix commit and the merge that carries it are both behind. A merge that discards a parent's changes, such as `git merge -s ours dev`, also counts, and so does an octopus merge.
 
 The age of the merge base is information, not a rule. A branch cut today from a base that last moved a month ago has a month-old merge base and is 0 commits behind.
 

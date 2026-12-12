@@ -97,11 +97,18 @@ export function outsideParents(commits: readonly BaseCommit[]): string[] {
   return [...new Set(parents.filter((parent) => !onBase.has(parent)))];
 }
 
-export function countMergeOnly(
+export function mergeOnlyCandidates(
   commits: readonly BaseCommit[],
   treeOf: ReadonlyMap<string, string>
-): number {
+): BaseCommit[] {
   return commits.filter((commit) =>
     commit.parents.some((parent) => treeOf.get(parent) === commit.tree)
-  ).length;
+  );
+}
+
+export function keepsEveryParent(commit: BaseCommit, mergedTree: string | undefined): boolean {
+  if (commit.parents.length === 1) {
+    return true;
+  }
+  return commit.parents.length === 2 && mergedTree === commit.tree;
 }
