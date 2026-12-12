@@ -1,4 +1,26 @@
 export { FENCE_NOTE, FENCE_TAG, fenceUntrusted, type FenceOptions } from './fence.ts';
+export { canonicalJson, type JsonObject, type JsonValue } from './json.ts';
+export {
+  OutputSchemaError,
+  toolResult,
+  type TextBlock,
+  type ToolResult,
+  type ToolResultInput,
+} from './result.ts';
+export type {
+  StandardSchemaIssue,
+  StandardSchemaProps,
+  StandardSchemaResult,
+  StandardSchemaV1,
+} from './standard-schema.ts';
+export {
+  MAX_SUMMARY_LENGTH,
+  Summary,
+  summary,
+  Trusted,
+  trusted,
+  type SummaryValue,
+} from './summary.ts';
 export {
   DEFAULT_MAX_UNTRUSTED_BYTES,
   hasHiddenCharacters,
