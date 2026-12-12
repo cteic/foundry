@@ -41,6 +41,11 @@ function runJob(client: Client, job: string, call: { cap: number; key: string })
   });
 }
 
+async function budget(client: Client): Promise<unknown> {
+  const result = await client.callTool({ name: 'budget_status', arguments: {} });
+  return result.structuredContent;
+}
+
 function status(result: Awaited<ReturnType<typeof runJob>>): unknown {
   const content: unknown = result.structuredContent;
   return isRecord(content) ? content.status : undefined;
@@ -71,8 +76,8 @@ describe('spending server', () => {
     );
 
     expect(results.filter((result) => status(result) === 'done')).toHaveLength(10);
-    expect(world.meter.runs).toHaveLength(10);
-    expect(world.options.ledger.snapshot().sessionSpent).toBe(1_000n);
+    expect(world.meter.charged()).toBe(1_000n);
+    expect(await budget(client)).toMatchObject({ sessionSpent: '1000', available: '0' });
   });
 
   it('runs once for the same key sent twice at the same time', async () => {
@@ -84,7 +89,7 @@ describe('spending server', () => {
       runJob(client, 'charge-40', { cap: 100, key: 'same-key-1' }),
     ]);
 
-    expect(world.meter.runs).toEqual(['same-key-1']);
+    expect(world.meter.charged()).toBe(40n);
     expect(first.structuredContent).toEqual(second.structuredContent);
   });
 
@@ -93,12 +98,12 @@ describe('spending server', () => {
     const client = await connect(world);
 
     const lost = await runJob(client, 'lost', { cap: 300, key: 'lost-key-1' });
-    const before = world.options.ledger.snapshot();
+    const before = await budget(client);
     await client.callTool({ name: 'check_job', arguments: { idempotency_key: 'lost-key-1' } });
 
     expect(status(lost)).toBe('outcome_unknown');
-    expect(before).toMatchObject({ sessionSpent: 300n, unsettled: ['lost-key-1'] });
-    expect(world.options.ledger.snapshot()).toMatchObject({ sessionSpent: 250n, unsettled: [] });
+    expect(before).toMatchObject({ sessionSpent: '300', unsettled: ['lost-key-1'] });
+    expect(await budget(client)).toMatchObject({ sessionSpent: '250', unsettled: [] });
   });
 
   it('refuses a charge above the threshold when the client cannot ask the person', async () => {
@@ -108,8 +113,8 @@ describe('spending server', () => {
     const result = await runJob(client, 'charge-600', { cap: 900, key: 'no-ask-key' });
 
     expect(result.isError).toBe(true);
-    expect(world.meter.runs).toEqual([]);
-    expect(world.options.ledger.available()).toBe(1_000n);
+    expect(world.meter.charged()).toBe(0n);
+    expect(await budget(client)).toMatchObject({ available: '1000', sessionSpent: '0' });
   });
 
   it.each([
@@ -137,7 +142,7 @@ describe('spending server', () => {
     const result = await runJob(client, 'charge-100', { cap: 100, key: 'crash-key-1' });
 
     expect(result.structuredContent).toMatchObject({ refusal: { reason: 'outcome_unknown' } });
-    expect(restarted.meter.runs).toEqual([]);
+    expect(restarted.meter.charged()).toBe(0n);
   });
 
   it('leaves no secret in the transcript or the audit log', async () => {
