@@ -1,9 +1,14 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 
 import { corsHeaders, guardRequest, type HttpGuardOptions } from './http.ts';
 import { createFixedWindowLimiter } from './rate-limit.ts';
 
-const options: HttpGuardOptions = { origins: ['https://app.example'], maxBodyBytes: 64 };
+const options: HttpGuardOptions = {
+  hosts: ['mcp.example'],
+  origins: ['https://app.example'],
+  maxBodyBytes: 64,
+};
 
 function post(
   body: string | ReadableStream<Uint8Array>,
@@ -24,6 +29,46 @@ describe('guardRequest', () => {
     const outcome = await guardRequest(post('{}', { origin: 'https://evil.example' }), options);
 
     expect(outcome.ok || outcome.response.status).toBe(403);
+  });
+
+  it('refuses a Host it does not know, even with no Origin', async () => {
+    const rebound = new Request('http://127.0.0.1:3000/mcp', {
+      headers: { host: 'attacker.example:3000' },
+    });
+    const local: HttpGuardOptions = { ...options, hosts: ['localhost', '127.0.0.1'] };
+
+    const outcome = await guardRequest(rebound, local);
+
+    expect(outcome.ok || outcome.response.status).toBe(403);
+  });
+
+  it('passes a Host on the allow-list, whatever its port', async () => {
+    const request = new Request('http://localhost:3000/mcp', {
+      headers: { host: 'LOCALHOST:3000' },
+    });
+    const local: HttpGuardOptions = { ...options, hosts: ['localhost', '127.0.0.1'] };
+
+    const outcome = await guardRequest(request, local);
+
+    expect(outcome.ok).toBe(true);
+  });
+
+  it('refuses an oversized clone without waiting for its unread twin', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(40));
+      },
+    });
+    const original = post(stream);
+    const clone = original.clone();
+
+    const outcome = await Promise.race([
+      guardRequest(clone, options),
+      delay(1_000).then(() => 'still waiting'),
+    ]);
+
+    expect(typeof outcome === 'object' && (outcome.ok || outcome.response.status)).toBe(413);
+    await original.body?.cancel();
   });
 
   it('refuses a body over the cap even without Content-Length', async () => {
@@ -79,5 +124,29 @@ describe('corsHeaders', () => {
       corsHeaders(request, { ...options, origins: 'any' })['Access-Control-Allow-Origin']
     ).toBe('*');
     expect(corsHeaders(request, options)).toEqual({});
+  });
+});
+
+describe('createFixedWindowLimiter', () => {
+  it('stays fast with many live callers and keeps each count', () => {
+    const limiter = createFixedWindowLimiter({ limit: 1, windowMs: 60_000, clock: () => 0 });
+    const started = performance.now();
+
+    for (let index = 0; index < 40_000; index += 1) limiter.take(`caller-${String(index)}`);
+
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(limiter.take('caller-0').isAllowed).toBe(false);
+  });
+
+  it('starts a new window for a caller once the old one ends', () => {
+    let now = 0;
+    const limiter = createFixedWindowLimiter({ limit: 1, windowMs: 1_000, clock: () => now });
+    limiter.take('a');
+    limiter.take('b');
+    now = 1_000;
+
+    expect(limiter.take('a').isAllowed).toBe(true);
+    expect(limiter.take('a').isAllowed).toBe(false);
+    expect(limiter.take('b').isAllowed).toBe(true);
   });
 });
