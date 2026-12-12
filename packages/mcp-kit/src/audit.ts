@@ -20,13 +20,15 @@ export function createAuditLog(options: AuditLogOptions): AuditLog {
   const clock = options.clock ?? (() => new Date());
   return {
     record(event, fields = {}) {
-      const entry = { at: clock().toISOString(), event, ...redactKeys(fields, 0) };
-      const line = options.secrets.redact(JSON.stringify(entry, jsonSafe));
-      if (options.secrets.findIn(line).length > 0) {
-        options.sink.write(JSON.stringify({ at: entry.at, event: 'redaction_failed' }));
+      const at = clock().toISOString();
+      const entry = { at, event, ...redactKeys(fields, 0) };
+      const line = JSON.stringify(options.secrets.redactValue(entry));
+      if (options.secrets.findIn(line).length === 0) {
+        options.sink.write(line);
         return;
       }
-      options.sink.write(line);
+      const failure = JSON.stringify({ at, event: 'redaction_failed' });
+      if (options.secrets.findIn(failure).length === 0) options.sink.write(failure);
     },
   };
 }
@@ -35,21 +37,20 @@ function redactKeys(value: Record<string, unknown>, depth: number): Record<strin
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,
-      SECRET_KEY_PATTERN.test(key) ? '[redacted]' : redactValue(item, depth + 1),
+      SECRET_KEY_PATTERN.test(key) ? '[redacted]' : redactValue(item, depth + 1, key),
     ])
   );
 }
 
-function redactValue(value: unknown, depth: number): unknown {
+function redactValue(value: unknown, depth: number, key = ''): unknown {
   if (depth > MAX_DEPTH) return '[too deep]';
   if (value instanceof Error) return { name: value.name };
-  if (Array.isArray(value)) return value.map((item: unknown) => redactValue(item, depth + 1));
-  if (typeof value === 'object' && value !== null && !(value instanceof Date)) {
-    return redactKeys(Object.fromEntries(Object.entries(value)), depth);
+  if (typeof value === 'function') return undefined;
+  if (typeof value !== 'object' || value === null) return value;
+  if ('toJSON' in value && typeof value.toJSON === 'function') {
+    const normalised: unknown = Reflect.apply(value.toJSON, value, [key]);
+    return redactValue(normalised, depth + 1);
   }
-  return value;
-}
-
-function jsonSafe(_key: string, value: unknown): unknown {
-  return typeof value === 'bigint' ? value.toString() : value;
+  if (Array.isArray(value)) return value.map((item: unknown) => redactValue(item, depth + 1));
+  return redactKeys(Object.fromEntries(Object.entries(value)), depth);
 }
