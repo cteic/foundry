@@ -3,6 +3,14 @@ import { dirname } from 'node:path';
 
 import type { AuditSink } from './audit.ts';
 
+export { JournalLockedError } from './file-lock.ts';
+export {
+  JournalCorruptError,
+  openFileJournal,
+  type FileJournal,
+  type FileJournalOptions,
+} from './file-journal.ts';
+
 export function fileAuditSink(path: string): AuditSink {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   return {
