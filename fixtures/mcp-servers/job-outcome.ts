@@ -18,6 +18,7 @@ export const refusals = defineCodes([
   'confirmation_declined',
   'confirmation_unavailable',
   'outcome_unknown',
+  'not_sent',
 ]);
 
 export type RefusalCode = (typeof refusals.codes)[number];
