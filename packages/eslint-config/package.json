@@ -1,6 +1,6 @@
 {
   "name": "@cteic/eslint-config",
-  "version": "3.0.2",
+  "version": "3.1.0",
   "description": "Shared ESLint flat config for cteic projects",
   "license": "MIT",
   "type": "module",

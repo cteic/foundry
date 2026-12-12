@@ -1,6 +1,6 @@
 {
   "name": "@cteic/playwright-config",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shared Playwright config for cteic projects, with visual regression defaults, an axe accessibility check and a Gherkin (BDD) preset",
   "license": "MIT",
   "type": "module",
