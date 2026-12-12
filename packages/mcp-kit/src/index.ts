@@ -1,4 +1,11 @@
+export { parseAmount, minAmount, toSmallestUnit, type Amount } from './amount.ts';
 export { createAuditLog, type AuditLog, type AuditLogOptions, type AuditSink } from './audit.ts';
+export {
+  isBudgetRecord,
+  utcDay,
+  type BudgetRecord,
+  type ReleaseEvidence,
+} from './budget-records.ts';
 export {
   defineCodes,
   toolError,
@@ -10,6 +17,7 @@ export {
 } from './codes.ts';
 export { FENCE_NOTE, FENCE_TAG, fenceUntrusted, type FenceOptions } from './fence.ts';
 export { canonicalJson, type JsonObject, type JsonValue } from './json.ts';
+export { memoryJournal, type Journal, type MemoryJournal } from './journal.ts';
 export {
   OutputSchemaError,
   toolResult,
