@@ -2,7 +2,7 @@
 
 Guard rails for MCP servers: the parts that are easy to get wrong and expensive when they go wrong. Third-party text is fenced and kept out of the server's own sentences. Secrets never reach a log. A budget is reserved before the first `await`, so parallel calls cannot overspend it. A repeated idempotency key never acts twice.
 
-The kit has no runtime dependencies and does not import the MCP SDK. Its results have the MCP `CallToolResult` shape and its test transport has the SDK `Transport` shape, so it works with `@modelcontextprotocol/server` v2 and `@modelcontextprotocol/sdk` v1. [agents/mcp.md](../../agents/mcp.md) holds the rules this package encodes.
+The kit has no runtime dependencies and does not import the MCP SDK. Its results have the MCP `CallToolResult` shape and its test transport has the SDK `Transport` shape, so it works with `@modelcontextprotocol/server` v2 and `@modelcontextprotocol/sdk` v1.
 
 ```ts
 import { sanitiseUntrusted, summary, toolResult, trusted } from '@cteic/mcp-kit';
@@ -51,7 +51,7 @@ pnpm add @cteic/mcp-kit
 | `BudgetLedger`                                                 | Per-call, per-session and per-period limits; the tightest wins                               |
 | `IdempotencyStore`                                             | `begin(key, args)` returns `started`, `in_flight`, `done`, `unresolved` or `conflict`        |
 | `parseAmount(value)` / `toSmallestUnit(whole, perWhole)`       | Exact integer amounts; a fraction is `undefined` or a `RangeError`, never rounded            |
-| `guardRequest(request, options)` / `corsHeaders`               | Origin allow-list, capped body read, per-caller rate limit for Streamable HTTP               |
+| `guardRequest(request, options)` / `corsHeaders`               | Host and Origin allow-lists, capped body read, per-caller rate limit for Streamable HTTP     |
 | `createFixedWindowLimiter(options)`                            | An in-process rate limiter behind the `RateLimiter` interface                                |
 | `memoryJournal()` / `openFileJournal(options)` (`/node`)       | Synchronous record storage for the ledger and the idempotency store                          |
 | `connectInMemory` / `createTranscript` (`/testing`)            | Runs an SDK server against an SDK client in memory and records every message, redacted       |
@@ -69,5 +69,3 @@ try {
   reserved.reservation.markUnknown();
 }
 ```
-
-`fixtures/mcp-servers` in this repo holds a read-only server and a spending server built this way, each tested at the protocol level with the official v2 client on both 2025-11-25 and 2026-07-28.

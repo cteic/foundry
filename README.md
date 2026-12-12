@@ -174,7 +174,7 @@ A typed loader for Go programs compiled to WebAssembly, in the browser and in No
 
 ### `@cteic/mcp-kit`
 
-Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. [agents/mcp.md](agents/mcp.md) holds the rules. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
+Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
 
 ### `@cteic/page-weight`
 
