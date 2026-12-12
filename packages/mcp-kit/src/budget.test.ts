@@ -150,6 +150,57 @@ describe('BudgetLedger', () => {
     expect(ledger.snapshot().sessionSpent).toBe(150n);
   });
 
+  it('fails closed after a journal write fails, keeping the spend it was told', () => {
+    const journal = memoryJournal<BudgetRecord>();
+    let isBroken = false;
+    const { ledger } = createLedger({
+      limits: { perCall: 1_000n, perSession: 1_000n, perPeriod: 1_000n },
+      journal: {
+        entries: journal.entries,
+        load: journal.load,
+        append: (record) => {
+          if (isBroken) throw new Error('disk full');
+          journal.append(record);
+        },
+      },
+    });
+    const result = ledger.reserve({ key: 'call-1', amount: 100n });
+    if (!result.ok) throw new Error('expected a reservation');
+    isBroken = true;
+
+    expect(() => {
+      result.reservation.commit(150n);
+    }).toThrow('disk full');
+    isBroken = false;
+
+    expect(ledger.snapshot().sessionSpent).toBe(150n);
+    expect(ledger.available()).toBe(0n);
+    expect(() => ledger.reserve({ key: 'call-2', amount: 900n })).toThrow(/journal write failed/);
+  });
+
+  it('reports one period in a snapshot taken as the day turns', () => {
+    let now = new Date('2026-12-08T23:59:59Z');
+    let isTurning = false;
+    const ledger = new BudgetLedger({
+      limits: { perCall: 5_000n, perSession: 5_000n, perPeriod: 1_000n },
+      sessionId: 'session-a',
+      clock: () => {
+        const read = now;
+        if (isTurning) now = new Date('2026-12-09T00:00:01Z');
+        return read;
+      },
+    });
+    const result = ledger.reserve({ key: 'call-1', amount: 900n });
+    if (!result.ok) throw new Error('expected a reservation');
+    result.reservation.commit(900n);
+    isTurning = true;
+
+    const snapshot = ledger.snapshot();
+
+    expect(snapshot.periodSpent).toBe(900n);
+    expect(snapshot.available).toBe(100n);
+  });
+
   it('counts other sessions in the period budget but not in this session', () => {
     const journal = memoryJournal<BudgetRecord>([
       {
