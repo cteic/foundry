@@ -517,7 +517,9 @@ jobs:
     uses: cteic/foundry/.github/workflows/secrets.yml@<commit sha>
 ```
 
-Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one.
+Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one. A `.gitleaks.toml` replaces the default rules, so one that only adds an allowlist turns detection off. Start it with `[extend]` and `useDefault = true` to keep the defaults.
+
+The scan reads each merge commit as the difference from a clean merge of its parents, so a secret added while resolving a conflict fails the check.
 
 ### Measurement workflows
 
