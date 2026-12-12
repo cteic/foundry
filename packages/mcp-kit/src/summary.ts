@@ -20,12 +20,19 @@ export function trusted(value: string): Trusted {
 
 export type SummaryValue = number | bigint | boolean | Trusted;
 
-export class Summary {
-  readonly text: string;
+const SUMMARY_KEY = Symbol('summary');
 
-  constructor(text: string) {
+export class Summary {
+  readonly #text: string;
+
+  constructor(key: symbol, text: string) {
+    if (key !== SUMMARY_KEY) throw new TypeError('build a Summary with the summary tag');
     assertSummaryText(text);
-    this.text = text;
+    this.#text = text;
+  }
+
+  get text(): string {
+    return this.#text;
   }
 }
 
@@ -37,7 +44,7 @@ export function summary(parts: TemplateStringsArray, ...values: SummaryValue[]):
   values.forEach((value, index) => {
     text += String(value) + (parts[index + 1] ?? '');
   });
-  return new Summary(text);
+  return new Summary(SUMMARY_KEY, text);
 }
 
 function assertSummaryText(text: string): void {
