@@ -88,8 +88,9 @@ jobs:
 
           Fix the advisories in the run log, then close this issue. A later failure comments here while the issue is open."
           number="$(
-            gh issue list --state open --limit 1000 --json number,title |
-              jq --raw-output --arg title "$TITLE" 'map(select(.title == $title)) | .[0].number // empty'
+            gh api --paginate --slurp "repos/$GH_REPO/issues?state=open&per_page=100" |
+              jq --raw-output --arg title "$TITLE" \
+                'add // [] | map(select(.pull_request == null and .title == $title)) | .[0].number // empty'
           )"
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"
