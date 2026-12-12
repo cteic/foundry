@@ -212,8 +212,13 @@ jobs:
           ARCHIVE: ${{ runner.temp }}/baselines/baselines.tar
         run: |
           set -euo pipefail
-          if tar -tvf "$ARCHIVE" | cut -c1 | grep -qv -- '-'; then
+          types="$(tar -tvf "$ARCHIVE" | cut -c1)"
+          if grep -qv -- '-' <<< "$types"; then
             echo '::error::The baselines archive holds something other than plain files.'
+            exit 1
+          fi
+          if [ -n "$(find . -type l -print -quit)" ]; then
+            echo '::error::The checkout holds a symlink, so tar could write through it. Refusing to unpack the baselines.'
             exit 1
           fi
           while IFS= read -r path; do
@@ -246,6 +251,9 @@ jobs:
           MESSAGE: ${{ inputs.commit-message }}
         run: |
           set -euo pipefail
+          # Untrusted baselines were unpacked into this checkout, so git must
+          # not run a program that .git/config names while TOKEN is set.
+          git() { command git -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"; }
           git config user.name "$OWNER_NAME"
           git config user.email "$OWNER_EMAIL"
           git add --all -- "$WORKDIR"
