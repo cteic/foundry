@@ -465,7 +465,7 @@ The other PR rules live in their own workflows: [Commit check](#commit-check) ch
 pnpm dlx degit cteic/foundry/templates/github .github --force
 ```
 
-`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present.
+`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present. If the repo already has a `CODEOWNERS`, copy its path owners into the new file before you commit, or those owners stop being required reviewers.
 
 ### Workflow lint
 

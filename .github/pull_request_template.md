@@ -6,4 +6,4 @@
 
 ## Linked issue
 
-<!-- Closes CTE-123 closes it on merge. Refs CTE-123 links without closing. Type: chore for work with no issue. -->
+<!-- Closes CTE-<number> closes it on merge. Refs CTE-<number> links without closing. Type: chore for work with no issue. -->

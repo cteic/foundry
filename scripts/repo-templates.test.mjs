@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,4 +36,21 @@ test('the PR template holds exactly the two sections the standards ask for', () 
 
 test('the PR template has no Test Plan section', () => {
   assert.doesNotMatch(read('templates/github/pull_request_template.md'), /test plan/i);
+});
+
+test('an unedited PR template does not pass the Linked issue check', () => {
+  const workflow = parse(read('.github/workflows/pr-checks.yml'));
+  const step = workflow.jobs['issue-link'].steps.find(
+    ({ name }) => name === 'Check the PR body links an issue'
+  );
+  const run = spawnSync('bash', ['-c', step.run], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PR_BODY: read('templates/github/pull_request_template.md'),
+      PREFIX: 'CTE',
+      ALLOW_TYPE_TAG: 'true',
+    },
+  });
+  assert.equal(run.status, 1, run.stdout);
 });
