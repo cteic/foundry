@@ -15,6 +15,9 @@ export interface Sentence {
   // The last source line of the sentence, set when lines that hold only code
   // or markup follow it in the same paragraph.
   endLine?: number;
+  // The sentence's position in the text, so two sentences with the same words
+  // stay apart.
+  index?: number;
 }
 
 export interface ProseHit {
@@ -24,7 +27,14 @@ export interface ProseHit {
   excerpt: string;
   // The whole sentence, cleaned of Markdown, with its first and last lines.
   // Absent on the tells check, which measures the changed text as a whole.
-  sentence?: { text: string; line: number; lastLine: number };
+  sentence?: SentenceSpan;
+}
+
+export interface SentenceSpan {
+  text: string;
+  line: number;
+  lastLine: number;
+  index: number;
 }
 
 export interface ProseOptions {
@@ -42,7 +52,7 @@ const heading = /^\s{0,3}#{1,6}\s+/;
 // HTML blocks and link definitions.
 const skippedLine = /^(?:\s*>|\s*\||\s*<|\s*\[[^\]]+\]:\s)/;
 const abbreviations = /\b(?:e\.g|i\.e|etc|vs|cf|approx|no|Mr|Ms|Dr|St)\.$/i;
-const sentenceEnd = /[.!?]+["')\]]*(?=\s|$)/g;
+const sentenceEnd = /[.!?]+["'’”)\]]*(?=\s|$)/g;
 
 function clean(text: string): string {
   return text
@@ -215,12 +225,25 @@ function lineAt(sentence: Sentence, index: number): number {
   return sentence.lineOf[index] ?? sentence.lineOf[0] ?? 1;
 }
 
-function whole(sentence: Sentence): { text: string; line: number; lastLine: number } {
+function whole(sentence: Sentence): SentenceSpan {
   return {
     text: sentence.text,
     line: lineAt(sentence, 0),
     lastLine: sentence.endLine ?? lineAt(sentence, sentence.lineOf.length - 1),
+    index: sentence.index ?? 0,
   };
+}
+
+// A sentence touches a change on any line of its source span, including lines
+// of code after it that hold no words of its own.
+function touchesChange(sentence: Sentence, isChanged: (line: number) => boolean): boolean {
+  const { line, lastLine } = whole(sentence);
+  for (let current = line; current <= lastLine; current += 1) {
+    if (isChanged(current)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function wordHits(sentence: Sentence): ProseHit[] {
@@ -252,7 +275,9 @@ export function checkText(
   isChanged: (line: number) => boolean,
   options: ProseOptions
 ): ProseHit[] {
-  const changed = sentences(text).filter((sentence) => sentence.lineOf.some(isChanged));
+  const changed = sentences(text)
+    .map((sentence, index) => ({ ...sentence, index }))
+    .filter((sentence) => touchesChange(sentence, isChanged));
   const perSentence = changed.flatMap((sentence) => {
     const words = countWords(sentence.text);
     const long =

@@ -40,7 +40,7 @@ export {
 export type { CreditPattern, ProsePattern, Scope } from './patterns.ts';
 export { visibleLines } from './markdown-lines.ts';
 export { checkText, countWords, paragraphs, sentences } from './prose.ts';
-export type { ProseHit, ProseOptions, Sentence } from './prose.ts';
+export type { ProseHit, ProseOptions, Sentence, SentenceSpan } from './prose.ts';
 export { formatReport } from './report.ts';
 export type { Report, RuleResult, RuleStatus } from './report.ts';
 export {

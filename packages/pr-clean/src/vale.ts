@@ -160,7 +160,7 @@ interface ValeRun {
 }
 
 function runVale({ binary, config, level, cwd, files }: ValeRun): string {
-  const args = ['--config', config, `--minAlertLevel=${level}`, '--output=JSON', ...files];
+  const args = ['--config', config, `--minAlertLevel=${level}`, '--output=JSON', '--', ...files];
   const result = spawnSync(binary, args, {
     cwd,
     encoding: 'utf8',

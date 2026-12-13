@@ -57,7 +57,7 @@ function fakeVale(): string {
     `#!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 const level = process.argv.find((arg) => arg.startsWith('--minAlertLevel='))?.split('=')[1];
-const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--') && !arg.endsWith('.ini'));
+const files = process.argv.slice(process.argv.indexOf('--') + 1);
 const report = Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8').split('\\n').filter(Boolean).map((_text, index) => ({ Line: index + 1, Check: 'Fake.Rule', Message: 'flagged at ' + level, Severity: 'error', Match: 'x' }))]));
 process.stdout.write(JSON.stringify(report));
 process.exitCode = 1;
@@ -173,6 +173,16 @@ describe('pr-clean-vale with a stand-in Vale', () => {
 
     expect(result.stdout).toContain('no changed prose files');
     expect(result.code).toBe(0);
+  });
+
+  it('checks a file whose name starts with a hyphen', () => {
+    write('-dash.md', 'New line.\n');
+    commitAll('docs: add a file');
+
+    const result = check('--base', 'main', '--vale', fakeVale());
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('-dash.md:1  Fake.Rule');
   });
 
   it('passes the alert level to Vale', () => {

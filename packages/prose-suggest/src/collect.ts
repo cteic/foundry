@@ -56,7 +56,7 @@ export function flagSentences({
       continue;
     }
     const { line, lastLine } = hit.sentence;
-    const key = `${String(line)}:${hit.sentence.text}`;
+    const key = String(hit.sentence.index);
     const flagged = bySentence.get(key) ?? {
       place: placeOf(line),
       sentence: hit.sentence.text,

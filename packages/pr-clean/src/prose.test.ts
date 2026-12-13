@@ -109,6 +109,18 @@ describe('sentences', () => {
     expect(hit?.sentence).toMatchObject({ line: 1, lastLine: 2 });
   });
 
+  it('checks a sentence when only a line of code after it changed', () => {
+    expect(checks('Simply run\n`pnpm test`\n', (line) => line === 2)).toEqual(['filler:1']);
+    expect(checks('It just works.\n\nNew.\n`code`\n', (line) => line === 4)).toEqual([]);
+  });
+
+  it('ends a sentence before a typographic closing quote', () => {
+    const text = '\u201cIt is just fine.\u201d\nChanged sentence here.\n';
+
+    expect(sentences(text)).toHaveLength(2);
+    expect(checks(text, (line) => line === 2)).toEqual([]);
+  });
+
   it('handles a line longer than the function argument limit', () => {
     const text = `${'a'.repeat(300_000)}.\n\nNew text.\n`;
 

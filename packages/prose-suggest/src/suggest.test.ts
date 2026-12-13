@@ -50,6 +50,18 @@ describe('flagSentences', () => {
     expect(item?.source).toBe('Simply run\n`pnpm test`');
   });
 
+  it('keeps two sentences with the same words apart', () => {
+    const items = flagSentences({
+      text: '[Alpha](https://a.test) simply works. [Alpha](https://b.test) simply works.\n',
+      isChanged: () => true,
+      maxSentenceWords: 25,
+      placeOf: place,
+    });
+
+    expect(items).toHaveLength(2);
+    expect(items.map((item) => item.problems.length)).toEqual([1, 1]);
+  });
+
   it('skips sentences on unchanged lines', () => {
     expect(
       flagSentences({
