@@ -6,7 +6,7 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
 | Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                                    |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                                                  |
 | Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
 | CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
 
@@ -171,6 +171,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 ### `@cteic/go-wasm`
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
+
+### `@cteic/mcp-kit`
+
+Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. [agents/mcp.md](agents/mcp.md) holds the rules. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
 
 ### `@cteic/page-weight`
 
@@ -448,9 +452,27 @@ jobs:
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
-### Action pins
+### Workflow lint
 
-`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
+`scripts/check-workflows.mjs` fails on three workflow mistakes. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-workflows.mjs <path>`.
+
+| Rule                | Fails when                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `unpinned-action`   | A workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch                                 |
+| `missing-timeout`   | A job with `runs-on` has no `timeout-minutes`. A job that calls a reusable workflow is exempt                                |
+| `broad-permissions` | Any level sets `write-all` or `read-all`, the workflow grants a write scope to every job, or a job has no token scope at all |
+
+Pin each action to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. The pin rule reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. `scripts/fixtures/workflows/` holds one workflow per rule that must fail, plus one that must pass.
+
+CI also runs [zizmor](https://docs.zizmor.sh) on every workflow and fails on a medium or higher finding, such as an input spliced into a `run:` script. A reusable workflow passes each command input to the shell through `env`, never as `run: ${{ inputs.command }}`.
+
+### Required checks
+
+Branch protection requires one check for the CI jobs: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+
+The gate replaces only the jobs it waits on. Checks from other workflows, such as `commit-check / Commit messages`, `pr-clean / PR clean` and `pr-checks / Linked issue`, stay required on their own.
+
+The reusable `checks.yml` installs with `pnpm install --frozen-lockfile --ignore-scripts` by default. A repo whose install needs a lifecycle script sets `install-command`.
 
 ### Decision records
 
