@@ -5,7 +5,7 @@ Fails when a change is too big to review, and says how to split it. It runs as a
 ```text
 pr-size: FAIL
   612 changed lines of 499 allowed
-  6 changed files of 9 allowed
+  9 changed files of 9 allowed
   base origin/HEAD (18fc314)
 
   lines  added  deleted  file
@@ -15,7 +15,7 @@ pr-size: FAIL
 
 Not counted: 1 file, 310 lines (generated or excluded). --json lists them.
 
-Over the limit by 212 lines. Too big to review in one pass.
+Over the limit by 113 lines. Too big to review in one pass.
 Split it by directory, one pull request per group:
 
   lines  files  directory
