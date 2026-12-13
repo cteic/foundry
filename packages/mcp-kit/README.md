@@ -2,7 +2,7 @@
 
 Guard rails for MCP servers: the parts that are easy to get wrong and expensive when they go wrong. Third-party text is fenced and kept out of the server's own sentences. Secrets never reach a log. A budget is reserved before the first `await`, so parallel calls cannot overspend it. A repeated idempotency key never acts twice.
 
-The kit has no runtime dependencies and does not import the MCP SDK. Its results have the MCP `CallToolResult` shape and its test transport has the SDK `Transport` shape, so it works with `@modelcontextprotocol/server` v2 and `@modelcontextprotocol/sdk` v1.
+The kit has no runtime dependencies and does not import the MCP SDK. Its results have the MCP `CallToolResult` shape and its test transport has the SDK `Transport` shape, so it works with `@modelcontextprotocol/server` v2 and `@modelcontextprotocol/sdk` v1. [agents/mcp.md](../../agents/mcp.md) holds the rules this package encodes.
 
 ```ts
 import { sanitiseUntrusted, summary, toolResult, trusted } from '@cteic/mcp-kit';
@@ -69,3 +69,5 @@ try {
   reserved.reservation.markUnknown();
 }
 ```
+
+`fixtures/mcp-servers` in this repo holds a read-only server and a spending server built this way, each tested at the protocol level with the official v2 client on both 2025-11-25 and 2026-07-28.
