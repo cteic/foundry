@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -12,6 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workflow = parse(readFileSync(join(root, '.github/workflows/pr-checks.yml'), 'utf8'));
 const job = workflow.jobs.size;
 const step = job.steps.find(({ name }) => name === 'Check the PR size');
+const override = job.steps.find(({ name }) => name === 'Find who added the override label');
 
 function git(cwd, ...args) {
   execFileSync('git', args, {
@@ -128,6 +136,69 @@ test('a broken base is an error, not an override', () => {
     },
   });
   assert.equal(run.status, 2);
+});
+
+function labelActor(events) {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-size-override-'));
+  const eventsFile = join(dir, 'events.json');
+  writeFileSync(eventsFile, JSON.stringify(events));
+  const gh = join(dir, 'gh');
+  writeFileSync(
+    gh,
+    [
+      '#!/usr/bin/env bash',
+      'while [ "$#" -gt 0 ]; do',
+      '  if [ "$1" = "--jq" ]; then filter="$2"; fi',
+      '  shift',
+      'done',
+      'jq -r "$filter" "$EVENTS_FILE"',
+    ].join('\n')
+  );
+  chmodSync(gh, 0o755);
+  const output = join(dir, 'output');
+  writeFileSync(output, '');
+  const run = spawnSync('bash', ['-c', override.run], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${dir}:${process.env.PATH}`,
+      EVENTS_FILE: eventsFile,
+      GITHUB_OUTPUT: output,
+      REPO: 'cteic/example',
+      NUMBER: '1',
+      LABEL: 'large-pr-approved',
+    },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  return readFileSync(output, 'utf8');
+}
+
+function labelEvent(event, login, name = 'large-pr-approved') {
+  return { event, actor: { login }, label: { name } };
+}
+
+test('the override actor is whoever added the label last', () => {
+  assert.equal(
+    labelActor([
+      labelEvent('labeled', 'someone-else'),
+      labelEvent('unlabeled', 'someone-else'),
+      labelEvent('labeled', 'pete-watters'),
+      labelEvent('labeled', 'pete-watters', 'other-label'),
+    ]),
+    'actor=pete-watters\n'
+  );
+});
+
+test('a label removed after an approver added it gives no override actor', () => {
+  assert.equal(
+    labelActor([labelEvent('labeled', 'pete-watters'), labelEvent('unlabeled', 'someone-else')]),
+    'actor=\n'
+  );
+});
+
+test('the size job measures the PR head, not the merge commit', () => {
+  const checkout = job.steps.find(({ with: inputs }) => inputs?.path === 'repo');
+  assert.equal(checkout.with.ref, '${{ github.event.pull_request.head.sha }}');
 });
 
 test('the size job skips bots and release PRs and reads only what it needs', () => {

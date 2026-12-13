@@ -83,6 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           path: repo
           fetch-depth: 0
           persist-credentials: false
@@ -118,8 +119,12 @@ jobs:
           LABEL: ${{ inputs.size-override-label }}
         run: |
           set -euo pipefail
-          actor=$(gh api --paginate "repos/$REPO/issues/$NUMBER/events" \
-            --jq '.[] | select(.event == "labeled" and .label.name == env.LABEL) | .actor.login' | tail -n 1)
+          last=$(gh api --paginate "repos/$REPO/issues/$NUMBER/events" \
+            --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == env.LABEL) | "\(.event) \(.actor.login)"' | tail -n 1)
+          actor=""
+          if [[ "$last" == "labeled "* ]]; then
+            actor="${last#labeled }"
+          fi
           printf 'actor=%s\n' "$actor" >> "$GITHUB_OUTPUT"
       - name: Check the PR size
         working-directory: repo
