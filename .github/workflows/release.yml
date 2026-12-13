@@ -30,16 +30,18 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # A changeset for a private package versions nothing, because private
+      # packages are not versioned, so count releases rather than files.
       - name: Check for pending changesets
         id: pending
         run: |
-          if find .changeset -maxdepth 1 -name '*.md' ! -name README.md | grep -q .; then
+          pnpm exec changeset status --output="$RUNNER_TEMP/changesets.json"
+          if jq -e '.releases | length > 0' "$RUNNER_TEMP/changesets.json" > /dev/null; then
             echo "found=true" >> "$GITHUB_OUTPUT"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.pending.outputs.found == 'true'
-        run: pnpm install --frozen-lockfile
       - name: Build the presets that format the changelogs
         if: steps.pending.outputs.found == 'true'
         run: pnpm build
