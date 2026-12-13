@@ -6,10 +6,10 @@ inputs:
     description: Ref to compare with. Defaults to the pull request's base branch on origin.
     default: ''
   max-lines:
-    description: Most changed lines allowed. Empty uses the repo config, then 400.
+    description: Most changed lines allowed. Empty uses the repo config, then 499.
     default: ''
   max-files:
-    description: Most changed files allowed. Empty uses the repo config, then 25.
+    description: Most changed files allowed. Empty uses the repo config, then 9.
     default: ''
   warn-at:
     description: Fraction of a limit that triggers a warning. Empty uses the repo config, then 0.8.
