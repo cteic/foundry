@@ -74,6 +74,46 @@ test('a job-level write-all fails even under a read-only workflow', () => {
   );
 });
 
+test('a write-all reached through a YAML alias fails at the alias line', () => {
+  const aliased = [
+    'env:',
+    '  MODE: &broad write-all',
+    'permissions: *broad',
+    'jobs:',
+    '  a:',
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 5',
+    '    steps: []',
+  ].join('\n');
+  assert.deepEqual(
+    lintWorkflow(aliased).map(({ rule, line }) => ({ rule, line })),
+    [{ rule: 'broad-permissions', line: 3 }]
+  );
+});
+
+test('a job-level write-all and a workflow-wide write reached through aliases both fail', () => {
+  const aliased = [
+    'env:',
+    '  MODE: &broad write-all',
+    '  SCOPE: &write write',
+    'permissions:',
+    '  contents: *write',
+    'jobs:',
+    '  a:',
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 5',
+    '    permissions: *broad',
+    '    steps: []',
+  ].join('\n');
+  assert.deepEqual(
+    lintWorkflow(aliased).map(({ rule, line }) => ({ rule, line })),
+    [
+      { rule: 'broad-permissions', line: 5 },
+      { rule: 'broad-permissions', line: 10 },
+    ]
+  );
+});
+
 test('a file that is not valid YAML throws', () => {
   assert.throws(() => lintWorkflow('jobs:\n  a: [\n'), /not valid YAML/);
 });

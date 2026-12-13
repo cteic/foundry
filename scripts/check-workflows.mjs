@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { isMap, isScalar, LineCounter, parseDocument } from 'yaml';
+import { isAlias, isMap, isScalar, LineCounter, parseDocument } from 'yaml';
 
 import { checkRepo as checkPins, findUnpinned } from './check-action-pins.mjs';
 
@@ -13,24 +13,33 @@ function lineOf(lines, node) {
   return lines.linePos(node?.range?.[0] ?? 0).line;
 }
 
-function permissionProblems(lines, node, where) {
+function deref(doc, node) {
+  return isAlias(node) ? node.resolve(doc) : node;
+}
+
+function permissionProblems({ doc, lines }, node, where) {
   if (node === undefined || node === null) return [];
-  if (isScalar(node) && BROAD_PERMISSIONS.has(String(node.value))) {
+  const value = deref(doc, node);
+  if (isScalar(value) && BROAD_PERMISSIONS.has(String(value.value))) {
     return [
       {
         line: lineOf(lines, node),
         rule: 'broad-permissions',
-        message: `${where} sets permissions: ${String(node.value)}. List each scope it needs.`,
+        message: `${where} sets permissions: ${String(value.value)}. List each scope it needs.`,
       },
     ];
   }
   return [];
 }
 
-function topLevelWrites(lines, node) {
-  if (!isMap(node)) return [];
-  return node.items
-    .filter((pair) => isScalar(pair.value) && pair.value.value === 'write')
+function topLevelWrites({ doc, lines }, node) {
+  const value = deref(doc, node);
+  if (!isMap(value)) return [];
+  return value.items
+    .filter((pair) => {
+      const scope = deref(doc, pair.value);
+      return isScalar(scope) && scope.value === 'write';
+    })
     .map((pair) => ({
       line: lineOf(lines, pair.key),
       rule: 'broad-permissions',
@@ -49,25 +58,27 @@ export function lintWorkflow(text, { pins = true } = {}) {
   const problems = pins ? findUnpinned(text).map(unpinned) : [];
 
   const workflowPermissions = doc.get('permissions', true);
-  problems.push(...permissionProblems(lines, workflowPermissions, 'The workflow'));
-  problems.push(...topLevelWrites(lines, workflowPermissions));
+  const context = { doc, lines };
+  problems.push(...permissionProblems(context, workflowPermissions, 'The workflow'));
+  problems.push(...topLevelWrites(context, workflowPermissions));
 
-  const jobs = doc.get('jobs', true);
+  const jobs = deref(doc, doc.get('jobs', true));
   if (isMap(jobs)) {
     for (const pair of jobs.items) {
-      problems.push(...jobProblems(lines, pair, workflowPermissions !== undefined));
+      problems.push(...jobProblems(context, pair, workflowPermissions !== undefined));
     }
   }
   return problems.sort((a, b) => a.line - b.line);
 }
 
-function jobProblems(lines, pair, hasWorkflowPermissions) {
+function jobProblems(context, pair, hasWorkflowPermissions) {
+  const { doc, lines } = context;
   const id = String(pair.key.value);
-  const job = pair.value;
+  const job = deref(doc, pair.value);
   if (!isMap(job)) return [];
   const line = lineOf(lines, pair.key);
   const jobPermissions = job.get('permissions', true);
-  const problems = permissionProblems(lines, jobPermissions, `Job ${id}`);
+  const problems = permissionProblems(context, jobPermissions, `Job ${id}`);
   if (!hasWorkflowPermissions && jobPermissions === undefined) {
     problems.push({
       line,
