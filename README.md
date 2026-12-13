@@ -447,8 +447,10 @@ The other PR rules live in their own workflows: [Commit check](#commit-check) ch
 | `pull_request_template.md` | Opens every PR body with the `## Summary` and `## Linked issue` sections from [agents/pr-standards.md](agents/pr-standards.md) |
 
 ```sh
-pnpm dlx degit cteic/foundry/templates/github .github
+pnpm dlx degit cteic/foundry/templates/github .github --force
 ```
+
+`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present.
 
 ### Action pins
 
