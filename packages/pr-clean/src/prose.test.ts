@@ -86,6 +86,13 @@ describe('sentences', () => {
     expect(checks(text, (line) => line === 4)).toEqual([]);
   });
 
+  it('drops a fenced block that opens on a list marker line', () => {
+    const text = '- ```ts\n  It just works.\n  ```\n- Next item.\n';
+
+    expect(sentences(text).map((sentence) => sentence.text)).toEqual(['Next item.']);
+    expect(checks(text, (line) => line === 2)).toEqual([]);
+  });
+
   it('keeps prose after a comment opener inside inline code', () => {
     const text = 'Document the `<!--` marker. It just works.\n';
 

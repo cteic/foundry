@@ -1,8 +1,9 @@
 // Finds the lines of a Markdown file that can hold prose. Frontmatter, fenced
 // code, literal HTML blocks and HTML comments are hidden.
 
-// Any indentation, so a fence inside a list item counts too.
-const fenceOpen = /^\s*(`{3,}|~{3,})/;
+// Any indentation, so a fence inside a list item counts too, as does a fence
+// that opens on the list marker's own line.
+const fenceOpen = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})/;
 const literalOpen = /^ {0,3}<(pre|script|style|textarea)(?=[\s>]|$)/i;
 
 interface Scan {

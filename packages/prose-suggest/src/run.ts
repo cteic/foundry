@@ -30,8 +30,9 @@ and the pr-clean-allow comment apply. Prints each flagged sentence
 with a suggested rewrite. It never edits a file and always exits 0 when the
 call succeeds, so it is not a CI gate.
 
-Needs ANTHROPIC_API_KEY, or a profile from \`ant auth login\`. The flagged
-sentences are sent to the Anthropic API.
+Needs ANTHROPIC_API_KEY, or a profile from \`ant auth login\`. Each flagged
+sentence and the Markdown lines it sits on are sent to the Anthropic API. Run
+--dry-run first to see exactly what would be sent.
 
 Options:
   --base <ref>              Ref to compare with. Default: origin/HEAD
