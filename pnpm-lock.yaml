@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  cross-spawn@<7.1.0: 7.1.2
-
 packageExtensionsChecksum: sha256-oAfBvUBrPK1srjTB/Fy0nNi6qh7oZNDkMzFmQVJt1A8=
 
 importers:
