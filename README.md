@@ -457,7 +457,9 @@ CI also runs [zizmor](https://docs.zizmor.sh) on every workflow and fails on a m
 
 ### Required checks
 
-Branch protection requires one check per repo: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+Branch protection requires one check for the CI jobs: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+
+The gate replaces only the jobs it waits on. Checks from other workflows, such as `commit-check / Commit messages`, `pr-clean / PR clean` and `pr-checks / Linked issue`, stay required on their own.
 
 The reusable `checks.yml` installs with `pnpm install --frozen-lockfile --ignore-scripts` by default. A repo whose install needs a lifecycle script sets `install-command`.
 
