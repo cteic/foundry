@@ -172,6 +172,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
 
+### `@cteic/motion`
+
+Dependency-free helpers for ambient effects and simple games: a fixed-step loop with a pause control, seeded randomness, season windows and a snowfield that settles on a chart. See [packages/motion/README.md](packages/motion/README.md).
+
 ### `@cteic/page-weight`
 
 CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
