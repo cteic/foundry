@@ -38,6 +38,11 @@ packageExtensions:
       react-native-web:
         optional: true
 
+# cross-spawn 7.0.6 has a critical and a high advisory (GHSA-ghv9-86vm-4v8m,
+# GHSA-m6qr-m48x-3xhh). It reaches the repo through tamagui > react-native.
+overrides:
+  'cross-spawn@7': ^7.1.1
+
 # Native fixtures use injected workspace copies to resolve their own peers.
 # Keep generated runtime files and declarations in sync after each build.
 syncInjectedDepsAfterScripts:
