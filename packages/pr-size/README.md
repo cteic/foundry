@@ -4,8 +4,8 @@ Fails when a change is too big to review, and says how to split it. It runs as a
 
 ```text
 pr-size: FAIL
-  612 changed lines of 400 allowed
-  9 changed files of 25 allowed
+  612 changed lines of 499 allowed
+  6 changed files of 9 allowed
   base origin/HEAD (18fc314)
 
   lines  added  deleted  file
@@ -71,8 +71,8 @@ A glob with no `/` matches the file name in any directory: `*.snap` matches `src
 | Option                | Default       | What it does                                                           |
 | --------------------- | ------------- | ---------------------------------------------------------------------- |
 | `--base <ref>`        | `origin/HEAD` | Ref to compare with. The merge base with `HEAD` is the starting point  |
-| `--max-lines <n>`     | `400`         | Most changed lines allowed                                             |
-| `--max-files <n>`     | `25`          | Most changed files allowed                                             |
+| `--max-lines <n>`     | `499`         | Most changed lines allowed                                             |
+| `--max-files <n>`     | `9`           | Most changed files allowed                                             |
 | `--warn-at <0-1>`     | `0.8`         | Fraction of a limit that triggers a warning. `1` turns the warning off |
 | `--exclude <glob>`    | none          | Do not count matching paths. Repeatable                                |
 | `--include-generated` | off           | Count the files in the table above. `--exclude` still applies          |
@@ -114,7 +114,7 @@ An unknown key is an error, so a typo such as `maxLine` cannot silently fall bac
   "dryRun": false,
   "lines": 612,
   "files": 9,
-  "limits": { "maxLines": 400, "maxFiles": 25, "warnAt": 0.8 },
+  "limits": { "maxLines": 499, "maxFiles": 9, "warnAt": 0.8 },
   "base": { "ref": "origin/HEAD", "sha": "18fc314..." },
   "counted": [
     {
@@ -167,15 +167,15 @@ jobs:
           persist-credentials: false
       - uses: cteic/foundry/packages/pr-size@<commit sha>
         with:
-          max-lines: 400
-          max-files: 25
+          max-lines: 499
+          max-files: 9
 ```
 
 | Input               | Default                        | What it does                                             |
 | ------------------- | ------------------------------ | -------------------------------------------------------- |
 | `base`              | the pull request's base branch | Ref to compare with                                      |
-| `max-lines`         | repo config, then `400`        | Most changed lines allowed                               |
-| `max-files`         | repo config, then `25`         | Most changed files allowed                               |
+| `max-lines`         | repo config, then `499`        | Most changed lines allowed                               |
+| `max-files`         | repo config, then `9`          | Most changed files allowed                               |
 | `warn-at`           | repo config, then `0.8`        | Fraction of a limit that triggers a warning              |
 | `exclude`           | none                           | Globs to leave out, one per line                         |
 | `include-generated` | `false`                        | Count generated files                                    |

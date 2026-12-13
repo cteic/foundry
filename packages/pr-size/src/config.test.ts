@@ -70,7 +70,7 @@ describe('resolveOptions', () => {
   it('uses the defaults when nothing is set', () => {
     expect(resolveOptions(emptyConfig, emptyConfig)).toEqual({
       base: undefined,
-      limits: { maxLines: 400, maxFiles: 25, warnAt: 0.8 },
+      limits: { maxLines: 499, maxFiles: 9, warnAt: 0.8 },
       exclude: [],
       includeGenerated: false,
     });
