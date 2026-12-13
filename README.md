@@ -2,13 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                    |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                        |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                 |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                    |
-| CI                 | Reusable GitHub Actions workflows for code checks, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                                    |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
+| CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
 
 ## Start a new product
 
@@ -357,6 +357,8 @@ A pull request from a fork has no secrets, so the `if` skips it.
 
 The workflow holds the default allowed authors: Pete Watters under both name forms, `GitHub <noreply@github.com>` for commits made in the browser, and the Dependabot, Renovate and GitHub Actions bots. It skips PRs opened by a bot and `dev` to `main` release PRs. The PR body reaches the script through an environment variable, never inlined into it.
 
+Renovate commits pass in two ways. A PR that Renovate opens has a bot as its author, so the job skips it. A Renovate commit that lands on a person's branch, such as a rebase Renovate pushes, passes because `renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>` is on the default list. Any other identity fails, including the owner's name with another email. `scripts/pr-clean-workflow.test.mjs` checks each case.
+
 Add this caller as `.github/workflows/pr-clean.yml`. Trigger on `edited` as well, so a change to the PR body runs the check again:
 
 ```yaml
@@ -434,6 +436,32 @@ jobs:
 
 `scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
 
+### PR checks
+
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+
+```yaml
+name: PR checks
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  pr-checks:
+    uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
+```
+
+| Input            | Default | What it does                                  |
+| ---------------- | ------- | --------------------------------------------- |
+| `issue-prefix`   | `CTE`   | Team key the link must use                    |
+| `allow-type-tag` | `true`  | Accept a `Type: chore` line instead of a link |
+
+The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
+
+### Action pins
+
+`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
+
 ### Decision records
 
 `.github/workflows/decision-records.yml` is a reusable workflow that checks a repo's RFCs in `docs/rfcs/` and its ADRs (architecture decision records) in `docs/adr/`. [docs/decision-records.md](docs/decision-records.md) is the standard it checks. It runs [`@cteic/decision-records`](packages/decision-records/README.md) from the same foundry commit, so nothing installs.
@@ -462,6 +490,57 @@ jobs:
 | `strict`  | `false`     | Fail the job on a finding  |
 | `adr-dir` | `docs/adr`  | Folder that holds the ADRs |
 | `rfc-dir` | `docs/rfcs` | Folder that holds the RFCs |
+
+### Audit
+
+`.github/workflows/audit.yml` is a reusable workflow that runs `pnpm audit --prod --audit-level high`. It reads the lockfile, so nothing installs. A high or critical advisory in a production dependency fails the job.
+
+A failed run on a schedule or a manual dispatch opens an issue titled `Dependency audit failed`. If that issue is already open, the run comments on it instead. Nobody watches a scheduled run, so the issue is how its failure gets seen. A failed pull request run opens no issue, because the PR already shows it.
+
+Add this caller as `.github/workflows/audit.yml`. Run it on pull requests and once a week:
+
+```yaml
+name: Audit
+on:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  audit:
+    permissions:
+      contents: read
+      issues: write
+    uses: cteic/foundry/.github/workflows/audit.yml@<commit sha>
+```
+
+| Input               | Default                                | What it does                                                    |
+| ------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `working-directory` | `.`                                    | Directory that holds `package.json` and `pnpm-lock.yaml`        |
+| `audit-command`     | `pnpm audit --prod --audit-level high` | The audit to run                                                |
+| `open-issue`        | `true`                                 | Open or update an issue when a scheduled or manual run fails    |
+| `issue-title`       | `Dependency audit failed`              | Title of that issue. A run comments on an open issue this title |
+
+To prove the issue path in this repo, run `Audit (self)` by hand with `force-failure` ticked: `gh workflow run audit-self.yml -f force-failure=true`.
+
+### Secret scan
+
+`.github/workflows/secrets.yml` is a reusable workflow that runs [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1. It downloads the release archive and checks its SHA-256 before it runs, so no third-party action and no licence key is needed. On a pull request it scans only the PR's commits, so an old finding on the base branch cannot fail a new PR. On any other event it scans the whole history.
+
+```yaml
+name: Secret scan
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  secrets:
+    uses: cteic/foundry/.github/workflows/secrets.yml@<commit sha>
+```
+
+Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one. A `.gitleaks.toml` replaces the default rules, so one that only adds an allowlist turns detection off. Start it with `[extend]` and `useDefault = true` to keep the defaults.
+
+The scan reads each merge commit as the difference from a clean merge of its parents, so a secret added while resolving a conflict fails the check.
 
 ### Measurement workflows
 
