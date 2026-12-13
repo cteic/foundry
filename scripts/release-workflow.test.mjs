@@ -35,26 +35,57 @@ function pendingCheck() {
   return match[1].replace(/^ {10}/gm, '');
 }
 
-function runPendingCheck(files) {
+// A fake pnpm stands in for `changeset status`: it writes the given releases to the --output file.
+function runPendingCheck(releases) {
   const dir = mkdtempSync(join(tmpdir(), 'pending-'));
-  mkdirSync(join(dir, '.changeset'));
-  for (const file of files) writeFileSync(join(dir, '.changeset', file), '');
+  const bin = join(dir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(
+    join(bin, 'pnpm'),
+    [
+      '#!/usr/bin/env bash',
+      'for arg in "$@"; do case "$arg" in --output=*) out="${arg#--output=}";; esac; done',
+      'printf \'%s\' "$STATUS" > "$out"',
+      '',
+    ].join('\n'),
+    { mode: 0o755 }
+  );
   const output = join(dir, 'output');
   writeFileSync(output, '');
   const result = spawnSync('bash', ['-e', '-c', pendingCheck()], {
     cwd: dir,
-    env: { ...process.env, GITHUB_OUTPUT: output },
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      GITHUB_OUTPUT: output,
+      RUNNER_TEMP: dir,
+      STATUS: JSON.stringify({ changesets: [], releases }),
+    },
   });
   assert.equal(result.status, 0, String(result.stderr));
   return readFileSync(output, 'utf8').trim();
 }
 
-test('the pending check finds a changeset', () => {
-  assert.equal(runPendingCheck(['config.json', 'brave-cats.md']), 'found=true');
+test('the pending check finds a changeset that releases a package', () => {
+  assert.equal(runPendingCheck([{ name: '@cteic/eslint-config', type: 'patch' }]), 'found=true');
 });
 
-test('the pending check finds nothing when only config and README remain', () => {
-  assert.equal(runPendingCheck(['config.json', 'README.md']), 'found=false');
+test('the pending check finds nothing when no package would be released', () => {
+  assert.equal(runPendingCheck([]), 'found=false');
+});
+
+// A changeset for a private package is never consumed, because private packages are not
+// versioned. Counting files opened an empty version PR on every push to dev.
+test('the pending check counts releases, not changeset files', () => {
+  assert.match(pendingCheck(), /changeset status --output=/);
+  assert.doesNotMatch(pendingCheck(), /find \.changeset/);
+});
+
+test('dependencies are installed before the pending check runs', () => {
+  const version = job('version');
+  const install = version.indexOf('run: pnpm install --frozen-lockfile');
+  assert.notEqual(install, -1, 'version job has no install step');
+  assert.ok(install < version.indexOf('id: pending'));
 });
 
 test('changeset version runs only when changesets are pending', () => {
