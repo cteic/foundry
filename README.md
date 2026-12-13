@@ -461,11 +461,13 @@ The other PR rules live in their own workflows: [Commit check](#commit-check) ch
 | `CODEOWNERS`               | Makes the owner review every path. GitHub enforces it only when branch protection requires code owner review                   |
 | `pull_request_template.md` | Opens every PR body with the `## Summary` and `## Linked issue` sections from [agents/pr-standards.md](agents/pr-standards.md) |
 
+`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present. Commit or back up both files first, so the command cannot lose uncommitted changes.
+
 ```sh
 pnpm dlx degit cteic/foundry/templates/github .github --force
 ```
 
-`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present. If the repo already has a `CODEOWNERS`, copy its path owners into the new file before you commit, or those owners stop being required reviewers.
+If the repo had its own `CODEOWNERS`, add its path rules back below the `*` line. GitHub applies the last rule that matches a path, so a path rule above `*` has no effect. Check `git diff .github/CODEOWNERS` before you commit. GitHub also reads `CODEOWNERS` from the repo root and `docs/`, but `.github/CODEOWNERS` takes precedence, so delete any copy left in those places.
 
 ### Workflow lint
 
