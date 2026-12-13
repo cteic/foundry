@@ -11,6 +11,7 @@ Product repos link to these files instead of restating them. One source means on
 | [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
 | [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
 | [decision-records.md](decision-records.md) | When to write an RFC, when to write an ADR, and what never to edit              |
+| [mcp.md](mcp.md)                           | MCP servers: transports, tool design, untrusted text, secrets, spending, tests  |
 
 ## Link from a product repo
 
@@ -52,6 +53,14 @@ Every repo also adds:
 ## Decision records
 
 Follow https://github.com/cteic/foundry/blob/dev/agents/decision-records.md to decide when a change needs an RFC or an ADR. Do not restate it here.
+```
+
+A repo with an MCP server also adds:
+
+```markdown
+## MCP servers
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/mcp.md for every MCP server. Do not restate it here.
 ```
 
 A repo with Go code also adds:
