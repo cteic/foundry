@@ -417,23 +417,34 @@ jobs:
 
 ### PR checks
 
-`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text and size. Both jobs skip PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+
+| Job            | Fails when                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Linked issue` | The PR body links no tracker issue                                                                                   |
+| `PR size`      | The PR changes 500 or more lines, or 10 or more files, the limit in [agents/pr-standards.md](agents/pr-standards.md) |
+
+A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue.
+
+`PR size` runs [`@cteic/pr-size`](packages/pr-size/README.md) from the same foundry commit. It does not count lockfiles, snapshots, `dist/` or images, so a lockfile-only change counts as 0 lines. A `.pr-size.json` in the calling repo changes the limits. A PR over the limit passes only when an account in `size-approvers` added the `large-pr-approved` label. A label anyone else adds does not count. The caller must run on `labeled` and `unlabeled` so adding or removing the label re-runs the check, and must grant `issues: read` and `pull-requests: read` so the job can see who added it.
 
 ```yaml
 name: PR checks
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
-permissions: { contents: read }
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+permissions: { contents: read, issues: read, pull-requests: read }
 jobs:
   pr-checks:
     uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
 ```
 
-| Input            | Default | What it does                                  |
-| ---------------- | ------- | --------------------------------------------- |
-| `issue-prefix`   | `CTE`   | Team key the link must use                    |
-| `allow-type-tag` | `true`  | Accept a `Type: chore` line instead of a link |
+| Input                 | Default             | What it does                                      |
+| --------------------- | ------------------- | ------------------------------------------------- |
+| `issue-prefix`        | `CTE`               | Team key the link must use                        |
+| `allow-type-tag`      | `true`              | Accept a `Type: chore` line instead of a link     |
+| `size-override-label` | `large-pr-approved` | Label that lets a PR over the size limit pass     |
+| `size-approvers`      | `pete-watters`      | Logins, one per line, whose override label counts |
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 

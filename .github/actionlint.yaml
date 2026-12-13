@@ -16,3 +16,6 @@ paths:
   .github/workflows/coderabbit-config.yml:
     ignore:
       - 'property "workflow_(repository|sha)" is not defined'
+  .github/workflows/pr-checks.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'
