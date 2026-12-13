@@ -437,9 +437,25 @@ jobs:
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
-### Action pins
+### Workflow lint
 
-`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
+`scripts/check-workflows.mjs` fails on three workflow mistakes. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-workflows.mjs <path>`.
+
+| Rule                | Fails when                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `unpinned-action`   | A workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch                                 |
+| `missing-timeout`   | A job with `runs-on` has no `timeout-minutes`. A job that calls a reusable workflow is exempt                                |
+| `broad-permissions` | Any level sets `write-all` or `read-all`, the workflow grants a write scope to every job, or a job has no token scope at all |
+
+Pin each action to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. The pin rule reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. `scripts/fixtures/workflows/` holds one workflow per rule that must fail, plus one that must pass.
+
+CI also runs [zizmor](https://docs.zizmor.sh) on every workflow and fails on a medium or higher finding, such as an input spliced into a `run:` script. A reusable workflow passes each command input to the shell through `env`, never as `run: ${{ inputs.command }}`.
+
+### Required checks
+
+Branch protection requires one check per repo: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+
+The reusable `checks.yml` installs with `pnpm install --frozen-lockfile --ignore-scripts` by default. A repo whose install needs a lifecycle script sets `install-command`.
 
 ### Decision records
 
