@@ -437,6 +437,19 @@ jobs:
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
+### Repo templates
+
+`templates/github/` holds two files every repo copies into `.github/`. Foundry uses the same files, and a test fails when its copies drift.
+
+| File                       | What it does                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `CODEOWNERS`               | Makes the owner review every path. GitHub enforces it only when branch protection requires code owner review                   |
+| `pull_request_template.md` | Opens every PR body with the `## Summary` and `## Linked issue` sections from [agents/pr-standards.md](agents/pr-standards.md) |
+
+```sh
+pnpm dlx degit cteic/foundry/templates/github .github
+```
+
 ### Action pins
 
 `scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
