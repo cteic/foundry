@@ -1,0 +1,12 @@
+name: PR checks (self)
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-checks:
+    uses: ./.github/workflows/pr-checks.yml
