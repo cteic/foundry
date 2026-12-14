@@ -120,18 +120,18 @@ describe('partitionChanges', () => {
 describe('decideVerdict', () => {
   it.each([
     [0, 0, 'pass'],
-    [319, 19, 'pass'],
-    [320, 1, 'warn'],
-    [1, 20, 'warn'],
-    [400, 25, 'warn'],
-    [401, 1, 'fail'],
-    [1, 26, 'fail'],
+    [399, 7, 'pass'],
+    [400, 1, 'warn'],
+    [1, 8, 'warn'],
+    [499, 9, 'warn'],
+    [500, 1, 'fail'],
+    [1, 10, 'fail'],
   ])('%i lines in %i files is %s', (lines, files, expected) => {
     expect(decideVerdict(lines, files, defaultLimits)).toBe(expected);
   });
 
   it('never warns when warnAt is 1 and the change is under the limit', () => {
-    expect(decideVerdict(399, 24, { ...defaultLimits, warnAt: 1 })).toBe('pass');
+    expect(decideVerdict(498, 8, { ...defaultLimits, warnAt: 1 })).toBe('pass');
   });
 });
 

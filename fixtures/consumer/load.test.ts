@@ -17,6 +17,23 @@ const run = promisify(execFile);
 const prettierCli = fileURLToPath(import.meta.resolve('prettier/bin/prettier.cjs'));
 const sharedIgnore = 'node_modules/@cteic/prettier-config/prettierignore';
 
+function withoutNodeBuiltins(load: string): string {
+  return `
+    import { builtinModules, registerHooks } from 'node:module';
+    registerHooks({
+      resolve(specifier, context, next) {
+        const bare = specifier.replace(/^node:/, '');
+        if (specifier.startsWith('node:') || builtinModules.includes(bare)) {
+          throw new Error('needs Node built-in node:' + bare);
+        }
+        return next(specifier, context);
+      },
+    });
+    ${load}
+    console.log('loaded');
+  `;
+}
+
 async function prettierCheck(cwd: string): Promise<{ code: number; output: string }> {
   const args = [
     prettierCli,
@@ -224,6 +241,38 @@ describe('minimal consumer', () => {
     expect(typeof loader.loadGoWasm).toBe('function');
     expect(new loader.GoCallError('parse_error', 'x')).toBeInstanceOf(loader.GoWasmError);
     expect(typeof node.loadWasmExec).toBe('function');
+  });
+
+  it('@cteic/mcp-kit: every entry point loads and the core needs no Node API', async () => {
+    const kit = await import('@cteic/mcp-kit');
+    const node = await import('@cteic/mcp-kit/node');
+    const testing = await import('@cteic/mcp-kit/testing');
+
+    expect(kit.summary`Read ${3} items.`.text).toBe('Read 3 items.');
+    expect(kit.sanitiseUntrusted('a\u202Eb', 'memo').text).toBe('a[U+202E]b');
+    expect(typeof node.openFileJournal).toBe('function');
+    expect(typeof testing.connectInMemory).toBe('function');
+  });
+
+  it('@cteic/mcp-kit: the core loads in a runtime that has no Node built-in modules', async () => {
+    const { stdout } = await run(
+      process.execPath,
+      ['--input-type=module', '-e', withoutNodeBuiltins("await import('@cteic/mcp-kit');")],
+      { cwd: fixtureDir }
+    );
+
+    expect(stdout).toBe('loaded\n');
+  });
+
+  it('@cteic/mcp-kit: the check above fails for an entry point that needs Node', async () => {
+    const outcome = await run(
+      process.execPath,
+      ['--input-type=module', '-e', withoutNodeBuiltins("await import('@cteic/mcp-kit/node');")],
+      { cwd: fixtureDir }
+    ).catch((error: unknown) => error);
+
+    expect(outcome).toBeInstanceOf(Error);
+    expect(String(outcome)).toMatch(/needs Node built-in node:fs/);
   });
 
   it('@cteic/ui: exports components and resolves the stylesheet', async () => {

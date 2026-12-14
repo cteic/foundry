@@ -42,7 +42,8 @@ export interface Partition {
 
 export type Verdict = 'pass' | 'warn' | 'fail';
 
-export const defaultLimits: Limits = { maxLines: 400, maxFiles: 25, warnAt: 0.8 };
+// agents/pr-standards.md: a PR is too large at 500 lines or 10 files.
+export const defaultLimits: Limits = { maxLines: 499, maxFiles: 9, warnAt: 0.8 };
 
 export const generatedGlobs: readonly string[] = [
   'pnpm-lock.yaml',
