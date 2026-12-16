@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font:
+          12px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        color: var(--figma-color-text);
+        background: var(--figma-color-bg);
+      }
+      h2 {
+        margin: 16px 0 8px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--figma-color-text-secondary);
+      }
+      label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      button {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 32px;
+        margin-bottom: 8px;
+        font: inherit;
+        border-radius: 6px;
+      }
+      input,
+      select {
+        padding: 4px 8px;
+        border: 1px solid var(--figma-color-border-strong);
+        background: var(--figma-color-bg);
+        color: var(--figma-color-text);
+      }
+      button {
+        border: 0;
+        cursor: pointer;
+        font-weight: 600;
+        background: var(--figma-color-bg-brand);
+        color: var(--figma-color-text-onbrand);
+      }
+      button.secondary {
+        background: var(--figma-color-bg-secondary);
+        color: var(--figma-color-text);
+        border: 1px solid var(--figma-color-border-strong);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #status {
+        margin-top: 12px;
+        padding: 8px;
+        border-radius: 6px;
+        background: var(--figma-color-bg-secondary);
+        white-space: pre-wrap;
+        min-height: 3em;
+      }
+      #status.error {
+        color: var(--figma-color-text-danger);
+      }
+      .hint {
+        color: var(--figma-color-text-secondary);
+        margin: -4px 0 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>1. Connect to the bridge</h2>
+    <label for="code">Pairing code</label>
+    <input
+      id="code"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="From the bridge's terminal"
+    />
+    <button id="connect" class="secondary">Connect</button>
+
+    <h2>2. Tokens and components</h2>
+    <label for="theme">Theme</label>
+    <select id="theme" disabled></select>
+    <p class="hint" id="audit"></p>
+    <button id="build" disabled>Build Foundry in this file</button>
+    <button id="switch" class="secondary" disabled>Switch theme only</button>
+
+    <h2>3. Hand a design to the repo</h2>
+    <button id="send" disabled>Send selected frame</button>
+    <p class="hint">Writes a snapshot and a picture into the repo's design/inbox.</p>
+
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <script>
+      const BRIDGE = 'http://localhost:4719';
+      const $ = (id) => document.getElementById(id);
+      let bundle = null;
+
+      function show(text, isError) {
+        $('status').textContent = text;
+        $('status').className = isError ? 'error' : '';
+      }
+
+      function toPlugin(message) {
+        parent.postMessage({ pluginMessage: message }, '*');
+      }
+
+      function describeAudit() {
+        const theme = bundle && bundle.themes.find((item) => item.id === $('theme').value);
+        if (!theme) return;
+        const sourced = theme.sourcedRoles.length;
+        const failing = theme.failures.length;
+        $('audit').textContent =
+          `${sourced} of 27 roles come from the product's code. ` +
+          (failing === 0
+            ? 'Every pair meets WCAG AA.'
+            : `${failing} pairs miss WCAG AA: ` +
+              theme.failures
+                .map((f) => `${f.foreground} on ${f.background} ${f.ratio.toFixed(2)}:1`)
+                .join(', '));
+      }
+
+      function fillThemes(selected) {
+        const select = $('theme');
+        select.replaceChildren();
+        const groups = new Map();
+        for (const theme of bundle.themes) {
+          if (!groups.has(theme.productName)) {
+            const group = document.createElement('optgroup');
+            group.label = theme.productName;
+            groups.set(theme.productName, group);
+            select.appendChild(group);
+          }
+          const option = document.createElement('option');
+          option.value = theme.id;
+          option.textContent = theme.label;
+          groups.get(theme.productName).appendChild(option);
+        }
+        if (selected) select.value = selected;
+        describeAudit();
+      }
+
+      async function connect(selected) {
+        const code = $('code').value.trim().toUpperCase();
+        try {
+          const response = await fetch(`${BRIDGE}/bundle`, { headers: { 'x-bridge-code': code } });
+          if (!response.ok)
+            throw new Error(
+              response.status === 401 ? 'Wrong pairing code.' : `Bridge said ${response.status}.`
+            );
+          bundle = await response.json();
+          toPlugin({ type: 'save-code', code });
+          fillThemes(selected);
+          for (const id of ['theme', 'build', 'switch', 'send']) $(id).disabled = false;
+          show(
+            `Connected. ${bundle.themes.length} themes, ${bundle.components.length} components.`
+          );
+        } catch (error) {
+          show(`${error.message}\nIs the bridge running? Start it with: pnpm figma-bridge`, true);
+        }
+      }
+
+      function download(name, snapshot) {
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${name}.json`;
+        link.click();
+      }
+
+      async function deliver({ name, snapshot, png }) {
+        try {
+          const response = await fetch(`${BRIDGE}/inbox`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-bridge-code': $('code').value.trim().toUpperCase(),
+            },
+            body: JSON.stringify({ name, snapshot, png }),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || `Bridge said ${response.status}`);
+          const warnings = snapshot.warnings.length;
+          show(
+            `Sent "${name}".\n${body.written.join('\n')}\n${warnings} warning${warnings === 1 ? '' : 's'} for values that are not tokens.`
+          );
+        } catch (error) {
+          download(name, snapshot);
+          show(
+            `Could not reach the bridge (${error.message}). Downloaded the snapshot instead.`,
+            true
+          );
+        }
+      }
+
+      $('connect').onclick = () => connect();
+      $('theme').onchange = describeAudit;
+      $('build').onclick = () => {
+        show('Building…');
+        toPlugin({ type: 'sync', bundle, themeId: $('theme').value, shouldBuild: true });
+      };
+      $('switch').onclick = () =>
+        toPlugin({ type: 'sync', bundle, themeId: $('theme').value, shouldBuild: false });
+      $('send').onclick = () => {
+        show('Reading the frame…');
+        toPlugin({ type: 'snapshot', shouldExportPng: true });
+      };
+
+      window.onmessage = (event) => {
+        const message = event.data && event.data.pluginMessage;
+        if (!message) return;
+        if (message.type === 'ready') {
+          $('code').value = message.code;
+          if (message.code) connect(message.themeId);
+        } else if (message.type === 'status') {
+          show(message.text, message.isError);
+        } else if (message.type === 'snapshot') {
+          deliver(message);
+        }
+      };
+    </script>
+  </body>
+</html>

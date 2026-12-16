@@ -1,0 +1,14 @@
+{
+  "name": "Foundry Bridge",
+  "id": "cteic-foundry-bridge-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:4719"],
+    "reasoning": "Talks only to the Foundry bridge on this computer, which serves tokens and receives frames."
+  }
+}
