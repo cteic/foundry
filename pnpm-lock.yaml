@@ -438,6 +438,34 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
+  packages/figma-bridge:
+    dependencies:
+      '@cteic/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+    devDependencies:
+      '@cteic/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@cteic/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@figma/plugin-typings':
+        specifier: 1.143.0
+        version: 1.143.0
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/coverage-v8@5.1.0)(@vitest/ui@5.1.0)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
   packages/fix-has-test:
     devDependencies:
       '@cteic/tsconfig':
@@ -1848,6 +1876,9 @@ packages:
   '@expo/xcpretty@4.4.7':
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
+
+  '@figma/plugin-typings@1.143.0':
+    resolution: {integrity: sha512-7oP0XwTiuAuQPRNmuPX4PeRP5fjLMnRZ6Ed7Ybr61JoW9Os04Eml/XqYE3kyvohcFQfYXsRK5sqCLaKzc8qnZg==}
 
   '@github-ui/storybook-addon-performance-panel@1.3.2':
     resolution: {integrity: sha512-9cgFFle58lvLw9RFzwH33lY9N2G8pPCI9vQt5/Lwi5hPe8Gy+GvoaIHwSFKOxLdH2uWONiXgD5anZF6lWyDBmA==}
@@ -6775,6 +6806,8 @@ snapshots:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
       js-yaml: 4.3.2
+
+  '@figma/plugin-typings@1.143.0': {}
 
   '@github-ui/storybook-addon-performance-panel@1.3.2(@storybook/icons@2.0.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@storybook/react@10.6.9(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@10.6.9(@types/react@19.3.3)(prettier@3.9.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@8.1.1)(typescript@6.0.3))(react@19.3.1)(storybook@10.6.9(@types/react@19.3.3)(prettier@3.9.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:

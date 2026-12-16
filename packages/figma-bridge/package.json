@@ -1,0 +1,28 @@
+{
+  "name": "@cteic/figma-bridge",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A local Figma plugin and bridge that carry Foundry tokens and components into Figma, and frames back to the repo, without the Figma API quota",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "figma-bridge": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/build-plugin.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@cteic/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@cteic/tsconfig": "workspace:*",
+    "@cteic/ui": "workspace:*",
+    "@figma/plugin-typings": "1.143.0",
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}
