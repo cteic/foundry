@@ -1,0 +1,55 @@
+import { defineProduct } from './define.ts';
+
+/** The Krang Desktop app, default "Krang" paint. Colours from its Rust style tokens. */
+export const krangDesktop = defineProduct({
+  id: 'krang-desktop',
+  name: 'Krang Desktop',
+  repo: 'cteic/krang-desktop',
+  sourceFile: 'src/style/tokens.rs',
+  themes: [
+    {
+      name: 'light',
+      label: 'Light',
+      mode: 'light',
+      neutral: 'mauve',
+      accent: 'plum',
+      source: {
+        bg: '#e6e7ea',
+        surface: '#fcfcfb',
+        text: '#1c1a20',
+        textMuted: '#625e6a',
+        border: '#d3d4d9',
+        primary: '#86205f',
+        onPrimary: '#ffffff',
+        secondary: '#f6e4ef',
+        successText: '#24703f',
+        dangerText: '#ad2318',
+        errorText: '#ad2318',
+        warningText: '#7a5600',
+      },
+    },
+    {
+      name: 'dark',
+      label: 'Dark',
+      mode: 'dark',
+      neutral: 'mauve',
+      accent: 'plum',
+      source: {
+        bg: '#0f0e12',
+        surface: '#201d26',
+        text: '#ece8f1',
+        textMuted: '#a39cae',
+        border: '#37323f',
+        primary: '#f09bd0',
+        onPrimary: '#2a0a1d',
+        secondary: '#3a1f30',
+        successText: '#7fd6a0',
+        successBg: '#173022',
+        dangerText: '#ff9a8d',
+        dangerBg: '#3a1b18',
+        errorText: '#ff9a8d',
+        warningText: '#e6bf6a',
+      },
+    },
+  ],
+});
