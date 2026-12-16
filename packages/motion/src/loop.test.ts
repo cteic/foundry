@@ -18,6 +18,13 @@ describe('advanceFixedStep', () => {
   it('treats a negative gap as no time', () => {
     expect(advanceFixedStep(0, -50, 10).steps).toBe(0);
   });
+
+  it.each([0, -1, 0.1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid step %s',
+    (stepMs) => {
+      expect(() => advanceFixedStep(0, 10, stepMs)).toThrow(RangeError);
+    }
+  );
 });
 
 function fakePage() {
@@ -83,6 +90,49 @@ describe('createLoop', () => {
     loop.pause();
     expect(page.waiting).toBe(false);
     expect(loop.isRunning).toBe(false);
+  });
+
+  it('rejects invalid options before subscribing to visibility', () => {
+    const page = fakePage();
+    const subscribe = vi.spyOn(page.visibility, 'addEventListener');
+    expect(() => createLoop({ step: vi.fn(), render: vi.fn(), stepMs: 0, ...page })).toThrow(
+      RangeError
+    );
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+
+  it('does not wake a disposed loop if start is called again', () => {
+    const { page, loop } = setup();
+    loop.start();
+    loop.dispose();
+    loop.start();
+    expect(page.waiting).toBe(false);
+    expect(loop.isRunning).toBe(false);
+  });
+
+  it('disposes from render without scheduling another frame', () => {
+    const { page, render, loop } = setup();
+    render.mockImplementation(() => {
+      loop.dispose();
+    });
+    loop.start();
+    page.frame(0);
+    page.frame(30);
+    expect(page.waiting).toBe(false);
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it('pauses from step without processing later steps or rendering', () => {
+    const { page, step, render, loop } = setup();
+    step.mockImplementation(() => {
+      loop.pause();
+    });
+    loop.start();
+    page.frame(0);
+    page.frame(30);
+    expect(step).toHaveBeenCalledOnce();
+    expect(render).toHaveBeenCalledOnce();
+    expect(page.waiting).toBe(false);
   });
 
   it('stops while the page is hidden and resumes when shown', () => {
