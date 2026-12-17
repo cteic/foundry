@@ -48,6 +48,9 @@ function arrange(set: ComponentSetNode) {
 export function buildComponent(kit: Kit, { spec, draw, parent }: SetRequest): SceneNode {
   const drawn = combinations(spec.variants).map((combo) => {
     const result = draw(kit, combo);
+    // Figma puts a new component on the page in view, and combineAsVariants needs it on the
+    // parent's page.
+    parent.appendChild(result.component);
     result.component.name = Object.keys(combo).length === 0 ? spec.name : variantName(combo);
     return result;
   });
