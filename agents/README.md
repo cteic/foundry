@@ -1,17 +1,17 @@
 # Agent rules
 
-Product repos link to these files instead of restating them. One source means one place to fix a number.
+Every product repo must link these files. It must not restate or contradict them. One source means one place to fix a number. A repo-local rule that conflicts with one of these files is removed: for example, a repo rule that bans stacked PRs goes, because [pr-standards.md](pr-standards.md#stacked-prs) allows them.
 
-| File                                       | Holds                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------- |
-| [pr-standards.md](pr-standards.md)         | Size limits, quality gate, PR title and body, status comment, tests, authorship |
-| [react-components.md](react-components.md) | Container, presentational and layout components, pure logic, file names, tests  |
-| [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file      |
-| [code-cleanup.md](code-cleanup.md)         | Auditing old code and removing dead code, stale comments and exemptions         |
-| [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests             |
-| [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
-| [decision-records.md](decision-records.md) | When to write an RFC, when to write an ADR, and what never to edit              |
-| [mcp.md](mcp.md)                           | MCP servers: transports, tool design, untrusted text, secrets, spending, tests  |
+| File                                       | Holds                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| [pr-standards.md](pr-standards.md)         | Size limits, stacked PRs, quality gate, title and body, status comment, screenshots, tests, authorship |
+| [react-components.md](react-components.md) | Container, presentational and layout components, pure logic, file names, tests                         |
+| [clean-code.md](clean-code.md)             | Size limits, names, functions, errors, comments and modules for every file                             |
+| [code-cleanup.md](code-cleanup.md)         | Auditing old code and removing dead code, stale comments and exemptions                                |
+| [testing.md](testing.md)                   | The testing trophy, queries, user events, what to fake, flaky tests                                    |
+| [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate                         |
+| [decision-records.md](decision-records.md) | When to write an RFC, when to write an ADR, and what never to edit                                     |
+| [mcp.md](mcp.md)                           | MCP servers: transports, tool design, untrusted text, secrets, spending, tests                         |
 
 ## Link from a product repo
 
