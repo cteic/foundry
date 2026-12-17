@@ -90,6 +90,21 @@ describe('--themes', () => {
     expect(stderr).toContain(message);
   });
 
+  it.each(['css', 'json'])('rejects duplicate theme names for %s before emitting', (format) => {
+    const twins = JSON.stringify([
+      { name: 'desk-light', label: 'Desk light', mode: 'light', neutral: 'sand', accent: 'amber' },
+      { name: 'desk-light', label: 'Desk dark', mode: 'dark', neutral: 'sand', accent: 'jade' },
+    ]);
+    const files = { 't.json': twins, 'tokens.out': 'existing tokens' };
+
+    expect(runWith([format, '--themes', 't.json', '--out', 'tokens.out'], files)).toMatchObject({
+      exitCode: 1,
+      stdout: '',
+      stderr: 't.json: [1].name: duplicate theme name "desk-light" (first used at [0].name)\n',
+    });
+    expect(files['tokens.out']).toBe('existing tokens');
+  });
+
   it('prints a generator error instead of a stack trace', () => {
     const twins = productThemes.replace('desk-dark', 'desk_light');
     const { exitCode, stderr } = runWith(['rust', '--themes', 't.json'], { 't.json': twins });
@@ -116,7 +131,23 @@ describe('--themes', () => {
     expect(loose.exitCode).toBe(0);
     expect(loose.stderr).toContain('faint: onPrimary on primary is 1.61:1, needs 4.5:1');
 
-    expect(runWith(['css', '--themes', 't.json', '--strict'], files).exitCode).toBe(1);
+    expect(loose.stdout).toContain(':root {');
+
+    const strict = runWith(['css', '--themes', 't.json', '--strict'], files);
+    expect(strict).toMatchObject({ exitCode: 1, stdout: '', stderr: loose.stderr });
+
+    const withOutput = { ...files, 'tokens.css': 'existing tokens' };
+    const args = ['css', '--themes', 't.json', '--strict', '--out', 'tokens.css'];
+    expect(runWith(args, withOutput)).toMatchObject({
+      exitCode: 1,
+      stdout: '',
+      stderr: loose.stderr,
+    });
+    expect(withOutput['tokens.css']).toBe('existing tokens');
+    expect(runWith([...args, '--check'], withOutput)).toMatchObject({
+      exitCode: 1,
+      stderr: loose.stderr,
+    });
   });
 });
 
@@ -127,7 +158,7 @@ describe('--out and --check', () => {
     expect(runWith(['rust', '--themes', 't.json', '--out', 'tokens.rs'], files).stdout).toBe('');
     expect(files['tokens.rs']).toContain('pub struct Rgb');
     expect(
-      runWith(['rust', '--themes', 't.json', '--out', 'tokens.rs', '--check'], files)
+      runWith(['rust', '--themes', 't.json', '--out', 'tokens.rs', '--check', '--strict'], files)
     ).toMatchObject({
       exitCode: 0,
       stderr: '',

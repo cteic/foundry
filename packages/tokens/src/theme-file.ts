@@ -133,9 +133,23 @@ export function parseThemeFile(json: unknown): ThemeFileResult {
     return { ok: false, errors: ['Expected a non-empty JSON array of theme options'] };
   }
   const errors: string[] = [];
+  const namePaths = new Map<string, string>();
   const themes = json.flatMap((entry: unknown, index) => {
-    const theme = readTheme(entry, `[${String(index)}]`, errors);
-    return theme === undefined ? [] : [theme];
+    const path = `[${String(index)}]`;
+    const theme = readTheme(entry, path, errors);
+    if (theme === undefined) {
+      return [];
+    }
+    const namePath = `${path}.name`;
+    const firstUse = namePaths.get(theme.name);
+    if (firstUse !== undefined) {
+      errors.push(
+        `${namePath}: duplicate theme name ${describe(theme.name)} (first used at ${firstUse})`
+      );
+      return [];
+    }
+    namePaths.set(theme.name, namePath);
+    return [theme];
   });
   const [first, ...rest] = themes;
   if (errors.length > 0 || first === undefined) {
