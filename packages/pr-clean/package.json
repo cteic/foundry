@@ -1,7 +1,7 @@
 {
   "name": "@cteic/pr-clean",
   "version": "1.1.1",
-  "description": "CLI that checks a branch for wrong authorship, tool credit lines and em dashes before review",
+  "description": "CLI that checks a branch for wrong authorship, tool credit lines, em dashes and wordy prose before review",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -10,17 +10,20 @@
     "directory": "packages/pr-clean"
   },
   "bin": {
-    "pr-clean": "./dist/cli.js"
+    "pr-clean": "./dist/cli.js",
+    "pr-clean-vale": "./dist/vale-cli.js"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./vale.ini": "./vale/.vale.ini"
   },
   "files": [
     "dist",
+    "vale",
     "LICENSE"
   ],
   "scripts": {

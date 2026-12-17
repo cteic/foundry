@@ -29,6 +29,10 @@ const fixes: Record<RuleName, string[]> = {
     'comment that holds pr-clean-allow, or list the file under "ignore".',
   ],
   'em-dash': ['Use a colon, a full stop or commas instead of the em dash (U+2014).'],
+  prose: [
+    'Rewrite each sentence: verdict first, one claim, no filler, no hedge.',
+    'Run prose-suggest for rewrites. Quoted text can end with a pr-clean-allow comment.',
+  ],
   'claude-settings': [
     'Add these keys to .claude/settings.json, keeping its other settings:',
     '  "includeCoAuthoredBy": false, "attribution": { "commit": "", "pr": "" }',

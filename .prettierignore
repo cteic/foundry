@@ -19,3 +19,6 @@ storybook-static/
 
 # Playwright writes this when the consumer fixture runs its suites.
 test-results/
+
+# Vendored Vale styles, kept as their upstream releases ship them.
+packages/pr-clean/vale/styles/
