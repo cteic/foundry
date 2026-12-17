@@ -77,3 +77,64 @@ export const creditPatterns: readonly CreditPattern[] = [
 export const emDash = '\u2014';
 
 export const allowMarker = 'pr-clean-allow';
+
+export interface ProsePattern {
+  id: string;
+  regex: RegExp;
+}
+
+// Words that survive their own removal. Pete's writing rules name these five.
+export const fillerWords: readonly string[] = [
+  'just',
+  'simply',
+  'quite',
+  'essentially',
+  'generally',
+];
+
+// Phrases that soften a claim instead of stating it or saying what is unverified.
+// "might", "could" and "likely" are left out: technical prose uses them for real
+// conditions ("the build might fail when the cache is cold").
+export const hedgePhrases: readonly string[] = [
+  'maybe',
+  'perhaps',
+  'probably',
+  'possibly',
+  'arguably',
+  'somewhat',
+  'sort of',
+  'kind of',
+  'it seems',
+  'seems to',
+  'seem to',
+  'I think',
+  'I believe',
+  'I guess',
+  'I feel like',
+];
+
+// Soft tells, ported from the tells skill scanner (scripts/scan.py). Each one is
+// ordinary in small numbers and a tell in bulk, so the rule fails on density.
+// The scanner's line-anchored patterns run per sentence here.
+export const softTells: readonly ProsePattern[] = [
+  { id: 'not-just', regex: /\b(?:not just|isn't just|isn’t just|is not just|more than just)\b/gi },
+  {
+    id: 'neg-contrast',
+    regex:
+      /\b(?:It|That|This|The \w+) (?:wasn'?t|isn'?t|was not|is not)\b[^.?!]{0,60}[.,][^.?!]{0,40}\b(?:it|that|this)(?:'s| was| is)\b/g,
+  },
+  { id: 'rhetorical-question', regex: /^[^?]{0,90}\?$/g },
+  { id: 'triad', regex: /\b\w+, \w+ and \w+\b/g },
+  { id: 'lead-conjunction', regex: /^(?:But|And|So|Yet)\b/g },
+  {
+    id: 'thats-the',
+    regex: /\b[Tt]hat'?s the (?:point|whole point|thing|difference|trick|job)\b/g,
+  },
+  { id: 'here-is-the', regex: /\b[Hh]ere'?s (?:the thing|what|why|how)\b/g },
+];
+
+// Above this many soft tells per 1,000 words, prose reads as machine-written.
+export const softTellBudgetPer1k = 4;
+
+// Below this many words the density is noise, so the tells check does not run.
+export const softTellMinWords = 250;
