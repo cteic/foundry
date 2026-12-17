@@ -186,7 +186,7 @@ Privacy-first PostHog options for web (`@cteic/posthog/web`) and React Native (`
 
 ### `@cteic/ui`
 
-Accessible React primitives for web apps: `Button`, `Badge`, `Card`, `Field`, `CopyButton`, `MonoValue` and `Stack`. Styles ship as one plain CSS file driven by `--cteic-*` custom properties, with light and dark themes that meet WCAG AA contrast. No runtime dependencies beyond React 19. See [packages/ui/README.md](packages/ui/README.md).
+Accessible components on Tamagui 3, one codebase for the web and React Native: buttons, badges, cards, fields, choice controls, tabs, tables and layout. Colours and spacing come from `@cteic/tokens`, with light and dark themes. See [packages/ui/README.md](packages/ui/README.md).
 
 ## Install policy
 
