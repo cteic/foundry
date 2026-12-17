@@ -1,5 +1,12 @@
 /** The longest gap one frame may cover. A tab back from sleep does not replay minutes of steps. */
 export const MAX_FRAME_MS = 250;
+const MIN_STEP_MS = 1;
+
+function validateStep(stepMs: number): void {
+  if (!Number.isFinite(stepMs) || stepMs < MIN_STEP_MS) {
+    throw new RangeError('stepMs must be a finite number of at least 1 ms');
+  }
+}
 
 export interface FixedStepResult {
   /** Whole steps to run this frame. */
@@ -20,6 +27,11 @@ export function advanceFixedStep(
   elapsedMs: number,
   stepMs: number
 ): FixedStepResult {
+  validateStep(stepMs);
+  if (!Number.isFinite(accumulator) || accumulator < 0 || accumulator >= stepMs) {
+    throw new RangeError('accumulator must be a finite remainder between zero and stepMs');
+  }
+  if (!Number.isFinite(elapsedMs)) throw new RangeError('elapsedMs must be finite');
   let left = accumulator + Math.min(Math.max(elapsedMs, 0), MAX_FRAME_MS);
   let steps = 0;
   while (left >= stepMs) {
@@ -83,6 +95,73 @@ function watchVisibility(
   };
 }
 
+interface FrameRunnerOptions {
+  step: LoopOptions['step'];
+  render: LoopOptions['render'];
+  stepMs: number;
+  canRun: (generation: number) => boolean;
+  resume: () => void;
+}
+
+function createFrameRunner({ step, render, stepMs, canRun, resume }: FrameRunnerOptions) {
+  validateStep(stepMs);
+  let lastMs: number | null = null;
+  let accumulator = 0;
+
+  return {
+    resetClock() {
+      lastMs = null;
+    },
+    run(timeMs: number, expectedGeneration: number) {
+      if (!canRun(expectedGeneration)) return;
+      const result = advanceFixedStep(accumulator, lastMs === null ? 0 : timeMs - lastMs, stepMs);
+      lastMs = timeMs;
+      accumulator = result.accumulator;
+      for (let index = 0; index < result.steps; index++) {
+        step(stepMs);
+        if (!canRun(expectedGeneration)) return;
+      }
+      render(result.alpha);
+      if (canRun(expectedGeneration)) resume();
+    },
+  };
+}
+
+interface FrameQueueOptions {
+  scheduler: FrameScheduler;
+  isActive: () => boolean;
+  onFrame: (timeMs: number, generation: number) => void;
+}
+
+function createFrameQueue({ scheduler, isActive, onFrame }: FrameQueueOptions) {
+  let generation = 0;
+  let frameId: number | null = null;
+
+  function canRun(expectedGeneration: number): boolean {
+    return expectedGeneration === generation && isActive();
+  }
+
+  function resume() {
+    if (frameId !== null || !isActive()) return;
+    const expectedGeneration = generation;
+    frameId = scheduler.request((timeMs) => {
+      if (!canRun(expectedGeneration)) return;
+      frameId = null;
+      onFrame(timeMs, expectedGeneration);
+    });
+  }
+
+  return {
+    canRun,
+    resume,
+    halt() {
+      generation += 1;
+      if (frameId !== null) scheduler.cancel(frameId);
+      frameId = null;
+    },
+  };
+}
+
 /**
  * A fixed-step animation loop that a pause control can stop. It also stops
  * while the page is hidden, so a background tab spends no battery.
@@ -95,30 +174,27 @@ export function createLoop({
   visibility = document,
 }: LoopOptions): Loop {
   let isRunning = false;
-  let frameId: number | null = null;
-  let lastMs: number | null = null;
-  let accumulator = 0;
+  let isDisposed = false;
+  const queue = createFrameQueue({
+    scheduler,
+    isActive: () => isRunning && !visibility.hidden,
+    onFrame(timeMs, generation) {
+      runner.run(timeMs, generation);
+    },
+  });
+  const runner = createFrameRunner({
+    step,
+    render,
+    stepMs,
+    canRun: queue.canRun,
+    resume: queue.resume,
+  });
 
   function halt() {
-    if (frameId !== null) scheduler.cancel(frameId);
-    frameId = null;
-    lastMs = null;
+    queue.halt();
+    runner.resetClock();
   }
-
-  function frame(timeMs: number) {
-    const result = advanceFixedStep(accumulator, lastMs === null ? 0 : timeMs - lastMs, stepMs);
-    lastMs = timeMs;
-    accumulator = result.accumulator;
-    for (let index = 0; index < result.steps; index++) step(stepMs);
-    render(result.alpha);
-    frameId = scheduler.request(frame);
-  }
-
-  function resume() {
-    if (isRunning && frameId === null && !visibility.hidden) frameId = scheduler.request(frame);
-  }
-
-  const unwatch = watchVisibility(visibility, halt, resume);
+  const unwatch = watchVisibility(visibility, halt, queue.resume);
 
   function pause() {
     isRunning = false;
@@ -127,11 +203,14 @@ export function createLoop({
 
   return {
     start() {
+      if (isDisposed || isRunning) return;
       isRunning = true;
-      resume();
+      queue.resume();
     },
     pause,
     dispose() {
+      if (isDisposed) return;
+      isDisposed = true;
       pause();
       unwatch();
     },
