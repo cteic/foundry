@@ -44,6 +44,10 @@ on:
         description: Install the Maestro CLI before the command runs.
         type: boolean
         default: false
+      runner:
+        description: Runner image for the capture job. Match the image your visual baselines were made on.
+        type: string
+        default: ubuntu-24.04
       timeout-minutes:
         description: Time limit for the capture job.
         type: number
@@ -104,7 +108,7 @@ jobs:
     name: Capture
     needs: changes
     if: needs.changes.outputs.ui == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     # Runs the PR's code, so it holds a token that can only read.
     permissions:

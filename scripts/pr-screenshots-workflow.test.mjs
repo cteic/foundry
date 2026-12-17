@@ -55,6 +55,11 @@ function runCapture({ head = {}, base = {}, mode = 'run', command, baselineDir =
   return { dir, out: env.OUT, ...bash(`bash "${dir}/capture.sh"`, env) };
 }
 
+test('the capture job runs on the runner input, which defaults to a pinned image', () => {
+  assert.equal(capture['runs-on'], '${{ inputs.runner }}');
+  assert.equal(workflow.on.workflow_call.inputs.runner.default, 'ubuntu-24.04');
+});
+
 test('each job holds only the token scope it needs', () => {
   assert.deepEqual(workflow.permissions, {});
   assert.deepEqual(changes.permissions, { 'pull-requests': 'read' });

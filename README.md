@@ -496,6 +496,7 @@ The caller grants `contents: write` for the branch and `pull-requests: write` fo
 | `android-emulator`   | `false`                                                  | Runs `command` inside a booted Android emulator, with Java 17                   |
 | `maestro`            | `false`                                                  | Installs the pinned Maestro CLI first                                           |
 | `pnpm`               | `true`                                                   | Sets up pnpm from the head commit's `package.json`                              |
+| `runner`             | `ubuntu-24.04`                                           | Runner image for the `Capture` job. Match the image the baselines were made on  |
 | `timeout-minutes`    | `30`                                                     | Time limit for the `Capture` job                                                |
 
 **Web.** Copy [`templates/pr-screenshots/web.yml`](templates/pr-screenshots/web.yml). It runs a Playwright config that writes into `$SCREENSHOTS_DIR` and records video for flow specs:
