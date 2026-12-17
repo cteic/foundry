@@ -24,7 +24,7 @@ export interface BoundaryOptions {
 
 const typeScriptFiles = ['**/*.{ts,tsx,mts,cts}'];
 
-const testFiles = [
+export const testFiles = [
   '**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
   '**/__tests__/**',
   '**/e2e/**',
