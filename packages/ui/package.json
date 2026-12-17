@@ -15,10 +15,12 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./component-spec.json": "./component-spec.json",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "component-spec.json",
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",

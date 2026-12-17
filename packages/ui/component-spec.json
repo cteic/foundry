@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "components": {
+    "Button": {
+      "props": {
+        "variant": ["primary", "secondary", "ghost", "danger"],
+        "size": ["sm", "md"],
+        "disabled": [false, true]
+      },
+      "sizes": {
+        "sm": {
+          "minHeight": {
+            "token": "controlSm",
+            "px": 32
+          },
+          "paddingHorizontal": {
+            "token": "sm",
+            "px": 8
+          }
+        },
+        "md": {
+          "minHeight": {
+            "token": "controlMd",
+            "px": 44
+          },
+          "paddingHorizontal": {
+            "token": "md",
+            "px": 16
+          }
+        }
+      },
+      "parts": {
+        "frame": {
+          "layout": {
+            "borderRadius": {
+              "token": "md",
+              "px": 12
+            }
+          },
+          "colors": {
+            "border": "transparent",
+            "outlineFocus": "focus"
+          },
+          "variants": {
+            "variant": {
+              "primary": {
+                "background": "primary",
+                "backgroundHover": "primaryHover"
+              },
+              "secondary": {
+                "background": "secondary",
+                "backgroundHover": "secondaryHover",
+                "border": "borderStrong"
+              },
+              "ghost": {
+                "background": "transparent",
+                "backgroundHover": "secondary"
+              },
+              "danger": {
+                "background": "danger",
+                "backgroundHover": "dangerHover"
+              }
+            },
+            "disabled": {
+              "true": {
+                "background": "neutralBg",
+                "backgroundHover": "neutralBg",
+                "border": "transparent",
+                "outline": "borderStrong"
+              }
+            }
+          }
+        },
+        "label": {
+          "layout": {},
+          "colors": {},
+          "variants": {
+            "variant": {
+              "primary": {
+                "text": "onPrimary"
+              },
+              "secondary": {
+                "text": "onSecondary"
+              },
+              "ghost": {
+                "text": "text"
+              },
+              "danger": {
+                "text": "onDanger"
+              }
+            },
+            "disabled": {
+              "true": {
+                "text": "textMuted"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Badge": {
+      "props": {
+        "numberOfLines": [],
+        "ellipsis": [false, true],
+        "tone": ["neutral", "success", "warning", "danger", "info"]
+      },
+      "sizes": {},
+      "parts": {
+        "frame": {
+          "layout": {
+            "paddingHorizontal": {
+              "token": "sm",
+              "px": 8
+            },
+            "paddingVertical": {
+              "token": "xs",
+              "px": 4
+            },
+            "borderRadius": {
+              "token": "full",
+              "px": 999
+            }
+          },
+          "colors": {
+            "border": "transparent"
+          },
+          "variants": {
+            "tone": {
+              "neutral": {
+                "background": "neutralBg",
+                "text": "neutralText"
+              },
+              "success": {
+                "background": "successBg",
+                "text": "successText"
+              },
+              "warning": {
+                "background": "warningBg",
+                "text": "warningText"
+              },
+              "danger": {
+                "background": "dangerBg",
+                "text": "dangerText"
+              },
+              "info": {
+                "background": "infoBg",
+                "text": "infoText"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Card": {
+      "props": {},
+      "sizes": {},
+      "parts": {
+        "frame": {
+          "layout": {
+            "borderRadius": {
+              "token": "md",
+              "px": 12
+            }
+          },
+          "colors": {
+            "background": "surface",
+            "border": "border"
+          },
+          "variants": {}
+        },
+        "title": {
+          "layout": {},
+          "colors": {
+            "text": "text"
+          },
+          "variants": {}
+        }
+      }
+    },
+    "Field": {
+      "props": {
+        "disabled": [false, true],
+        "invalid": [false, true]
+      },
+      "sizes": {},
+      "parts": {
+        "input": {
+          "layout": {
+            "minHeight": {
+              "token": "controlMd",
+              "px": 44
+            },
+            "paddingHorizontal": {
+              "token": "sm",
+              "px": 8
+            },
+            "borderRadius": {
+              "token": "sm",
+              "px": 6
+            }
+          },
+          "colors": {
+            "background": "bg",
+            "text": "text",
+            "border": "borderStrong",
+            "outlineFocus": "focus"
+          },
+          "variants": {
+            "disabled": {
+              "true": {
+                "background": "neutralBg",
+                "border": "transparent",
+                "outline": "borderStrong"
+              }
+            },
+            "invalid": {
+              "true": {
+                "border": "danger"
+              }
+            }
+          }
+        },
+        "label": {
+          "layout": {},
+          "colors": {
+            "text": "text"
+          },
+          "variants": {}
+        },
+        "hint": {
+          "layout": {},
+          "colors": {
+            "text": "textMuted"
+          },
+          "variants": {}
+        },
+        "error": {
+          "layout": {},
+          "colors": {
+            "text": "errorText"
+          },
+          "variants": {}
+        }
+      }
+    }
+  }
+}

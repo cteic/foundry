@@ -60,6 +60,33 @@ The package also exports the motion tokens (`motionDuration`, `easing`, `transit
 
 Every optional prop accepts an explicit `undefined`, so the components compile under `exactOptionalPropertyTypes`.
 
+## Component spec
+
+`@cteic/ui/component-spec.json` describes the components as data, for an app in another language, such as a Rust desktop app, to test its own widgets against. It covers `Button`, `Badge`, `Card` and `Field`.
+
+| Key                     | What it holds                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `props`                 | Each variant prop and its allowed values. `Field`'s `invalid` is on while the field has an error |
+| `sizes`                 | Each size's `minHeight` and `paddingHorizontal`, as a token name and pixels                      |
+| `parts.<part>.layout`   | The part's fixed layout tokens, such as `borderRadius`                                           |
+| `parts.<part>.colors`   | The colour role each property uses by default                                                    |
+| `parts.<part>.variants` | The colour roles a variant value changes. Apply them over `colors`                               |
+
+Colour keys are `background`, `text`, `border` and `outline`, with a state suffix where one applies: `backgroundHover`, `outlineFocus`. Values are role names from `@cteic/tokens`, so `"primary"` means the theme's `primary` colour. Button primary reads:
+
+```json
+{ "background": "primary", "backgroundHover": "primaryHover" }
+```
+
+and its label reads `{ "text": "onPrimary" }`.
+
+A test builds the spec from the components' Tamagui variant definitions and fails when the file differs. After changing a component, rewrite the file:
+
+```sh
+UPDATE_COMPONENT_SPEC=1 pnpm vitest run packages/ui/src/component-spec.test.ts
+pnpm format
+```
+
 ## Upgrade from 2.x
 
 3.0.0 replaces the React DOM library with this Tamagui one. The changeset for 3.0.0 in [CHANGELOG.md](CHANGELOG.md) lists what was removed and what replaces it.

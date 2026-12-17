@@ -11,7 +11,7 @@ import {
 
 const FieldFrame = styled(View, { name: 'Field', gap: 'xs' });
 
-const FieldLabel = styled(Text, {
+export const FieldLabel = styled(Text, {
   name: 'FieldLabel',
   render: 'label',
   fontFamily: 'body',
@@ -20,14 +20,14 @@ const FieldLabel = styled(Text, {
   color: 'text',
 });
 
-const FieldHint = styled(Text, {
+export const FieldHint = styled(Text, {
   name: 'FieldHint',
   fontFamily: 'body',
   fontSize: 'md',
   color: 'textMuted',
 });
 
-const FieldError = styled(Text, {
+export const FieldError = styled(Text, {
   name: 'FieldError',
   fontFamily: 'body',
   fontSize: 'md',

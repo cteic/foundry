@@ -1,7 +1,7 @@
 import { styled, Text, View, type GetProps } from '@tamagui/core';
 import { useId, type ReactNode } from 'react';
 
-const CardFrame = styled(View, {
+export const CardFrame = styled(View, {
   name: 'Card',
   backgroundColor: 'surface',
   borderWidth: 1,
@@ -11,7 +11,7 @@ const CardFrame = styled(View, {
   gap: 'md',
 });
 
-const CardTitle = styled(Text, {
+export const CardTitle = styled(Text, {
   name: 'CardTitle',
   role: 'heading',
   fontFamily: 'body',

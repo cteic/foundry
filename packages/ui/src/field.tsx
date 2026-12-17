@@ -9,7 +9,7 @@ import {
   type FieldBaseProps,
 } from './field-frame.js';
 
-const FieldInput = styled(Input, {
+export const FieldInput = styled(Input, {
   name: 'FieldInput',
   ...controlStyle,
   variants: controlVariants,

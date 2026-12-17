@@ -3,7 +3,7 @@ import { styled, Text, View, type GetProps } from '@tamagui/core';
 import { disabledOutline } from './field-frame.js';
 import { pressScale, transitionFor } from './motion.js';
 
-const ButtonFrame = styled(View, {
+export const ButtonFrame = styled(View, {
   name: 'Button',
   render: 'button',
   role: 'button',
@@ -49,7 +49,7 @@ const ButtonFrame = styled(View, {
   } as const,
 });
 
-const ButtonLabel = styled(Text, {
+export const ButtonLabel = styled(Text, {
   name: 'ButtonLabel',
   fontFamily: 'body',
   fontWeight: '600',

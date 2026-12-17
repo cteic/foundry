@@ -1,6 +1,6 @@
 import { styled, Text, type GetProps } from '@tamagui/core';
 
-const BadgeFrame = styled(Text, {
+export const BadgeFrame = styled(Text, {
   name: 'Badge',
   alignSelf: 'flex-start',
   fontFamily: 'body',
