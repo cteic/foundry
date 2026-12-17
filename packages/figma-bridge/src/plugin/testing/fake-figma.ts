@@ -136,6 +136,14 @@ export class FakeNode {
     return this.pluginData.get(key) ?? '';
   }
 
+  /** The page this node sits on, or null when it is not on one. */
+  get page(): FakeNode | null {
+    if (this.type === 'PAGE') {
+      return this;
+    }
+    return this.parent?.page ?? null;
+  }
+
   /** Every node under this one, depth first. */
   descendants(): FakeNode[] {
     return this.children.flatMap((child) => [child, ...child.descendants()]);
@@ -201,6 +209,11 @@ export class FakeFigma {
     for (const component of components) {
       if (component.type !== 'COMPONENT' || !/^\w+=[\w-]+(, \w+=[\w-]+)*$/.test(component.name)) {
         throw new Error(`Cannot combine "${component.name}" as a variant`);
+      }
+      if (component.page !== parent.page) {
+        throw new Error(
+          'in combineAsVariants: Grouped nodes must be in the same page as the parent'
+        );
       }
     }
     const set = new FakeNode('COMPONENT_SET', this);
