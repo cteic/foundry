@@ -1,0 +1,405 @@
+name: PR screenshots
+
+# Puts before and after screenshots of a pull request in one PR comment. The
+# caller's command writes PNG screenshots and videos to $SCREENSHOTS_DIR. This
+# workflow runs it on the PR's head commit and, unless told otherwise, on its
+# base commit. Videos become GIFs. The images go to the pr-screenshots branch
+# of the same repo, never to dev or main. Pull requests from forks are skipped,
+# so fork code never runs next to a token that can write.
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: Command run from the repo root that writes PNG files and webm, mp4 or mov videos to $SCREENSHOTS_DIR. Subfolders are kept.
+        type: string
+        required: true
+      ui-paths:
+        description: Patterns, separated by spaces or new lines, for files that change the UI. A * also matches across folders. The workflow skips a PR that changes none.
+        type: string
+        default: '*.tsx *.jsx *.css *.scss *.html *.astro *.svelte *.vue'
+      before:
+        description: run (run the command on the base commit), baselines (use the base commit's committed images in baseline-directory) or none.
+        type: string
+        default: run
+      baseline-directory:
+        description: Folder of committed visual baselines, relative to the repo root. Used when before is baselines.
+        type: string
+        default: ''
+      node-version:
+        type: string
+        default: '24'
+      pnpm:
+        description: Set up pnpm from the head commit's package.json.
+        type: boolean
+        default: true
+      android-emulator:
+        description: Run the command inside a booted Android emulator, with Java 17 set up.
+        type: boolean
+        default: false
+      android-api-level:
+        type: number
+        default: 34
+      maestro:
+        description: Install the Maestro CLI before the command runs.
+        type: boolean
+        default: false
+      timeout-minutes:
+        description: Time limit for the capture job.
+        type: number
+        default: 30
+
+permissions: {}
+
+env:
+  BRANCH: pr-screenshots
+  MAESTRO_VERSION: 2.13.0
+  # GitHub's published digest for cli-2.13.0/maestro.zip.
+  MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+
+jobs:
+  changes:
+    name: UI files changed
+    # Forks get no write token, and their code must never run next to one.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      ui: ${{ steps.match.outputs.ui }}
+    steps:
+      - name: Match the changed files against ui-paths
+        id: match
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          UI_PATHS: ${{ inputs.ui-paths }}
+        run: |
+          set -euo pipefail
+          read -r -a patterns <<< "$(tr '\n' ' ' <<< "$UI_PATHS")"
+          # Read first, so a failed API call fails the job instead of skipping it.
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          ui=false
+          while IFS= read -r file; do
+            for pattern in "${patterns[@]}"; do
+              # shellcheck disable=SC2053 # the pattern is a glob on purpose
+              if [[ "$file" == $pattern ]]; then
+                echo "UI file: $file"
+                ui=true
+                break 2
+              fi
+            done
+          done <<< "$files"
+          if [ "$ui" = false ]; then
+            echo "::notice::No changed file matches ui-paths, so no screenshots are taken."
+          fi
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
+
+  capture:
+    name: Capture
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    # Runs the PR's code, so it holds a token that can only read.
+    permissions:
+      contents: read
+    concurrency:
+      group: pr-screenshots-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    outputs:
+      files: ${{ steps.count.outputs.files }}
+    env:
+      OUT: ${{ github.workspace }}/pr-screenshots
+      HEAD_DIR: ${{ github.workspace }}/head
+      BASE_DIR: ${{ github.workspace }}/base
+      BEFORE_MODE: ${{ inputs.before }}
+      BASELINE_DIR: ${{ inputs.baseline-directory }}
+      CAPTURE_COMMAND: ${{ inputs.command }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.before != 'none'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: ${{ inputs.before == 'baselines' && inputs.baseline-directory || '' }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: inputs.pnpm
+        with:
+          package_json_file: head/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.android-emulator || inputs.maestro
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Maestro ${{ env.MAESTRO_VERSION }}
+        if: inputs.maestro
+        run: |
+          zip="$RUNNER_TEMP/maestro.zip"
+          curl -fsSL -o "$zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $zip" | shasum -a 256 -c -
+          unzip -q "$zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Write the capture script
+        run: |
+          cat > "$RUNNER_TEMP/capture.sh" <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          raw="$OUT/raw"
+
+          # Copies PNGs and videos from $1 to $2, keeping subfolders. Only
+          # regular files with plain names are kept, so a link or an odd name
+          # never reaches the published branch or the comment.
+          collect() {
+            local src="$1" dest="$2" file rel
+            mkdir -p "$dest"
+            [ -d "$src" ] || return 0
+            while IFS= read -r -d '' file; do
+              rel="${file#"$src"/}"
+              if [[ ! "$rel" =~ ^[A-Za-z0-9._@/-]+$ || "$rel" == *..* ]]; then
+                echo "::warning::Skipped $rel. Name screenshots with letters, digits, dots, hyphens and underscores."
+                continue
+              fi
+              mkdir -p "$dest/$(dirname "$rel")"
+              cp "$file" "$dest/$rel"
+            done < <(find "$src" -type f \( -iname '*.png' -o -iname '*.webm' -o -iname '*.mp4' -o -iname '*.mov' \) -print0)
+          }
+
+          run_side() {
+            mkdir -p "$raw/$1"
+            (cd "$2" && SCREENSHOTS_DIR="$raw/$1" bash -e -o pipefail -c "$CAPTURE_COMMAND")
+          }
+
+          if [[ "$BEFORE_MODE" == baselines && ( ! "$BASELINE_DIR" =~ ^[A-Za-z0-9._][A-Za-z0-9._/-]*$ || "$BASELINE_DIR" == *..* ) ]]; then
+            echo "::error::baseline-directory must be a folder inside the repo, such as e2e/__screenshots__."
+            exit 1
+          fi
+
+          if ! run_side after "$HEAD_DIR"; then
+            echo "::error::The capture command failed on the head commit."
+            exit 1
+          fi
+          collect "$raw/after" "$OUT/after"
+
+          case "$BEFORE_MODE" in
+            run)
+              mkdir -p "$OUT/before"
+              if run_side before "$BASE_DIR"; then
+                collect "$raw/before" "$OUT/before"
+              else
+                echo "::warning::The capture command failed on the base commit, so the comment shows no before images."
+              fi
+              ;;
+            baselines) collect "$BASE_DIR/$BASELINE_DIR" "$OUT/before" ;;
+            none) mkdir -p "$OUT/before" ;;
+            *)
+              echo "::error::before must be run, baselines or none, not '$BEFORE_MODE'."
+              exit 1
+              ;;
+          esac
+          rm -rf "$raw"
+          SCRIPT
+
+      - name: Capture on the head and base commits
+        if: ${{ !inputs.android-emulator }}
+        run: bash "$RUNNER_TEMP/capture.sh"
+      - name: Let the Android emulator use KVM
+        if: inputs.android-emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture on an Android emulator
+        if: inputs.android-emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ inputs.android-api-level }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/capture.sh"
+
+      - name: Turn videos into GIFs
+        run: |
+          set -euo pipefail
+          mapfile -d '' videos < <(find "$OUT" -type f \( -iname '*.webm' -o -iname '*.mp4' -o -iname '*.mov' \) -print0)
+          if [ "${#videos[@]}" -eq 0 ]; then
+            exit 0
+          fi
+          if ! command -v ffmpeg > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+          fi
+          # 20 seconds at most, 8 frames a second, 640 pixels wide at most.
+          filter="fps=8,scale='min(640,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer"
+          for video in "${videos[@]}"; do
+            if ! ffmpeg -nostdin -loglevel error -y -t 20 -i "$video" -vf "$filter" -loop 0 "${video%.*}.gif"; then
+              echo "::warning::Could not turn ${video#"$OUT"/} into a GIF."
+            fi
+            rm -f "$video"
+          done
+
+      - name: Count the images
+        id: count
+        run: |
+          count=$(find "$OUT" -type f \( -name '*.png' -o -name '*.gif' \) | wc -l | tr -d ' ')
+          echo "$count images"
+          if [ "$count" -eq 0 ]; then
+            echo "::warning::The command wrote no PNG or video files to \$SCREENSHOTS_DIR."
+          fi
+          files=false
+          if [ "$count" -gt 0 ]; then
+            files=true
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.count.outputs.files == 'true'
+        with:
+          name: pr-screenshots
+          path: ${{ env.OUT }}
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: capture
+    if: >-
+      needs.capture.outputs.files == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Checks out no PR code. It only copies image files to the pr-screenshots branch.
+    permissions:
+      contents: write
+    env:
+      OUT: ${{ github.workspace }}/pr-screenshots
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BEFORE_MODE: ${{ inputs.before }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pr-screenshots
+          path: ${{ github.workspace }}/pr-screenshots
+      - name: Push the images to the pr-screenshots branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # An empty folder is not uploaded, so make sure both sides exist.
+          mkdir -p "$OUT/before" "$OUT/after"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="$auth"
+          git init -q "$RUNNER_TEMP/branch"
+          cd "$RUNNER_TEMP/branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://github.com/$REPO.git"
+          # Another PR can push between fetch and push, so try three times.
+          for attempt in 1 2 3; do
+            if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+              git fetch -q --depth=1 origin "$BRANCH"
+              git checkout -q -B "$BRANCH" FETCH_HEAD
+            else
+              git checkout -q --orphan "$BRANCH"
+            fi
+            rm -rf "pr-$PR_NUMBER"
+            mkdir -p "pr-$PR_NUMBER/$HEAD_SHA"
+            cp -R "$OUT/before" "$OUT/after" "pr-$PR_NUMBER/$HEAD_SHA/"
+            git add -A
+            git commit -q --allow-empty -m "chore: screenshots for #$PR_NUMBER at ${HEAD_SHA:0:7}"
+            if git push -q origin "HEAD:refs/heads/$BRANCH"; then
+              exit 0
+            fi
+            echo "Push $attempt was refused. Trying again."
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push to $BRANCH. A ruleset that blocks new branches or pushes to it stops this workflow."
+          exit 1
+
+      - name: Write the comment
+        run: |
+          set -euo pipefail
+          url() {
+            printf 'https://github.com/%s/blob/%s/pr-%s/%s/%s?raw=true' "$REPO" "$BRANCH" "$PR_NUMBER" "$HEAD_SHA" "$1"
+          }
+          img() {
+            printf '<img alt="%s" src="%s" width="400">' "$1" "$(url "$1/$2")"
+          }
+          rows=()
+          unchanged=()
+          while IFS= read -r name; do
+            before="$OUT/before/$name"
+            after="$OUT/after/$name"
+            if [[ -f "$before" && -f "$after" ]] && cmp -s "$before" "$after"; then
+              unchanged+=("$name")
+            elif [[ -f "$before" && -f "$after" ]]; then
+              rows+=("| \`$name\` | $(img before "$name") | $(img after "$name") |")
+            elif [[ -f "$after" ]]; then
+              rows+=("| \`$name\` | New | $(img after "$name") |")
+            else
+              rows+=("| \`$name\` | $(img before "$name") | Removed |")
+            fi
+          done < <(cd "$OUT" && find before after -type f \( -name '*.png' -o -name '*.gif' \) | sed -E 's#^(before|after)/##' | sort -u)
+
+          case "$BEFORE_MODE" in
+            run) source_line="Before is the base commit ${BASE_SHA:0:7}." ;;
+            baselines) source_line="Before is the committed baselines at the base commit ${BASE_SHA:0:7}." ;;
+            *) source_line="This repo captures no before images." ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/comment"
+          {
+            echo '### Screenshots'
+            echo
+            echo "$source_line After is the head commit ${HEAD_SHA:0:7}. GIFs show recorded flows."
+            echo
+            if [ "${#rows[@]}" -eq 0 ]; then
+              echo 'No screen changed.'
+            else
+              echo '| Screen | Before | After |'
+              echo '| ------ | ------ | ----- |'
+              printf '%s\n' "${rows[@]}"
+            fi
+            if [ "${#unchanged[@]}" -gt 0 ]; then
+              echo
+              echo "<details><summary>${#unchanged[@]} unchanged</summary>"
+              echo
+              for name in "${unchanged[@]}"; do
+                echo "- \`$name\`"
+              done
+              echo
+              echo '</details>'
+            fi
+          } > "$RUNNER_TEMP/comment/comment.md"
+          cat "$RUNNER_TEMP/comment/comment.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-screenshots-comment
+          path: ${{ runner.temp }}/comment/comment.md
+          retention-days: 1
+
+  comment:
+    name: Comment
+    needs: publish
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/sticky-comment.yml
+    with:
+      marker: pr-screenshots
+      artifact: pr-screenshots-comment
