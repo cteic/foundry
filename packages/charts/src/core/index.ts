@@ -41,6 +41,7 @@ export {
   type CandleGeometry,
   type CandleScales,
 } from './candles.js';
+export { candleSurface } from './candle-surface.js';
 export {
   sma,
   ema,

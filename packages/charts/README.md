@@ -33,6 +33,8 @@ const scaleY = createLinearScale({ domain: [0, 40], range: [120, 0] });
 const d = generateLinePath(points, scaleX, scaleY, 'monotone');
 ```
 
+`candleSurface(geometry, width, floorY)` gives the top edge of a candlestick chart, one y per pixel column. Pass it to `createSnowfield` in `@cteic/motion` and the snow settles on the candles.
+
 ## Draw a diagram
 
 `renderDiagramSvg` turns a spec of nodes, lanes and edges into one SVG string. It runs anywhere: an Astro page, a server route or a build script. The output has no script and makes no requests.
