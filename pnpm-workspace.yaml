@@ -28,6 +28,11 @@ allowBuilds:
 
 engineStrict: true
 
+# react-native's dev tooling, reached through @tamagui/native, pins cross-spawn
+# 7.0.x, which has a critical and a high advisory (GHSA-ghv9-86vm-4v8m).
+overrides:
+  'cross-spawn@<7.1.0': 7.1.2
+
 # @tamagui/core reaches react-native-web through this peer. A web build never loads it, and
 # installing it pulls ua-parser-js@1.0.41, which trustPolicy refuses.
 packageExtensions:

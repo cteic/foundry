@@ -6,7 +6,7 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
 | Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                                                    |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                                                  |
 | Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
 | CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
 
@@ -197,6 +197,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 ### `@cteic/go-wasm`
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
+
+### `@cteic/mcp-kit`
+
+Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. [agents/mcp.md](agents/mcp.md) holds the rules. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
 
 ### `@cteic/page-weight`
 
@@ -443,29 +447,75 @@ jobs:
 
 ### PR checks
 
-`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text. Its `Linked issue` job fails when the PR body links no tracker issue. A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue. It skips PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text and size. Both jobs skip PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+
+| Job            | Fails when                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Linked issue` | The PR body links no tracker issue                                                                                   |
+| `PR size`      | The PR changes 500 or more lines, or 10 or more files, the limit in [agents/pr-standards.md](agents/pr-standards.md) |
+
+A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue.
+
+`PR size` runs [`@cteic/pr-size`](packages/pr-size/README.md) from the same foundry commit. It does not count lockfiles, snapshots, `dist/` or images, so a lockfile-only change counts as 0 lines. A `.pr-size.json` in the calling repo changes the limits. A PR over the limit passes only when an account in `size-approvers` added the `large-pr-approved` label. A label anyone else adds does not count. The caller must run on `labeled` and `unlabeled` so adding or removing the label re-runs the check, and must grant `issues: read` and `pull-requests: read` so the job can see who added it.
 
 ```yaml
 name: PR checks
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
-permissions: { contents: read }
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+permissions: { contents: read, issues: read, pull-requests: read }
 jobs:
   pr-checks:
     uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
 ```
 
-| Input            | Default | What it does                                  |
-| ---------------- | ------- | --------------------------------------------- |
-| `issue-prefix`   | `CTE`   | Team key the link must use                    |
-| `allow-type-tag` | `true`  | Accept a `Type: chore` line instead of a link |
+| Input                 | Default             | What it does                                      |
+| --------------------- | ------------------- | ------------------------------------------------- |
+| `issue-prefix`        | `CTE`               | Team key the link must use                        |
+| `allow-type-tag`      | `true`              | Accept a `Type: chore` line instead of a link     |
+| `size-override-label` | `large-pr-approved` | Label that lets a PR over the size limit pass     |
+| `size-approvers`      | `pete-watters`      | Logins, one per line, whose override label counts |
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
-### Action pins
+### Repo templates
 
-`scripts/check-action-pins.mjs` fails when a workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch. Pin each one to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. It reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-action-pins.mjs <path>`.
+`templates/github/` holds two files every repo copies into `.github/`. Foundry uses the same files, and a test fails when its copies drift.
+
+| File                       | What it does                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `CODEOWNERS`               | Makes the owner review every path. GitHub enforces it only when branch protection requires code owner review                   |
+| `pull_request_template.md` | Opens every PR body with the `## Summary` and `## Linked issue` sections from [agents/pr-standards.md](agents/pr-standards.md) |
+
+`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present. Commit or back up both files first, so the command cannot lose uncommitted changes.
+
+```sh
+pnpm dlx degit cteic/foundry/templates/github .github --force
+```
+
+If the repo had its own `CODEOWNERS`, add its path rules back below the `*` line. GitHub applies the last rule that matches a path, so a path rule above `*` has no effect. Check `git diff .github/CODEOWNERS` before you commit. GitHub also reads `CODEOWNERS` from the repo root and `docs/`, but `.github/CODEOWNERS` takes precedence, so delete any copy left in those places.
+
+### Workflow lint
+
+`scripts/check-workflows.mjs` fails on three workflow mistakes. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-workflows.mjs <path>`.
+
+| Rule                | Fails when                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `unpinned-action`   | A workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch                                 |
+| `missing-timeout`   | A job with `runs-on` has no `timeout-minutes`. A job that calls a reusable workflow is exempt                                |
+| `broad-permissions` | Any level sets `write-all` or `read-all`, the workflow grants a write scope to every job, or a job has no token scope at all |
+
+Pin each action to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. The pin rule reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. `scripts/fixtures/workflows/` holds one workflow per rule that must fail, plus one that must pass.
+
+CI also runs [zizmor](https://docs.zizmor.sh) on every workflow and fails on a medium or higher finding, such as an input spliced into a `run:` script. A reusable workflow passes each command input to the shell through `env`, never as `run: ${{ inputs.command }}`.
+
+### Required checks
+
+Branch protection requires one check for the CI jobs: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+
+The gate replaces only the jobs it waits on. Checks from other workflows, such as `commit-check / Commit messages`, `pr-clean / PR clean` and `pr-checks / Linked issue`, stay required on their own.
+
+The reusable `checks.yml` installs with `pnpm install --frozen-lockfile --ignore-scripts` by default. A repo whose install needs a lifecycle script sets `install-command`.
 
 ### Decision records
 

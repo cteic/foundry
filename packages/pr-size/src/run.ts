@@ -33,8 +33,8 @@ Usage: pr-size [options]
 
 Options:
   --base <ref>         Ref to compare with. Default: origin/HEAD
-  --max-lines <n>      Most changed lines allowed. Default: 400
-  --max-files <n>      Most changed files allowed. Default: 25
+  --max-lines <n>      Most changed lines allowed. Default: 499
+  --max-files <n>      Most changed files allowed. Default: 9
   --warn-at <0-1>      Fraction of a limit that triggers a warning. Default: 0.8
   --exclude <glob>     Do not count matching paths. Repeatable
   --include-generated  Count lockfiles, snapshots, dist, vendor, minified files and images

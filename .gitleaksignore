@@ -1,0 +1,5 @@
+# Fake keys in mcp-kit tests that check redaction and error scrubbing. None is a real credential.
+2fac38bede2782eb0298a378715c2f6f616fb704:packages/mcp-kit/src/codes.test.ts:generic-api-key:53
+df3f14dafd059fef15223f5da4c58f2e20f24bf6:packages/mcp-kit/src/testing.test.ts:generic-api-key:9
+df3f14dafd059fef15223f5da4c58f2e20f24bf6:packages/mcp-kit/src/testing.test.ts:generic-api-key:18
+18feb0cf2ae31d73cc063349b23051e75fb092c3:fixtures/mcp-servers/spending-fixtures.ts:generic-api-key:17
