@@ -692,6 +692,10 @@ importers:
         version: 6.0.3
 
   packages/ui:
+    dependencies:
+      '@cteic/tokens':
+        specifier: workspace:*
+        version: link:../tokens
     devDependencies:
       '@cteic/tsconfig':
         specifier: workspace:*

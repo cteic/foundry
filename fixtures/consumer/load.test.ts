@@ -290,6 +290,16 @@ describe('minimal consumer', () => {
     expect(stylesheet).toContain('--cteic-color-primary');
   });
 
+  it('@cteic/ui: ships a components stylesheet with no colour of its own', async () => {
+    const components = await readFile(
+      fileURLToPath(import.meta.resolve('@cteic/ui/components.css')),
+      'utf8'
+    );
+
+    expect(components).toContain('var(--cteic-color-primary)');
+    expect(components).not.toMatch(/--cteic-color-[a-z-]+:/);
+  });
+
   it('@cteic/ui: every optional prop takes an explicit undefined under the strict React preset', () => {
     const reactDir = join(fixtureDir, 'react');
     const read = ts.readConfigFile(join(reactDir, 'tsconfig.json'), (path) =>

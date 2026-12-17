@@ -1,7 +1,7 @@
 {
   "name": "@cteic/ui",
   "version": "2.0.0",
-  "description": "Accessible React primitives for cteic products, styled with plain CSS and design tokens",
+  "description": "Accessible React primitives for cteic products, styled with plain CSS and the @cteic/tokens design tokens",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -22,6 +22,7 @@
       "default": "./dist/tokens.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./components.css": "./dist/components.css",
     "./package.json": "./package.json"
   },
   "files": [
@@ -33,7 +34,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && cp src/styles.css dist/styles.css",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-styles.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "publishConfig": {
@@ -42,6 +43,9 @@
   },
   "peerDependencies": {
     "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@cteic/tokens": "workspace:*"
   },
   "devDependencies": {
     "@cteic/tsconfig": "workspace:*",

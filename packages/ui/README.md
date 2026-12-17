@@ -1,6 +1,6 @@
 # @cteic/ui
 
-Accessible React primitives for cteic web apps. The package has no runtime dependencies beyond React 19. Styles ship as one plain CSS file driven by CSS custom properties, so it works next to Tailwind, CSS modules or no styling system at all.
+Accessible React primitives for cteic web apps. Its only runtime dependency beyond React 19 is [`@cteic/tokens`](https://www.npmjs.com/package/@cteic/tokens), which owns every colour. Styles ship as plain CSS driven by CSS custom properties, so it works next to Tailwind, CSS modules or no styling system at all.
 
 | Component       | What it renders                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@ import '@cteic/ui/styles.css';
 
 ## Themes and tokens
 
-Every colour, space, radius and font is a custom property named `--cteic-*`, defined on `:root`.
+Every colour, space, radius and font is a custom property named `--cteic-*`, defined on `:root`. @cteic/ui owns no colours. Every colour is a role from `@cteic/tokens`, such as `primary` or `textMuted`, read through `--cteic-color-<role>` (`--cteic-color-text-muted`). `styles.css` ships the default light and dark themes of `@cteic/tokens`, so the package works with no setup.
 
 | Want                                                       | Do this                                                                                       |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -41,9 +41,37 @@ Every colour, space, radius and font is a custom property named `--cteic-*`, def
 | Force a theme for the whole page                           | `<html data-cteic-theme="dark">` or `data-cteic-theme="light"`                                |
 | Force a theme for one part of the page                     | Put `data-cteic-theme` on a wrapping element                                                  |
 | Give the page the theme's background, text colour and font | `<body className="cteic-root">`. Without it, dark mode styles the components but not the page |
-| Match your brand                                           | Override tokens after the import: `:root { --cteic-color-primary: #0f766e; }`                 |
+| Match your brand                                           | Bring your own theme, as below                                                                |
 
-Every text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
+### Bring your own theme
+
+Build the theme with `createTheme` from `@cteic/tokens`, write it as CSS with `toCss`, and import `@cteic/ui/components.css` in place of `styles.css`. `components.css` is the same stylesheet with no colours, so nothing of the default theme is left to fight yours. No @cteic/ui change is needed.
+
+```ts
+import { auditTheme, createTheme, toCss } from '@cteic/tokens';
+
+const light = createTheme({
+  name: 'brand-light',
+  label: 'Brand light',
+  mode: 'light',
+  neutral: 'sage',
+  accent: 'jade',
+});
+const dark = createTheme({
+  name: 'brand-dark',
+  label: 'Brand dark',
+  mode: 'dark',
+  neutral: 'sage',
+  accent: 'jade',
+});
+
+// auditTheme lists every pair that misses WCAG AA. Write the CSS to a file your app imports.
+const css = toCss([light, dark]);
+```
+
+`toCss` names each theme in the `data-cteic-theme` selector, so this example forces a theme with `data-cteic-theme="brand-dark"`. The default `styles.css` names its themes `light` and `dark`.
+
+Every text and background pair in both default themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. For your own theme, run `auditTheme`. `src/tokens.test.ts` fails if a colour literal appears anywhere in the package source.
 
 A theme change applies at once, with no transition, so text never sits on a half-changed background. The stylesheet has no colour transitions at all: even a hover fade can drop contrast if the theme changes while the pointer rests on a button. `src/theme-switch.test.ts` fails if a colour transition is added. Every focusable element shows a 2px focus ring for keyboard users.
 
@@ -51,7 +79,7 @@ Class names all start with `cteic-`, so they do not clash with your own.
 
 ## Use the tokens in a Tamagui app
 
-`src/tokens.ts` is the single source for every colour (light and dark), space, radius, font size, font stack and duration. `styles.css` declares the same values, and `src/tokens.test.ts` fails if the two drift apart. The contrast checks run against `tokens.ts`.
+`src/tokens.ts` is the single source for every space, radius, font size, font stack and duration. `styles.css` declares the same values, and `src/tokens.test.ts` fails if the two drift apart. Its `colors` are the default light and dark themes of `@cteic/tokens`, re-exported so existing imports keep working. The contrast checks run against them.
 
 `@cteic/ui/tokens` exports the tokens as plain typed data with no React and no Tamagui dependency. Lengths are numbers in pixels, colours are hex strings and themes are flat objects, the shapes Tamagui's `createTokens` and `createTamagui` take:
 
@@ -78,7 +106,7 @@ Theme keys are the colour roles in camelCase: `--cteic-color-text-muted` in CSS 
 
 | Export       | What it holds                                        |
 | ------------ | ---------------------------------------------------- |
-| `colors`     | `{ light, dark }`, each a map of colour role to hex  |
+| `colors`     | `{ light, dark }`, from `@cteic/tokens` defaults     |
 | `space`      | `xs` 4 to `xl` 32, in pixels                         |
 | `radius`     | `sm` 6, `md` 12, `full` 999, in pixels               |
 | `fontSize`   | `sm` 14, `md` 16, `lg` 18, in pixels                 |
