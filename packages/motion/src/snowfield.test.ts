@@ -33,6 +33,22 @@ describe('addSnow', () => {
     expect(snow.pile[8]).toBe(1);
   });
 
+  it('fills columns only to capacity and spills the remaining deposit', () => {
+    const snow = field();
+    addSnow(snow, 9, LEDGE_DEPTH - 0.25);
+    addSnow(snow, 8, LEDGE_DEPTH - 0.25);
+    addSnow(snow, 9, 0.75);
+
+    expect(Array.from(snow.pile.slice(8, 11))).toEqual([LEDGE_DEPTH, LEDGE_DEPTH, 0.25]);
+  });
+
+  it.each([-1, 0, NaN, Infinity])('ignores a non-positive or non-finite deposit (%s)', (amount) => {
+    const snow = field();
+    addSnow(snow, 9, amount);
+
+    expect(snow.pile.every((depth) => depth === 0)).toBe(true);
+  });
+
   it('lets the floor hold more than a ledge', () => {
     const snow = field();
     for (let count = 0; count < FLOOR_DEPTH; count++) addSnow(snow, 2, 1);
@@ -47,6 +63,33 @@ describe('stepSnowfield', () => {
     for (let index = 0; index < 600; index++) stepSnowfield(snow, { seconds: 1 / 60, random });
     expect(Math.max(...snow.pile.slice(8, 12))).toBeGreaterThan(0);
     expect(Math.max(...snow.pile.slice(0, 8))).toBeGreaterThan(0);
+  });
+
+  it('moves only the available snow when a shallow ledge slumps', () => {
+    const snow = createSnowfield({
+      surface: Float32Array.of(99, 50, 99),
+      height: 100,
+      maxFlakes: 0,
+    });
+    addSnow(snow, 1, 0.125);
+
+    stepSnowfield(snow, { seconds: 0, random: createRandom(1) });
+
+    expect(Array.from(snow.pile)).toEqual([0.125, 0, 0]);
+  });
+
+  it('retains the snow that does not fit the receiving column', () => {
+    const snow = createSnowfield({
+      surface: Float32Array.of(99, 50, 45),
+      height: 100,
+      maxFlakes: 0,
+    });
+    addSnow(snow, 0, FLOOR_DEPTH - 0.125);
+    addSnow(snow, 1, 6);
+
+    stepSnowfield(snow, { seconds: 0, random: createRandom(1) });
+
+    expect(Array.from(snow.pile)).toEqual([FLOOR_DEPTH, 5.875, 0]);
   });
 
   it('never holds more flakes than its limit', () => {

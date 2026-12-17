@@ -63,23 +63,37 @@ export function snowTop(field: Snowfield, x: number): number {
   return read(field.surface, x) - read(field.pile, x);
 }
 
-/** Add `amount` pixels of snow at column `x`. A full column spills to a neighbour. */
+/** Add `amount` pixels of snow at column `x`, then spill any excess into adjacent columns. */
 export function addSnow(field: Snowfield, x: number, amount: number): void {
+  if (!Number.isFinite(amount) || amount <= 0 || Number.isNaN(x)) return;
   const centre = Math.min(Math.max(Math.round(x), 0), field.width - 1);
+  let remaining = amount;
   for (const target of [centre, centre - 1, centre + 1]) {
-    if (target >= 0 && target < field.width && read(field.pile, target) < capacity(field, target)) {
-      field.pile[target] = read(field.pile, target) + amount;
-      return;
-    }
+    if (target < 0 || target >= field.width) continue;
+    const depth = read(field.pile, target);
+    const deposit = Math.min(remaining, capacity(field, target) - depth);
+    if (deposit <= 0) continue;
+    field.pile[target] = depth + deposit;
+    remaining -= deposit;
+    if (remaining <= 0) return;
   }
+}
+
+/** Move only the snow the lower column can hold. */
+function slumpToward(field: Snowfield, from: number, to: number): void {
+  const fromDepth = read(field.pile, from);
+  const toDepth = read(field.pile, to);
+  const transfer = Math.min(SLUMP_AMOUNT, fromDepth, capacity(field, to) - toDepth);
+  if (transfer <= 0) return;
+  field.pile[from] = fromDepth - transfer;
+  field.pile[to] = toDepth + transfer;
 }
 
 function slump(field: Snowfield): void {
   for (let x = 1; x < field.width - 1; x++) {
     for (const next of [x - 1, x + 1]) {
-      if (snowTop(field, next) - snowTop(field, x) > SLUMP_HEIGHT && read(field.pile, x) > 0) {
-        field.pile[x] = read(field.pile, x) - SLUMP_AMOUNT;
-        field.pile[next] = read(field.pile, next) + SLUMP_AMOUNT;
+      if (snowTop(field, next) - snowTop(field, x) > SLUMP_HEIGHT) {
+        slumpToward(field, x, next);
       }
     }
   }
