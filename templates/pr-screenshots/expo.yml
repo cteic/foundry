@@ -1,0 +1,26 @@
+# Copy to .github/workflows/pr-screenshots.yml in an Expo repo. It builds a
+# release Android app on each commit and runs the Maestro flows in
+# .maestro/screenshots on an emulator. iOS is not covered.
+name: PR screenshots
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  screenshots:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/pr-screenshots.yml@<commit sha>
+    with:
+      ui-paths: app/* src/* assets/*
+      android-emulator: true
+      maestro: true
+      timeout-minutes: 60
+      command: >-
+        pnpm install --frozen-lockfile &&
+        pnpm exec expo prebuild --platform android --no-install &&
+        (cd android && ./gradlew assembleRelease --quiet) &&
+        adb install -r android/app/build/outputs/apk/release/app-release.apk &&
+        flows="$PWD/.maestro/screenshots" &&
+        cd "$SCREENSHOTS_DIR" && maestro test "$flows"

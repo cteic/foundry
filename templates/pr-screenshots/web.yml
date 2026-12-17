@@ -1,0 +1,19 @@
+# Copy to .github/workflows/pr-screenshots.yml in a web repo. The README's
+# "PR screenshots" section shows the Playwright capture config it runs.
+name: PR screenshots
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  screenshots:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/pr-screenshots.yml@<commit sha>
+    with:
+      ui-paths: src/* public/* *.css
+      command: >-
+        pnpm install --frozen-lockfile &&
+        pnpm exec playwright install --with-deps chromium &&
+        pnpm exec playwright test --config e2e/screenshots.config.ts
