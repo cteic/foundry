@@ -12,6 +12,7 @@ Product repos link to these files instead of restating them. One source means on
 | [go.md](go.md)                             | Go layout, errors, context, interfaces, tests, fuzzing, dependencies, the gate  |
 | [decision-records.md](decision-records.md) | When to write an RFC, when to write an ADR, and what never to edit              |
 | [mcp.md](mcp.md)                           | MCP servers: transports, tool design, untrusted text, secrets, spending, tests  |
+| [design.md](design.md)                     | Atomic design levels, tokens over raw values, Figma to code naming, hand-over   |
 
 ## Link from a product repo
 
