@@ -143,10 +143,12 @@ export function run(args: readonly string[], io: Io): number {
     return 1;
   }
   const failures = reportContrast(themes, io);
+  if (options.strict && failures > 0) {
+    return 1;
+  }
   const output = render(options.format, themes, io);
   if (output === undefined) {
     return 1;
   }
-  const isUpToDate = emit(output, options, io);
-  return isUpToDate && !(options.strict && failures > 0) ? 0 : 1;
+  return emit(output, options, io) ? 0 : 1;
 }
