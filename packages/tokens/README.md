@@ -113,6 +113,8 @@ writeFileSync('src/tokens.rs', toRust([light]));
 
 In the CSS, the first theme applies by default. The first dark theme applies when the system asks for dark and the page sets no theme. Set `data-cteic-theme="jade-dark"` on any element to force a theme there.
 
+`toCss(themes, { semanticNames: true })` also writes the names the Figma library gives its variables: `--cteic-font-body`, `--cteic-radius-control` and `--cteic-radius-card`. Each points at a scale step, such as `--cteic-radius-card: var(--cteic-radius-md)`. The colour, space, radius, font size and `--cteic-font-mono` names already match Figma. The option is off by default, so 1.x output does not change.
+
 Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. Go prefixes each colour with the theme, as in `IndigoLightPrimary`. The generators reject names that produce the same identifier or no valid identifier.
 
 A widget or a watch app cannot run React Native, so it draws its own components from these constants.

@@ -7,7 +7,19 @@ import { GENERATED_NOTE, kebabCase } from './naming.ts';
 export interface CssOptions {
   /** The custom property prefix. `cteic` gives `--cteic-color-bg`. */
   prefix?: string | undefined;
+  /**
+   * Also writes the role names the Figma library uses: `--cteic-font-body`,
+   * `--cteic-radius-control` and `--cteic-radius-card`. Each points at a scale step with `var()`.
+   */
+  semanticNames?: boolean | undefined;
 }
+
+/** Each semantic name and the scale step it stands for. */
+const cssSemanticNames = {
+  'font-body': 'font-sans',
+  'radius-control': 'radius-md',
+  'radius-card': 'radius-md',
+} as const;
 
 type Declaration = readonly [name: string, value: string];
 
@@ -18,6 +30,13 @@ function rem(pixels: number): string {
 function block(selector: string, declarations: readonly Declaration[], indent = ''): string {
   const lines = declarations.map(([name, value]) => `${indent}  ${name}: ${value};`);
   return [`${indent}${selector} {`, ...lines, `${indent}}`].join('\n');
+}
+
+function semanticDeclarations(prefix: string): Declaration[] {
+  return Object.entries(cssSemanticNames).map(([name, step]): Declaration => [
+    `--${prefix}-${name}`,
+    `var(--${prefix}-${step})`,
+  ]);
 }
 
 function sharedDeclarations(prefix: string): Declaration[] {
@@ -79,7 +98,7 @@ function themeDeclarations(theme: Theme, prefix: string): Declaration[] {
  */
 export function toCss(
   themes: readonly [Theme, ...Theme[]],
-  { prefix = 'cteic' }: CssOptions = {}
+  { prefix = 'cteic', semanticNames = false }: CssOptions = {}
 ): string {
   if (!/^[a-zA-Z0-9_-]+$/.test(prefix)) throw new Error('Invalid CSS custom property prefix');
   const [first] = themes;
@@ -88,7 +107,11 @@ export function toCss(
   const attribute = `data-${prefix}-theme`;
   const blocks = [
     `/* ${GENERATED_NOTE} */`,
-    block(':root', [...sharedDeclarations(prefix), ...themeDeclarations(first, prefix)]),
+    block(':root', [
+      ...sharedDeclarations(prefix),
+      ...(semanticNames ? semanticDeclarations(prefix) : []),
+      ...themeDeclarations(first, prefix),
+    ]),
   ];
   if (systemDark !== undefined) {
     const inner = block(`:root:not([${attribute}])`, themeDeclarations(systemDark, prefix), '  ');
