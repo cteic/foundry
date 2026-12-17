@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 
-import { MonoValue, Stack } from '@cteic/ui-tamagui';
+import { MonoValue, Stack } from '@cteic/ui';
 
 const HASH = '0x71c7656ec7ab88b098defb751b7401b5f6d8976f';
 

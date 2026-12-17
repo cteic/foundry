@@ -2,7 +2,7 @@ import type { Decorator, Preview, StoryContext } from '@storybook/react-vite';
 import { createAnimations } from '@tamagui/animations-css';
 import { TamaguiProvider, Theme, View } from '@tamagui/core';
 
-import { createUiConfig, PlatformProvider } from '@cteic/ui-tamagui';
+import { createUiConfig, PlatformProvider } from '@cteic/ui';
 
 const tamaguiConfig = createUiConfig({ animations: createAnimations({}) });
 

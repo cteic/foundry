@@ -41,6 +41,11 @@ export default [
     ],
   }),
   react({ files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/features/src/**/*.ts'] }),
+  {
+    // Tamagui picks the web element with `render` and needs the role for native screen readers.
+    files: ['packages/ui/src/**/*.tsx'],
+    rules: { 'jsx-a11y-x/prefer-tag-over-role': 'off' },
+  },
   boundary({
     files: ['packages/features/src/sky/**/*.ts', 'packages/features/src/met-eireann/**/*.ts'],
     imports: [

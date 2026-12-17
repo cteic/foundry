@@ -1,10 +1,15 @@
 {
-  "name": "@cteic/ui-tamagui",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Spike: Button and Field on Tamagui 3, one codebase for web and React Native",
+  "name": "@cteic/ui",
+  "version": "2.0.0",
+  "description": "Accessible components for cteic products on Tamagui 3, one codebase for web and React Native",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cteic/foundry.git",
+    "directory": "packages/ui"
+  },
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -16,11 +21,18 @@
     "dist",
     "src",
     "!src/**/*.test.ts",
-    "!src/**/*.test.tsx"
+    "!src/**/*.test.tsx",
+    "!src/test-setup.ts",
+    "!src/test-provider.tsx",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "peerDependencies": {
     "@tamagui/core": "^3.3.3",

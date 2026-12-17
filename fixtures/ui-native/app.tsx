@@ -4,7 +4,7 @@ import { AccessibilityInfo, ActionSheetIOS, Platform, ScrollView } from 'react-n
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Demo } from '@cteic/fixture-ui-demo/demo';
-import { createUiConfig, PlatformProvider, type PickOptionRequest } from '@cteic/ui-tamagui';
+import { createUiConfig, PlatformProvider, type PickOptionRequest } from '@cteic/ui';
 
 const config = createUiConfig({ animations: createAnimations({}) });
 

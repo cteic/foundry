@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Text } from '@tamagui/core';
 import { expect, fn } from 'storybook/test';
 
-import { Tab, TabList, TabPanel, Tabs } from '@cteic/ui-tamagui';
+import { Tab, TabList, TabPanel, Tabs } from '@cteic/ui';
 
 interface PanelTextProps {
   children: string;

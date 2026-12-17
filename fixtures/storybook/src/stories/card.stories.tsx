@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Text } from '@tamagui/core';
 import { expect } from 'storybook/test';
 
-import { Badge, Card, Stack } from '@cteic/ui-tamagui';
+import { Badge, Card, Stack } from '@cteic/ui';
 
 interface BodyProps {
   children: string;

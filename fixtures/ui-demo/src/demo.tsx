@@ -25,7 +25,7 @@ import {
   TabPanel,
   Tabs,
   TextAreaField,
-} from '@cteic/ui-tamagui';
+} from '@cteic/ui';
 
 function isEmail(value: string): boolean {
   return /^\S+@\S+\.\S+$/.test(value);

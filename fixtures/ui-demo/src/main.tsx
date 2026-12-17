@@ -3,7 +3,7 @@ import { TamaguiProvider } from '@tamagui/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { createUiConfig, PlatformProvider } from '@cteic/ui-tamagui';
+import { createUiConfig, PlatformProvider } from '@cteic/ui';
 
 import { Demo } from './demo.js';
 

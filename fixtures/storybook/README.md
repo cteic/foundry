@@ -1,10 +1,10 @@
 # @cteic/fixture-storybook
 
-Storybook for `@cteic/ui-tamagui`. It shows every component in every variant, size and state, in the light and dark themes. Each story also runs as a browser test.
+Storybook for `@cteic/ui`. It shows every component in every variant, size and state, in the light and dark themes. Each story also runs as a browser test.
 
 ## Run it
 
-Run these from the repo root. The first command builds the workspace packages, because the stories import `@cteic/ui-tamagui` from its `dist` folder.
+Run these from the repo root. The first command builds the workspace packages, because the stories import `@cteic/ui` from its `dist` folder.
 
 | Command                                                  | What it does                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------------- |

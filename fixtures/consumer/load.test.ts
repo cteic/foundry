@@ -275,19 +275,12 @@ describe('minimal consumer', () => {
     expect(String(outcome)).toMatch(/needs Node built-in node:fs/);
   });
 
-  it('@cteic/ui: exports components and resolves the stylesheet', async () => {
+  it('@cteic/ui: exports the components and the Tamagui config', async () => {
     const ui = await import('@cteic/ui');
-    const stylesheet = await readFile(
-      fileURLToPath(import.meta.resolve('@cteic/ui/styles.css')),
-      'utf8'
-    );
 
     expect(typeof ui.Button).toBe('function');
     expect(typeof ui.CopyButton).toBe('function');
-    expect(
-      ui.truncateMiddle('0x71c7656ec7ab88b098defb751b7401b5f6d8976f', { head: 6, tail: 4 })
-    ).toBe('0x71c7\u2026976f');
-    expect(stylesheet).toContain('--cteic-color-primary');
+    expect(typeof ui.createUiConfig).toBe('function');
   });
 
   it('@cteic/ui: every optional prop takes an explicit undefined under the strict React preset', () => {

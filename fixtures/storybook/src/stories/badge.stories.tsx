@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Badge, Stack } from '@cteic/ui-tamagui';
+import { Badge, Stack } from '@cteic/ui';
 
 const meta = {
   title: 'Components/Badge',

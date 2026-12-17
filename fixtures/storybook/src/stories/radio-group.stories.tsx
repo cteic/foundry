@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 
-import { RadioGroup, RadioGroupItem } from '@cteic/ui-tamagui';
+import { RadioGroup, RadioGroupItem } from '@cteic/ui';
 
 const meta = {
   title: 'Components/RadioGroup',

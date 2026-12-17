@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@cteic/fixture-ui-demo": "workspace:*",
-    "@cteic/ui-tamagui": "workspace:*",
+    "@cteic/ui": "workspace:*",
     "@tamagui/animations-react-native": "3.3.3",
     "@tamagui/core": "3.3.3",
     "expo": "58.1.0",
@@ -24,7 +24,7 @@
     "@cteic/fixture-ui-demo": {
       "injected": true
     },
-    "@cteic/ui-tamagui": {
+    "@cteic/ui": {
       "injected": true
     }
   }

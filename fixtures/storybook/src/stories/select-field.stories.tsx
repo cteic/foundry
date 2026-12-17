@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { SelectField, type SelectFieldProps } from '@cteic/ui-tamagui';
+import { SelectField, type SelectFieldProps } from '@cteic/ui';
 
 const COUNTRIES = [
   { value: 'ie', label: 'Ireland' },

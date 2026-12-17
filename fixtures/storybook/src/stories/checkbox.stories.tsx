@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 
-import { Checkbox } from '@cteic/ui-tamagui';
+import { Checkbox } from '@cteic/ui';
 
 const meta = {
   title: 'Components/Checkbox',

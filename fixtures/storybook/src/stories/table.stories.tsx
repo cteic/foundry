@@ -11,7 +11,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-} from '@cteic/ui-tamagui';
+} from '@cteic/ui';
 
 const TRANSFERS = [
   { id: 't1', to: '0x71c7656ec7ab88b098defb751b7401b5f6d8976f', amount: '1,250.00', ok: true },

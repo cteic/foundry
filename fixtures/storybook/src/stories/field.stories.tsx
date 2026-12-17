@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 
-import { Field } from '@cteic/ui-tamagui';
+import { Field } from '@cteic/ui';
 
 const meta = {
   title: 'Components/Field',
