@@ -1,6 +1,6 @@
 # Agent rules
 
-Every product repo must link these files. It must not restate or contradict them. One source means one place to fix a number. A repo-local rule that conflicts with one of these files is removed: for example, a repo rule that bans stacked PRs goes, because [pr-standards.md](pr-standards.md#stacked-prs) allows them.
+Every product repo must link these files. It must not restate or contradict them. One source means one place to fix a number. Remove any repo-local rule that conflicts with one of these files. For example, a repo rule that bans stacked PRs goes, because [pr-standards.md](pr-standards.md#stacked-prs) allows them.
 
 | File                                       | Holds                                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
