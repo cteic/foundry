@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultDarkTheme, defaultLightTheme } from '../presets.ts';
+import { defaultDarkTheme, defaultLightTheme, presetThemes } from '../presets.ts';
+import { colorRoles } from '../roles.ts';
 import {
   generate,
   outputFormats,
@@ -11,6 +12,7 @@ import {
   toRust,
   toSwift,
 } from './index.ts';
+import { snakeCase } from './naming.ts';
 
 const themes = [defaultLightTheme, defaultDarkTheme] as const;
 const lightBg = defaultLightTheme.colors.bg;
@@ -217,5 +219,32 @@ describe('code generators', () => {
 
     expect(generate(format, themes)).toBe(output);
     expect(output.endsWith('\n')).toBe(true);
+  });
+});
+
+describe('every colour role reaches every theme', () => {
+  const rust = toRust(presetThemes);
+  const tokens = toDesignTokens(presetThemes);
+
+  it.each(
+    presetThemes.flatMap((theme) =>
+      [...new Set([...colorRoles, ...Object.keys(theme.colors)])].map(
+        (role) => [theme.name, role] as const
+      )
+    )
+  )('%s has %s in the Rust and design-token output', (name, role) => {
+    const start = rust.indexOf(`pub mod theme_${snakeCase(name)} {`);
+    const body = rust.slice(start, rust.indexOf('\n}', start));
+
+    expect(start).toBeGreaterThan(-1);
+    expect(body).toMatch(
+      new RegExp(`pub const ${snakeCase(role).toUpperCase()}: Rgb = Rgb\\(0x[0-9a-f]{2}, `)
+    );
+    expect(tokens.color[name]?.[role]).toMatchObject({ $type: 'color' });
+  });
+
+  it('documents the one-line Iced conversion next to Rgb', () => {
+    expect(rust).toContain('/// impl From<Rgb> for iced::Color {');
+    expect(rust).toContain('Rgb(r, g, b): Rgb) -> Self { iced::Color::from_rgb8(r, g, b) }');
   });
 });
