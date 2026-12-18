@@ -495,6 +495,7 @@ The caller grants `contents: write` for the branch and `pull-requests: write` fo
 | `baseline-directory` | empty                                                    | Committed baseline folder used when `before` is `baselines`. Only the head runs |
 | `android-emulator`   | `false`                                                  | Runs `command` inside a booted Android emulator, with Java 17                   |
 | `emulator-cores`     | `4`                                                      | CPU cores for the Android emulator                                              |
+| `emulator-profile`   | `pixel_7`                                                | Device profile, which sets the screenshot size                                  |
 | `emulator-ram-size`  | `4096M`                                                  | RAM for the Android emulator                                                    |
 | `maestro`            | `false`                                                  | Installs the pinned Maestro CLI first                                           |
 | `pnpm`               | `true`                                                   | Sets up pnpm from the head commit's `package.json`                              |
