@@ -44,6 +44,10 @@ on:
         description: CPU cores for the Android emulator. A small emulator stalls Android's System UI on first boot.
         type: number
         default: 4
+      emulator-profile:
+        description: Device profile for the Android emulator, from `avdmanager list device`. Sets the screen size of the screenshots.
+        type: string
+        default: pixel_7
       emulator-ram-size:
         description: RAM for the Android emulator, such as 4096M.
         type: string
@@ -246,6 +250,7 @@ jobs:
           disable-animations: true
           cores: ${{ inputs.emulator-cores }}
           ram-size: ${{ inputs.emulator-ram-size }}
+          profile: ${{ inputs.emulator-profile }}
           script: bash "$RUNNER_TEMP/capture.sh"
 
       - name: Turn videos into GIFs

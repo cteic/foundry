@@ -64,6 +64,7 @@ test('the emulator gets the cores and RAM the caller asks for', () => {
   const emulator = step(capture, 'Capture on an Android emulator');
   assert.equal(emulator.with.cores, '${{ inputs.emulator-cores }}');
   assert.equal(emulator.with['ram-size'], '${{ inputs.emulator-ram-size }}');
+  assert.equal(emulator.with.profile, '${{ inputs.emulator-profile }}');
 });
 
 test('each job holds only the token scope it needs', () => {
