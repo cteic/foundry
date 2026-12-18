@@ -60,6 +60,12 @@ test('the capture job runs on the runner input, which defaults to a pinned image
   assert.equal(workflow.on.workflow_call.inputs.runner.default, 'ubuntu-24.04');
 });
 
+test('the emulator gets the cores and RAM the caller asks for', () => {
+  const emulator = step(capture, 'Capture on an Android emulator');
+  assert.equal(emulator.with.cores, '${{ inputs.emulator-cores }}');
+  assert.equal(emulator.with['ram-size'], '${{ inputs.emulator-ram-size }}');
+});
+
 test('each job holds only the token scope it needs', () => {
   assert.deepEqual(workflow.permissions, {});
   assert.deepEqual(changes.permissions, { 'pull-requests': 'read' });
