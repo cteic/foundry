@@ -1,5 +1,12 @@
 # @cteic/pr-clean
 
+## 1.2.0
+
+### Minor Changes
+
+- 3429ca2: Add the opt-in `prose` rule. It fails filler words, hedges, sentences over 25 words and a dense run of soft tells. It reads changed prose, commit message bodies and the PR body. Turn it on with `--prose`, `"prose": true` or the reusable workflow's `prose` input. Existing callers see no change.
+- 16d628a: Add `pr-clean-vale`, which runs Vale with a shared config on the prose lines a branch adds. The package ships the config and the write-good, alex and AISpeak styles. The reusable workflow runs it with the `vale` input. Existing callers see no change.
+
 ## 1.1.1
 
 ### Patch Changes

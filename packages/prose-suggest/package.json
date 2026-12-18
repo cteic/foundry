@@ -1,6 +1,6 @@
 {
   "name": "@cteic/prose-suggest",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "CLI that asks Claude for plainer rewrites of the sentences pr-clean's prose rule flags on a branch",
   "license": "MIT",
   "type": "module",
