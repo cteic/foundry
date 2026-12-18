@@ -23,6 +23,8 @@ blockExoticSubdeps: true
 allowBuilds:
   core-js: false
   esbuild: false
+  # The root prepare script runs lefthook install instead.
+  lefthook: false
 
 engineStrict: true
 
