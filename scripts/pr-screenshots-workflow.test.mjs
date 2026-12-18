@@ -67,6 +67,12 @@ test('the emulator gets the cores and RAM the caller asks for', () => {
   assert.equal(emulator.with.profile, '${{ inputs.emulator-profile }}');
 });
 
+test('publish looks up the exact screenshots branch, not any branch ending in its name', () => {
+  const push = step(publish, 'Push the images to the pr-screenshots branch').run;
+  assert.match(push, /ls-remote --exit-code origin "refs\/heads\/\$BRANCH"/);
+  assert.doesNotMatch(push, /--heads origin "\$BRANCH"/);
+});
+
 test('each job holds only the token scope it needs', () => {
   assert.deepEqual(workflow.permissions, {});
   assert.deepEqual(changes.permissions, { 'pull-requests': 'read' });

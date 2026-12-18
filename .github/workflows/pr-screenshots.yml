@@ -332,8 +332,8 @@ jobs:
           git remote add origin "https://github.com/$REPO.git"
           # Another PR can push between fetch and push, so try three times.
           for attempt in 1 2 3; do
-            if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
-              git fetch -q --depth=1 origin "$BRANCH"
+            if git ls-remote --exit-code origin "refs/heads/$BRANCH" > /dev/null; then
+              git fetch -q --depth=1 origin "refs/heads/$BRANCH"
               git checkout -q -B "$BRANCH" FETCH_HEAD
             else
               git checkout -q --orphan "$BRANCH"
