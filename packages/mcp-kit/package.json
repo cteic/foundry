@@ -1,6 +1,6 @@
 {
   "name": "@cteic/mcp-kit",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Guard rails for MCP servers: fenced untrusted text, typed results with a safe summary, secret redaction, atomic budgets, idempotency and protocol test helpers",
   "license": "MIT",
   "type": "module",
