@@ -1,6 +1,6 @@
 # PR standards for agents
 
-Follow these rules to open a PR in any cteic repo. If a repo's own instruction file conflicts, follow the repo and say so in the PR.
+Follow these rules to open a PR in any cteic repo. A repo's own instruction file links this file and must not contradict it. If a repo rule conflicts, follow this file and name the conflicting rule in the PR, so it can be removed.
 
 ## Open a PR in 9 steps
 
@@ -9,7 +9,7 @@ Follow these rules to open a PR in any cteic repo. If a repo's own instruction f
 3. Check the size (next section). Split before opening if it is too large.
 4. Run the quality gate (below). Fix failures. Do not open a PR on red.
 5. Check authorship: `git log origin/dev..HEAD --format='%an <%ae>'` prints only `Pete Watters <2938440+pete-watters@users.noreply.github.com>`.
-6. Open the PR with a title and body in the formats below.
+6. Open the PR with a title and body in the formats below. A PR that changes UI carries screenshots.
 7. Assign it: `gh pr edit <N> --add-assignee pete-watters`.
 8. Post the status comment (format below).
 9. Do not merge. Ask Pete.
@@ -78,6 +78,18 @@ A branch adds CSV export. The diff is 14 files and 820 lines, so it is too large
 
 Each PR is ideal or acceptable. PR 4 has no dependency, so it merges first. After PR 1 merges, retarget PR 2 to `dev`, and so on down the stack. Before each merge, check `git diff dev..branch` to confirm a stale branch does not revert merged work.
 
+### Stacked PRs
+
+Stacked PRs are allowed in every repo. In the example above, PR 2 branches off PR 1, so its review can start before PR 1 merges.
+
+1. Merge bottom-up: the PR whose base is the integration branch goes first.
+2. Each PR merges into the integration branch, never into another feature branch.
+3. After each merge, check the next PR's base: `gh api repos/<owner>/<repo>/pulls/<N> --jq .base.ref`.
+4. If it names a feature branch, retarget it: `gh pr edit <N> --base dev`.
+5. Never merge a PR whose base is a feature branch.
+
+The check prevents lost work: a PR merged into its parent feature branch never reaches the integration branch once that parent has merged.
+
 ## Quality gate
 
 Detect the package manager from the lockfile. Run only the scripts the repo defines, in this order:
@@ -130,6 +142,20 @@ Closes CTE-123
 
 The issue ID uses team key `CTE`. The magic word must sit in the PR title or description. In a comment it does nothing.
 
+## Screenshots
+
+A PR that changes UI shows every changed screen before and after. Show light and dark where the product has both. When behaviour changes, such as a flow, an animation or an interaction, add a GIF of it.
+
+| Repo               | Where the images come from                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Web                | The PR screenshots workflow posts them in one PR comment. See [PR screenshots](../README.md#pr-screenshots)          |
+| Expo               | The same workflow, on an Android emulator. For an iOS-only change, attach a simulator capture to the PR body by hand |
+| Native desktop app | Run the app's local capture script and attach the images and GIF to the PR body                                      |
+
+Example: a PR restyles the settings screen and adds a slide-in panel. The comment shows `settings-light.png` and `settings-dark.png` before and after, and `settings-panel.gif` of the panel opening.
+
+A PR with no UI change says so in its Summary: `- No UI change`. Do not ask for review on a UI change until its screenshots are on the PR. Where the repo has no workflow yet, attach them by hand.
+
 ## Status comment
 
 Post this right after you open the PR. Start with `@pete-watters`.
@@ -161,11 +187,11 @@ Open decisions, open questions and unverified notes go in the status comment or 
 
 ## Tests
 
-| Change                   | Required test                                                                                           | Example                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| New feature or user flow | At least one test of observable behaviour. Use `.feature` plus step definitions where the repo uses BDD | A user clicks Export and receives a CSV with the filtered rows |
-| Bug fix                  | A regression test that fails without the fix                                                            | Run it on the base branch first and watch it fail, then fix    |
-| UI change                | Update the visual baselines                                                                             | Add the `update-snapshots` label to the PR                     |
+| Change                   | Required test                                                                                           | Example                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| New feature or user flow | At least one test of observable behaviour. Use `.feature` plus step definitions where the repo uses BDD | A user clicks Export and receives a CSV with the filtered rows       |
+| Bug fix                  | A regression test that fails without the fix                                                            | Run it on the base branch first and watch it fail, then fix          |
+| UI change                | Update the visual baselines and add screenshots. See [Screenshots](#screenshots)                        | Add the `update-snapshots` label, then check the screenshots comment |
 
 Write the tests in the same PR. Do not defer them to a follow-up. Assert behaviour, not internals: no mock call counts standing in for outcomes.
 
