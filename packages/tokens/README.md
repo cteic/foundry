@@ -85,7 +85,7 @@ Every value is a literal, so any target can use it. A generator writes the token
 pnpm exec cteic-tokens swift > Tokens.swift
 ```
 
-The command prints the built-in themes. For your own themes, call a generator from a script:
+With no `--themes` file, the command prints the built-in themes. To generate your product's own themes, see [Use the tokens outside TypeScript](#use-the-tokens-outside-typescript). From a TypeScript script, call a generator directly:
 
 ```ts
 import { writeFileSync } from 'node:fs';
@@ -116,6 +116,66 @@ In the CSS, the first theme applies by default. The first dark theme applies whe
 Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. Go prefixes each colour with the theme, as in `IndigoLightPrimary`. The generators reject names that produce the same identifier or no valid identifier.
 
 A widget or a watch app cannot run React Native, so it draws its own components from these constants.
+
+## Use the tokens outside TypeScript
+
+A Rust, Swift, Kotlin or Go app needs no TypeScript code. It lists its themes in a JSON file and runs the CLI.
+
+```json
+[
+  { "name": "desk-light", "label": "Light", "mode": "light", "neutral": "sand", "accent": "amber" },
+  {
+    "name": "desk-dark",
+    "label": "Dark",
+    "mode": "dark",
+    "neutral": "sand",
+    "accent": "amber",
+    "overrides": { "primary": "#c2410c" }
+  }
+]
+```
+
+Each entry takes the `createTheme` options: `name`, `label`, `mode`, `neutral`, `accent`, the optional `danger`, `success`, `warning` and `info`, and `overrides` as role to hex. The CLI rejects an unknown option, scale or role and names the entry at fault, such as `themes.json: [1].overrides.brand: unknown role`.
+
+| Flag              | Effect                                                                         |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `--themes <file>` | Generates these themes in place of the built-in ones                           |
+| `--out <path>`    | Writes the output to a file in place of stdout                                 |
+| `--check`         | With `--out`, writes nothing and exits 1 when the file differs from the output |
+| `--strict`        | Exits 1 when a theme misses WCAG AA                                            |
+
+The CLI prints every pair that misses WCAG AA to stderr, as in `desk-dark: onPrimary on primary is 3.65:1, needs 4.5:1`. It exits 1 on those only with `--strict`, so the file above fails `--strict` until the `desk-dark` override passes.
+
+### Rust with Iced
+
+Commit the generated file, so `cargo build` needs no Node:
+
+```sh
+npx @cteic/tokens rust --themes design/themes.json --out src/tokens.rs --strict
+```
+
+The file holds an `Rgb` struct and one module per theme, such as `theme_desk_dark::PRIMARY`. Role names become upper snake case: `textMuted` is `TEXT_MUTED`. Add the conversion to Iced's colour type once in your crate:
+
+```rust
+mod tokens;
+use tokens::Rgb;
+
+impl From<Rgb> for iced::Color {
+    fn from(Rgb(r, g, b): Rgb) -> Self { iced::Color::from_rgb8(r, g, b) }
+}
+
+fn primary() -> iced::Color {
+    tokens::theme_desk_dark::PRIMARY.into()
+}
+```
+
+In CI, fail the build when someone changes `themes.json` and forgets to regenerate:
+
+```sh
+npx @cteic/tokens rust --themes design/themes.json --out src/tokens.rs --check
+```
+
+The same flags work for `swift`, `kotlin`, `go`, `css` and `json`.
 
 ## Targets without a generator yet
 
