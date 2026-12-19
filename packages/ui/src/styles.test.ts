@@ -89,3 +89,66 @@ it('gives the opt-in page root the theme background and text colour', () => {
   expect(root).toContain('background: var(--cteic-color-bg);');
   expect(root).toContain('color: var(--cteic-color-text);');
 });
+
+const SCROLLBAR_SELECTORS = [
+  '.cteic-root,\n.cteic-root *,\n.cteic-scrollbar',
+  '.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar',
+  '.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track',
+  '.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb',
+  '.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover',
+  '.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner',
+];
+
+it('styles standard and WebKit scrollbars under .cteic-root and .cteic-scrollbar', () => {
+  const standard = readBlock('.cteic-root,\n.cteic-root *,\n.cteic-scrollbar');
+  expect(standard).toContain('scrollbar-width: thin;');
+  expect(standard).toContain('scrollbar-color: var(--cteic-color-border-strong) transparent;');
+
+  const webkit = readBlock(
+    '.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar'
+  );
+  expect(webkit).toContain('width: 8px;');
+  expect(webkit).toContain('height: 8px;');
+
+  const track = readBlock(
+    '.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track'
+  );
+  expect(track).toContain('background: transparent;');
+
+  const thumb = readBlock(
+    '.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb'
+  );
+  expect(thumb).toContain('background-color: var(--cteic-color-border);');
+  expect(thumb).toContain('border-radius: var(--cteic-radius-full);');
+  expect(thumb).toContain('border: 2px solid transparent;');
+  expect(thumb).toContain('background-clip: content-box;');
+
+  const thumbHover = readBlock(
+    '.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover'
+  );
+  expect(thumbHover).toContain('background-color: var(--cteic-color-border-strong);');
+
+  const corner = readBlock(
+    '.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner'
+  );
+  expect(corner).toContain('background: transparent;');
+});
+
+it('uses only --cteic-* tokens for scrollbar colours and radii', () => {
+  const declaredTokens = new Set(
+    [...css.matchAll(/(--cteic-[a-z-]+)\s*:/g)].map(([, name]) => name)
+  );
+  const scrollbarBlocks = SCROLLBAR_SELECTORS.map(readBlock).join('\n');
+
+  const referencedVars = [...scrollbarBlocks.matchAll(/var\(([^)]+)\)/g)].map(([, name]) =>
+    (name ?? '').trim()
+  );
+  expect(referencedVars.length).toBeGreaterThan(0);
+  for (const token of referencedVars) {
+    expect(token).toMatch(/^--cteic-/);
+    expect(declaredTokens.has(token)).toBe(true);
+  }
+
+  expect(scrollbarBlocks).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  expect(scrollbarBlocks).not.toMatch(/\b(?:rgb|rgba|hsl|hsla|oklch)\(/i);
+});

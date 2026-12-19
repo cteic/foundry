@@ -119,6 +119,48 @@
   line-height: 1.5;
 }
 
+/* Scrollbars */
+.cteic-root,
+.cteic-root *,
+.cteic-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cteic-color-border-strong) transparent;
+}
+
+.cteic-root::-webkit-scrollbar,
+.cteic-root *::-webkit-scrollbar,
+.cteic-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.cteic-root::-webkit-scrollbar-track,
+.cteic-root *::-webkit-scrollbar-track,
+.cteic-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cteic-root::-webkit-scrollbar-thumb,
+.cteic-root *::-webkit-scrollbar-thumb,
+.cteic-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--cteic-color-border);
+  border-radius: var(--cteic-radius-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.cteic-root::-webkit-scrollbar-thumb:hover,
+.cteic-root *::-webkit-scrollbar-thumb:hover,
+.cteic-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cteic-color-border-strong);
+}
+
+.cteic-root::-webkit-scrollbar-corner,
+.cteic-root *::-webkit-scrollbar-corner,
+.cteic-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* Shared */
 .cteic-visually-hidden {
   position: absolute;
