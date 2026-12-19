@@ -108,3 +108,17 @@ export {
   type SankeyLabel,
   type SankeyLabelOptions,
 } from './sankey-marks.js';
+export {
+  fillDailyCounts,
+  trailingMean,
+  bucketDailyCounts,
+  summarizeDailyCounts,
+  toDayNumber,
+  fromDayNumber,
+  type DailyCount,
+  type DailyMean,
+  type DailySummary,
+  type CountBucket,
+  type BucketSize,
+  type DateRange,
+} from './daily-counts.js';
