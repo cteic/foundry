@@ -30,6 +30,8 @@ const NARROW_WIDTH = 520;
 const WIDE = { labelSpace: 190, maxCharacters: 28 };
 const NARROW = { labelSpace: 120, maxCharacters: 14 };
 const MARGIN = { top: 8, bottom: 8, left: 2 };
+/** Labels never take more of the width than this, however narrow the chart. */
+const MOST_WIDTH_FOR_LABELS = 0.4;
 
 type Formatter = (value: number) => string;
 
@@ -90,7 +92,7 @@ export function createSankeyChartGeometry(
   const layout = layoutSankey(options, {
     width,
     height,
-    margin: { ...MARGIN, right: fit.labelSpace },
+    margin: { ...MARGIN, right: Math.min(fit.labelSpace, width * MOST_WIDTH_FOR_LABELS) },
   });
   if (layout.nodes.length === 0) {
     return null;

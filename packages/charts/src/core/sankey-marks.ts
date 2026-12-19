@@ -18,7 +18,11 @@ export interface SankeyReading {
   count: number;
   /** What `count` is a share of. */
   denominator: number;
-  /** `count` over `denominator`, from 0 to 1. Null when the denominator is zero. */
+  /**
+   * `count` over `denominator`. Null when the denominator is zero. From 0 to 1
+   * when flow is balanced. A node that passes on more than the first column
+   * sends out reads above 1.
+   */
   share: number | null;
   /** For example "Screened: 79 of 727 (10.9%)". */
   text: string;
@@ -49,11 +53,15 @@ export interface SankeyLabelOptions {
 /** Shown where a share cannot be worked out. */
 export const NO_SHARE = '–';
 
-const EMPTY_TRACE: SankeyTrace = { nodeIds: new Set(), linkIds: new Set() };
 const DEFAULT_LINE_HEIGHT = 16;
 const DEFAULT_OFFSET = 8;
 const DEFAULT_MAX_CHARACTERS = 28;
 const ELLIPSIS = '…';
+
+/** A new empty trace each time, so one caller cannot change another's. */
+function emptyTrace(): SankeyTrace {
+  return { nodeIds: new Set(), linkIds: new Set() };
+}
 
 type Direction = 'source' | 'target';
 
@@ -93,12 +101,12 @@ function walk(links: SankeyLink[], { start, towards }: Walk, trace: MutableTrace
  */
 export function traceSankeyPath(layout: SankeyLayout, mark: SankeyMark | null): SankeyTrace {
   if (mark === null) {
-    return EMPTY_TRACE;
+    return emptyTrace();
   }
   const trace: MutableTrace = { nodeIds: new Set(), linkIds: new Set() };
   if (mark.kind === 'node') {
     if (!layout.nodes.some((node) => node.id === mark.id)) {
-      return EMPTY_TRACE;
+      return emptyTrace();
     }
     walk(layout.links, { start: mark.id, towards: 'source' }, trace);
     walk(layout.links, { start: mark.id, towards: 'target' }, trace);
@@ -106,7 +114,7 @@ export function traceSankeyPath(layout: SankeyLayout, mark: SankeyMark | null): 
   }
   const link = layout.links.find((candidate) => candidate.id === mark.id);
   if (link === undefined) {
-    return EMPTY_TRACE;
+    return emptyTrace();
   }
   trace.linkIds.add(link.id);
   walk(layout.links, { start: link.source, towards: 'source' }, trace);
@@ -164,32 +172,45 @@ export function readSankeyMark(
   return toReading({ label, count: link.value, denominator: source.value }, format);
 }
 
-/** Cut a long label and end it with an ellipsis. A short one is returned as it is. */
+/**
+ * Cut a long label to `maxCharacters`, ellipsis included. A short one is
+ * returned as it is. A budget of one gives the ellipsis alone, and zero gives
+ * nothing.
+ */
 export function fitSankeyLabel(label: string, maxCharacters: number): string {
+  const budget = Math.floor(maxCharacters);
+  if (budget <= 0) {
+    return '';
+  }
   // Whole characters as a reader sees them, so an accent or emoji is never cut in half.
   const segments = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(label);
   const characters = Array.from(segments, (part) => part.segment);
-  if (characters.length <= maxCharacters) {
+  if (characters.length <= budget) {
     return label;
   }
-  const kept = characters.slice(0, Math.max(1, maxCharacters - 1)).join('');
+  const kept = characters.slice(0, budget - 1).join('');
   return `${kept.trimEnd()}${ELLIPSIS}`;
 }
 
-/** Move labels apart so none overlaps, then pull them back inside the height. */
+/**
+ * Move labels apart so none overlaps, then pull them back inside the height.
+ * More labels than the height has room for close up evenly and overlap, so
+ * none leaves the drawing.
+ */
 function spread(centres: number[], lineHeight: number, height: number): number[] {
+  const step = Math.min(lineHeight, height / Math.max(1, centres.length));
   const placed: number[] = [];
-  let floor = lineHeight / 2;
+  let floor = step / 2;
   for (const centre of centres) {
     const y = Math.max(centre, floor);
     placed.push(y);
-    floor = y + lineHeight;
+    floor = y + step;
   }
-  let ceiling = height - lineHeight / 2;
+  let ceiling = height - step / 2;
   for (let index = placed.length - 1; index >= 0; index -= 1) {
     const y = Math.min(placed[index] ?? 0, ceiling);
     placed[index] = y;
-    ceiling = y - lineHeight;
+    ceiling = y - step;
   }
   return placed;
 }

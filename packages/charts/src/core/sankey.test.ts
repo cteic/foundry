@@ -196,6 +196,83 @@ describe('layoutSankey', () => {
   });
 });
 
+describe('layoutSankey with awkward input', () => {
+  const fan = (count: number): SankeyInput => {
+    const ends = Array.from({ length: count }, (_, index) => `end-${String(index)}`);
+    return {
+      nodes: [
+        { id: 'start', label: 'Start', column: 0 },
+        ...ends.map((id) => ({ id, label: id, column: 1 })),
+      ],
+      links: ends.map((target) => ({ source: 'start', target, value: 1 })),
+    };
+  };
+
+  it('shrinks the gap when a column has more nodes than the gaps leave room for', () => {
+    const layout = layoutSankey(fan(27), { width: 640, height: 420 });
+    const last = layout.nodes.at(-1);
+
+    expect(layout.scale).toBeGreaterThan(0);
+    expect(layout.links.every((link) => link.thickness > 0)).toBe(true);
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(412.01);
+  });
+
+  it('never places a later column before an earlier one in a narrow drawing', () => {
+    const layout = layoutSankey(small, {
+      width: 100,
+      height: 200,
+      margin: { left: 2, right: 120 },
+    });
+
+    expect(nodeOf(layout, 'b').x).toBeGreaterThanOrEqual(nodeOf(layout, 'a').x);
+  });
+
+  it('keeps two links apart when their node ids contain the join', () => {
+    const layout = lay({
+      nodes: [
+        { id: 'a->b', label: 'One', column: 0 },
+        { id: 'a', label: 'Two', column: 0 },
+        { id: 'c', label: 'Three', column: 1 },
+        { id: 'b->c', label: 'Four', column: 1 },
+      ],
+      links: [
+        { source: 'a->b', target: 'c', value: 3 },
+        { source: 'a', target: 'b->c', value: 5 },
+      ],
+    });
+
+    expect(layout.links.map((link) => link.value)).toEqual([3, 5]);
+    expect(new Set(layout.links.map((link) => link.id)).size).toBe(2);
+  });
+
+  it('gives an empty layout when the values are too large to add up', () => {
+    const layout = lay({
+      nodes: small.nodes,
+      links: [
+        { source: 'a', target: 'b', value: 1e308 },
+        { source: 'a', target: 'b', value: 1e308 },
+      ],
+    });
+
+    expect(layout.nodes).toEqual([]);
+  });
+
+  it('hands each caller its own empty layout', () => {
+    const first = lay({ nodes: [], links: [] });
+    first.nodes.push(nodeOf(lay(), 'wind'));
+
+    expect(lay({ nodes: [], links: [] }).nodes).toEqual([]);
+  });
+
+  it('keeps every label inside the drawing when there are more than fit', () => {
+    const layout = layoutSankey(fan(20), { width: 600, height: 300, nodeGap: 2 });
+    const ys = layoutSankeyLabels(layout, { height: 300, lineHeight: 16 }).map((label) => label.y);
+
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(300);
+  });
+});
+
 describe('traceSankeyPath', () => {
   it('follows a ribbon back to its sources and on to its ends', () => {
     const trace = traceSankeyPath(lay(), { kind: 'link', id: 'heat->homes' });
@@ -230,6 +307,18 @@ describe('readSankeyMark', () => {
     const reading = readSankeyMark(lay(), { kind: 'node', id: 'power' });
 
     expect(reading?.text).toBe('Electricity: 80 of 100 (80.0%)');
+  });
+
+  it('reads a node above 100% when it passes on more than the first column sends', () => {
+    const layout = lay({
+      nodes: [...small.nodes, { id: 'd', label: 'D', column: 2 }],
+      links: [
+        { source: 'a', target: 'b', value: 10 },
+        { source: 'b', target: 'd', value: 20 },
+      ],
+    });
+
+    expect(readSankeyMark(layout, { kind: 'node', id: 'b' })?.text).toBe('B: 20 of 10 (200.0%)');
   });
 
   it('returns null for a mark that is not in the diagram', () => {
@@ -288,5 +377,10 @@ describe('layoutSankeyLabels', () => {
 
   it('keeps a short label as it is', () => {
     expect(fitSankeyLabel('Wind', 10)).toBe('Wind');
+  });
+
+  it('gives the ellipsis alone for a budget of one, and nothing for zero', () => {
+    expect(fitSankeyLabel('Wind', 1)).toBe('…');
+    expect(fitSankeyLabel('Wind', 0)).toBe('');
   });
 });

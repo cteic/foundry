@@ -172,8 +172,8 @@ import { SankeyChart } from '@cteic/charts/react';
 
 `SankeyChart` draws a total that splits, and whose parts split again: energy from source to use, visitors through a checkout, a budget through departments. Nodes sit in columns and ribbons join them. Every node and ribbon shares one scale, so a ribbon twice as thick carries twice as much.
 
-- **Order is yours.** Nodes in a column stack in the order you give them, and the same input always draws the same picture. Ribbons from one node leave in the order of the nodes they reach, so they never cross each other.
-- **Each mark is a button.** Point at a node or ribbon, or Tab to it, and the chart lights the whole route through it. It reads out the count, what it is a share of, and the percentage. A ribbon is a share of the node it leaves. A node is a share of the total. Click or press Enter to choose it: `onSelect` gets the mark and its reading, or `null` when the choice is cleared.
+- **Order is yours.** Nodes in a column stack in the order you give them, and the same input always draws the same picture. Ribbons from one node leave in the order of the nodes they reach, so two ribbons to the same column do not cross. A ribbon that skips a column can cross others.
+- **Each mark is a button.** Point at a node or ribbon, or Tab to it, and the chart lights the whole route through it. It reads out the count, what it is a share of, and the percentage. A ribbon is a share of the node it leaves. A node is a share of what leaves the first column, so a node that passes on more than that reads above 100%. Click or press Enter to choose it: `onSelect` gets the mark and its reading, or `null` when the choice is cleared.
 - **A table carries the same numbers.** One row per ribbon, kept off the screen for screen readers. Pass `table="visible"` to show it, which suits a narrow screen.
 - **Labels never hide a count.** A long label is cut with an ellipsis and its count is printed in full. Labels of small nodes are moved apart so none overlaps.
 - **Colour is not the only signal.** The chosen mark gets an outline as well as a brighter fill, and label text takes the page's text colour. Nothing animates.

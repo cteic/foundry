@@ -82,7 +82,7 @@ const DEFAULT_NODE_WIDTH = 12;
 const DEFAULT_NODE_GAP = 16;
 const DEFAULT_MARGIN: SankeyMargin = { top: 8, right: 8, bottom: 8, left: 8 };
 const PRECISION = 100;
-const EMPTY: SankeyLayout = { nodes: [], links: [], scale: 0, total: 0 };
+const MOST_HEIGHT_FOR_GAPS = 0.5;
 
 interface Frame {
   left: number;
@@ -98,8 +98,18 @@ function round(value: number): number {
   return Math.round(value * PRECISION) / PRECISION;
 }
 
+/**
+ * The id of the link between two nodes. Each node id is percent-encoded, so
+ * an id that holds `->` cannot be mistaken for the join: `a->b` to `c` and
+ * `a` to `b->c` get different ids. A plain id such as `gas` is unchanged.
+ */
 export function sankeyLinkId(source: string, target: string): string {
-  return `${source}->${target}`;
+  return `${encodeURIComponent(source)}->${encodeURIComponent(target)}`;
+}
+
+/** A new empty layout each time, so one caller cannot change another's. */
+function emptyLayout(): SankeyLayout {
+  return { nodes: [], links: [], scale: 0, total: 0 };
 }
 
 function createFrame(options: SankeyLayoutOptions): Frame {
@@ -174,6 +184,20 @@ function groupByColumn(nodes: SizedNode[]): SizedNode[][] {
   return groups;
 }
 
+/**
+ * The frame with a gap that fits. A column with many nodes would spend the
+ * whole height on gaps, so the gap shrinks until gaps take half the height at
+ * most.
+ */
+function fitGap(groups: SizedNode[][], frame: Frame): Frame {
+  const most = Math.max(...groups.map((group) => group.length));
+  if (most < 2) {
+    return frame;
+  }
+  const room = (frame.innerHeight * MOST_HEIGHT_FOR_GAPS) / (most - 1);
+  return { ...frame, nodeGap: Math.min(frame.nodeGap, room) };
+}
+
 /** The largest scale at which the fullest column still fits the height. */
 function fitScale(groups: SizedNode[][], frame: Frame): number {
   const scales = groups.map((group) => {
@@ -185,7 +209,8 @@ function fitScale(groups: SizedNode[][], frame: Frame): number {
 }
 
 function placeNodes(groups: SizedNode[][], frame: Frame, scale: number): SankeyNode[] {
-  const step = groups.length > 1 ? (frame.innerWidth - frame.nodeWidth) / (groups.length - 1) : 0;
+  const room = Math.max(0, frame.innerWidth - frame.nodeWidth);
+  const step = groups.length > 1 ? room / (groups.length - 1) : 0;
   return groups.flatMap((group, column) => {
     let y = frame.top;
     return group.map((node) => {
@@ -231,7 +256,8 @@ function ribbonPath({ x0, x1, y0, y1, thickness }: RibbonEnds): string {
 
 /**
  * Where each ribbon sits on its node. Ribbons leave and arrive in the order
- * of the node at their far end, so two ribbons from one node never cross.
+ * of the node at their far end, so two ribbons from one node to the same
+ * column do not cross. A ribbon that skips a column can cross others.
  */
 function stackOffsets(
   links: SankeyLinkInput[],
@@ -294,23 +320,23 @@ function placeLinks(links: SankeyLinkInput[], nodes: SankeyNode[], scale: number
  *
  * Links with a value that is zero, negative or not a number are left out, as
  * are links to a node that does not exist or that run backwards. A node with
- * no flow is left out too.
+ * no flow is left out too. Values too large to add up give an empty layout.
+ *
+ * A column with too many nodes for `nodeGap` gets a smaller gap, so every
+ * ribbon keeps a thickness. A drawing too narrow for its columns stacks them
+ * at the left edge and never places a later column before an earlier one.
  */
 export function layoutSankey(input: SankeyInput, options: SankeyLayoutOptions): SankeyLayout {
   const links = usableLinks(input);
   const sized = sizeNodes(input, links);
-  if (sized.length === 0) {
-    return EMPTY;
-  }
-  const frame = createFrame(options);
   const groups = groupByColumn(sized);
+  const total = (groups[0] ?? []).reduce((sum, node) => sum + node.value, 0);
+  const isDrawable = sized.every((node) => Number.isFinite(node.value)) && Number.isFinite(total);
+  if (sized.length === 0 || !isDrawable) {
+    return emptyLayout();
+  }
+  const frame = fitGap(groups, createFrame(options));
   const scale = fitScale(groups, frame);
   const nodes = placeNodes(groups, frame, scale);
-  const first = groups[0] ?? [];
-  return {
-    nodes,
-    links: placeLinks(links, nodes, scale),
-    scale,
-    total: first.reduce((sum, node) => sum + node.value, 0),
-  };
+  return { nodes, links: placeLinks(links, nodes, scale), scale, total };
 }
