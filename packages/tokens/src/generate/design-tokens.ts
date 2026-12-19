@@ -29,7 +29,7 @@ function unit(channel: number): number {
 function color(hex: string): Token {
   const [red, green, blue, alpha] = parseHexAlpha(hex);
   const rgb = [red, green, blue];
-  const fallback = `#${rgb.map(hexByte).join('')}`;
+  const fallback = hex.length === 7 ? hex : `#${rgb.map(hexByte).join('')}`;
   const opacity = alpha === 255 ? {} : { alpha: unit(alpha) };
   return {
     $type: 'color',
