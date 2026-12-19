@@ -97,7 +97,10 @@ const DEFAULTS: Required<Pick<BarLineChartProps, Defaulted>> = {
 };
 
 interface BarHandlers {
-  onPoint: (start: string | null) => void;
+  /** Start date of the bar under the pointer, or null when the pointer leaves. */
+  onHover: (start: string | null) => void;
+  /** Start date of the bar holding keyboard focus, or null when focus leaves. */
+  onFocus: (start: string | null) => void;
   onChoose: (start: string) => void;
 }
 
@@ -112,16 +115,16 @@ function focusNeighbour(bar: Element, key: string): void {
 function barHandlers(start: string, handlers: BarHandlers) {
   return {
     onMouseEnter: () => {
-      handlers.onPoint(start);
+      handlers.onHover(start);
     },
     onMouseLeave: () => {
-      handlers.onPoint(null);
+      handlers.onHover(null);
     },
     onFocus: () => {
-      handlers.onPoint(start);
+      handlers.onFocus(start);
     },
     onBlur: () => {
-      handlers.onPoint(null);
+      handlers.onFocus(null);
     },
     onClick: () => {
       handlers.onChoose(start);
@@ -269,13 +272,18 @@ export function BarLineChartView({
  */
 export function BarLineChart(props: BarLineChartProps) {
   const options = { ...DEFAULTS, ...props };
+  const { status, table, ariaLabel, barLabel, barColor, lineColor } = options;
   const { data, from, to, bucket, windowDays, target, height, formatValue, formatDate } = options;
   const { containerRef, width } = useChartWidth();
-  const [active, setActive] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const geometry = useMemo(
-    () => createBarLineGeometry({ data, from, to, bucket, windowDays, target, width, height }),
-    [data, from, to, bucket, windowDays, target, width, height]
+    () =>
+      status === 'ready'
+        ? createBarLineGeometry({ data, from, to, bucket, windowDays, target, width, height })
+        : null,
+    [data, from, to, bucket, windowDays, target, width, height, status]
   );
   const lineLabel = options.lineLabel ?? `${String(windowDays)}-day average`;
   const words: BarLineWords = { formatValue, formatDate, lineLabel };
@@ -296,19 +304,16 @@ export function BarLineChart(props: BarLineChartProps) {
       style={{ width: '100%', position: 'relative' }}
     >
       <BarLineBody
-        {...{ geometry, active, selected, width, height, words, target }}
-        status={options.status}
-        table={options.table}
-        ariaLabel={options.ariaLabel}
-        barLabel={options.barLabel}
-        barColor={options.barColor}
-        lineColor={options.lineColor}
+        {...{ geometry, selected, width, height, words, target, status, table }}
+        {...{ ariaLabel, barLabel, barColor, lineColor }}
+        active={hovered ?? focused}
         messages={{
           loading: options.loadingMessage,
           error: options.errorMessage,
           empty: options.emptyMessage,
         }}
-        onPoint={setActive}
+        onHover={setHovered}
+        onFocus={setFocused}
         onChoose={choose}
       />
     </div>

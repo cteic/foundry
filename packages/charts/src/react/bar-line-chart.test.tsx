@@ -67,7 +67,8 @@ function renderView(selected: string | null): string {
       lineColor="#222222"
       target={undefined}
       words={words}
-      onPoint={() => undefined}
+      onHover={() => undefined}
+      onFocus={() => undefined}
       onChoose={() => undefined}
     />
   );
