@@ -29,7 +29,9 @@ export function PassThrough({ text, count, flag }: PassThroughProps) {
       <Button variant={undefined} size={undefined}>
         Save
       </Button>
+      <Button variant="quiet">Details</Button>
       <Badge tone={undefined}>Healthy</Badge>
+      <Badge tone="accent">Pro</Badge>
       <Card title={text} headingLevel={undefined}>
         <Field label="Email" hint={text} error={text} />
         <TextAreaField label="Notes" hint={text} error={text} />

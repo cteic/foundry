@@ -98,3 +98,37 @@ it('gives the opt-in page root the theme background and text colour', () => {
   expect(root).toContain('background: var(--cteic-color-bg);');
   expect(root).toContain('color: var(--cteic-color-text);');
 });
+
+it('gives the accent badge the accent background and its text colour', () => {
+  const badge = readBlock('.cteic-badge--accent');
+
+  expect(badge).toContain('background: var(--cteic-color-accent-bg);');
+  expect(badge).toContain('color: var(--cteic-color-accent-text);');
+});
+
+it('draws the quiet button as a muted label with no fill', () => {
+  const quiet = readBlock('.cteic-button--quiet');
+
+  expect(quiet).toContain('background: transparent;');
+  expect(quiet).toContain('color: var(--cteic-color-text-muted);');
+  expect(readBlock('.cteic-button--quiet:hover:not(:disabled)')).toContain(
+    'color: var(--cteic-color-text);'
+  );
+});
+
+it('shows a disabled quiet button in the faint text colour at full opacity', () => {
+  const disabled = readBlock('.cteic-button--quiet:disabled');
+
+  expect(disabled).toContain('color: var(--cteic-color-text-faint);');
+  expect(disabled).toContain('opacity: 1;');
+  expect(css.indexOf('.cteic-button--quiet:disabled {')).toBeGreaterThan(
+    css.indexOf('.cteic-button:disabled {')
+  );
+});
+
+it('gives the button and the field input one control radius', () => {
+  const radius = /border-radius: ([^;]+);/;
+
+  expect(radius.exec(readBlock('.cteic-button'))?.[1]).toBe('var(--cteic-radius-sm)');
+  expect(radius.exec(readBlock('.cteic-field__input'))?.[1]).toBe('var(--cteic-radius-sm)');
+});
