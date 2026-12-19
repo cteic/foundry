@@ -12,6 +12,8 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `SelectField`   | `Field` with a native `<select>`                                                             |
 | `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `Link`          | An `<a>` in the link colour, always underlined                                               |
+| `StatTile`      | A label, a large figure and an optional hint, as a term and its description                  |
 | `Stack`         | A flex layout with token-based gaps                                                          |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -263,6 +265,38 @@ This shows `0x71c7…976f`. The full value is in the `title` tooltip and in visu
 
 The shortening is also exported as a pure function, for places that need a string: `truncateMiddle(value, { head: 6, tail: 4 })`.
 
+## Link
+
+```tsx
+import { Link } from '@cteic/ui';
+
+<Link href="/pricing">See pricing</Link>;
+```
+
+It renders a native `<a>` and takes every anchor prop, including `ref`, `target` and `rel`. The underline is always on, so the link does not rely on colour alone. On hover the text takes the text colour. Keyboard focus shows the same 2px ring as a button.
+
+For a router's own link, put the `cteic-link` class on it: `<RouterLink className="cteic-link" to="/pricing">`.
+
+## StatTile
+
+```tsx
+import { StatTile } from '@cteic/ui';
+
+<StatTile label="Balance" value="42.00" hint="Updated 2 minutes ago" />;
+```
+
+| Prop    | What it does                                           | Default  |
+| ------- | ------------------------------------------------------ | -------- |
+| `label` | What the figure measures, in muted text at 14px        | Required |
+| `value` | The figure, bold at 32px. Format it before you pass it | Required |
+| `hint`  | A note under the figure, in faint text at 14px         | None     |
+
+It renders a `<dl>` with the label as its `<dt>` and the figure as its `<dd>`. A screen reader reads the label and the figure as one pair. The hint is a second `<dd>` for the same label.
+
+The hint meets 3:1 contrast, not 4.5:1. Put nothing in it that the reader needs.
+
+`StatTile` has no background or border. Put it in a `Card` when it needs a surface.
+
 ## Stack
 
 ```tsx
@@ -328,4 +362,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Link`, `MonoValue`, `Stack` and `StatTile` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.

@@ -132,3 +132,34 @@ it('gives the button and the field input one control radius', () => {
   expect(radius.exec(readBlock('.cteic-button'))?.[1]).toBe('var(--cteic-radius-sm)');
   expect(radius.exec(readBlock('.cteic-field__input'))?.[1]).toBe('var(--cteic-radius-sm)');
 });
+
+it('keeps the link underlined, so it does not rely on colour alone', () => {
+  const link = readBlock('.cteic-link');
+
+  expect(link).toContain('color: var(--cteic-color-link);');
+  expect(link).toContain('text-decoration: underline;');
+  expect(readBlock('.cteic-link:hover')).toContain('color: var(--cteic-color-text);');
+  expect(readBlock('.cteic-link:hover')).not.toContain('text-decoration');
+});
+
+it('shows the same focus ring on the link as on the other controls', () => {
+  const rule = readBlock(
+    '.cteic-button:focus-visible,\n.cteic-field__input:focus-visible,\n.cteic-link:focus-visible'
+  );
+
+  expect(rule).toContain('outline: 2px solid var(--cteic-color-focus);');
+});
+
+it('sets the stat label, figure and hint in the sizes and colours of the design', () => {
+  expect(readBlock('.cteic-stat__label')).toContain('color: var(--cteic-color-text-muted);');
+  expect(readBlock('.cteic-stat__label')).toContain('font-size: var(--cteic-font-size-sm);');
+  expect(readBlock('.cteic-stat__value')).toContain('font-size: var(--cteic-font-size-3xl);');
+  expect(readBlock('.cteic-stat__value')).toContain('font-weight: 700;');
+  expect(readBlock('.cteic-stat__value')).toContain('line-height: 1.2;');
+  expect(readBlock('.cteic-stat__hint')).toContain('color: var(--cteic-color-text-faint);');
+  expect(readBlock('.cteic-stat__hint')).toContain('font-size: var(--cteic-font-size-sm);');
+});
+
+it('gives the stat tile no surface of its own', () => {
+  expect(readBlock('.cteic-stat')).not.toMatch(/background|border/);
+});
