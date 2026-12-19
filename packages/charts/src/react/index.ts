@@ -46,3 +46,13 @@ export {
 } from './sankey-chart.js';
 export { SankeyTable, type SankeyTableProps } from './sankey-table.js';
 export { sankeyColors } from './sankey-chart-geometry.js';
+export {
+  BarLineChart,
+  BarLineChartView,
+  type BarLineChartProps,
+  type BarLineChartViewProps,
+  type BarLineSelection,
+} from './bar-line-chart.js';
+export { BarLineTable, type BarLineTableProps } from './bar-line-table.js';
+export type { BarLineTarget } from './bar-line-chart-geometry.js';
+export { ChartMessage, type ChartMessageProps } from './chart-message.js';

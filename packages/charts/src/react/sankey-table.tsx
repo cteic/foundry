@@ -1,7 +1,6 @@
-import type { CSSProperties } from 'react';
-
 import { formatShare } from '../core/sankey-marks.js';
 import type { SankeyChartGeometry } from './sankey-chart-geometry.js';
+import { visuallyHiddenStyle } from './visually-hidden.js';
 
 export interface SankeyTableProps {
   geometry: SankeyChartGeometry;
@@ -12,19 +11,6 @@ export interface SankeyTableProps {
   display?: 'hidden' | 'visible';
 }
 
-/** Off the screen, still read aloud. */
-const hiddenStyle: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
-
 /** The same flows as the drawing, one row per ribbon, for anyone who cannot use the drawing. */
 export function SankeyTable({
   geometry,
@@ -34,7 +20,7 @@ export function SankeyTable({
 }: SankeyTableProps) {
   const labels = new Map(geometry.nodes.map((node) => [node.id, node.label]));
   return (
-    <table {...(display === 'hidden' ? { style: hiddenStyle } : {})}>
+    <table {...(display === 'hidden' ? { style: visuallyHiddenStyle } : {})}>
       <caption>{caption}</caption>
       <thead>
         <tr>
