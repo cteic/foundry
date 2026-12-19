@@ -1,6 +1,6 @@
 {
   "name": "@cteic/pr-size",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "CLI and GitHub Action that fail a pull request too big to review",
   "license": "MIT",
   "type": "module",
