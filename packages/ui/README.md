@@ -293,7 +293,7 @@ import { StatTile } from '@cteic/ui';
 
 It renders a `<dl>` with the label as its `<dt>` and the figure as its `<dd>`. A screen reader reads the label and the figure as one pair. The hint is a second `<dd>` for the same label.
 
-The hint meets 3:1 contrast, not 4.5:1. Put nothing in it that the reader needs.
+The hint uses `text-muted`, which meets 4.5:1 contrast. Keep it short: it supports the value and does not replace the label.
 
 `StatTile` has no background or border. Put it in a `Card` when it needs a surface.
 
