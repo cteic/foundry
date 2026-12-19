@@ -211,6 +211,16 @@ fn primary() -> iced::Color {
 }
 ```
 
+`scrim` has alpha, so it is an `Rgba`, a second struct in the same file. Add its conversion too:
+
+```rust
+impl From<tokens::Rgba> for iced::Color {
+    fn from(tokens::Rgba(r, g, b, a): tokens::Rgba) -> Self {
+        iced::Color::from_rgba8(r, g, b, f32::from(a) / 255.0)
+    }
+}
+```
+
 In CI, fail the build when someone changes `themes.json` and forgets to regenerate:
 
 ```sh
