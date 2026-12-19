@@ -198,6 +198,23 @@ const barLineInputs = [
     width: 300,
     height: 160,
   },
+  {
+    name: 'smaller than its margins, so the plot closes to nothing',
+    data: series('2025-03-01', [3, 5, 0, 2, 8]),
+    bucket: 'day',
+    windowDays: 3,
+    width: 40,
+    height: 40,
+  },
+  {
+    name: 'a target below zero is left out',
+    data: series('2025-03-01', [3, 5, 0, 2, 8]),
+    bucket: 'day',
+    windowDays: 3,
+    target: { value: -3, label: 'Target' },
+    width: 480,
+    height: 200,
+  },
   { name: 'no days', data: [], bucket: 'day', windowDays: 7, width: 300, height: 160 },
 ];
 

@@ -37,6 +37,38 @@ const small = {
 };
 
 const ends = Array.from({ length: 12 }, (_, index) => `end-${String(index)}`);
+const crowd = Array.from({ length: 30 }, (_, index) => `end-${String(index)}`);
+
+/** One start that splits evenly, or with one large flow first. */
+function fan(targets, first) {
+  return {
+    nodes: [
+      { id: 'start', label: 'Start', column: 0 },
+      ...targets.map((id) => ({ id, label: id, column: 1 })),
+    ],
+    links: targets.map((target, index) => ({
+      source: 'start',
+      target,
+      value: index === 0 ? first : 1,
+    })),
+  };
+}
+
+/** Ids that hold the text a link id joins its two ends with. */
+const joined = {
+  nodes: [
+    { id: 'a->b', label: 'A to B', column: 0 },
+    { id: 'a', label: 'A', column: 0 },
+    { id: 'c', label: 'C', column: 1 },
+    { id: 'b->c', label: 'B to C', column: 1 },
+    { id: 'é x/y?', label: 'Éire agus Albain', column: 1 },
+  ],
+  links: [
+    { source: 'a->b', target: 'c', value: 5 },
+    { source: 'a', target: 'b->c', value: 3 },
+    { source: 'a', target: 'é x/y?', value: 2 },
+  ],
+};
 
 /** Money in, through accounts, to where it went. Columns skip numbers and some links jump one. */
 const budget = {
@@ -102,6 +134,42 @@ export const sankeyInputs = [
     },
     options: { width: 600, height: 300, nodeGap: 2 },
     labels: { height: 300, lineHeight: 16 },
+  },
+  {
+    name: 'a crowded column, so the gap shrinks',
+    input: fan(crowd, 1),
+    options: { width: 600, height: 200 },
+    labels: { height: 200 },
+  },
+  {
+    name: 'more labels than the height has room for',
+    input: fan(ends, 1000),
+    options: { width: 600, height: 100, nodeGap: 2 },
+    labels: { height: 100, lineHeight: 16 },
+  },
+  {
+    name: 'too narrow for its columns',
+    input: energy,
+    options: { width: 20, height: 200 },
+    labels: { height: 200 },
+  },
+  {
+    name: 'ids that hold the join, and a label cut to its ellipsis',
+    input: joined,
+    options: { width: 400, height: 200 },
+    labels: { height: 200, maxCharacters: 1 },
+  },
+  {
+    name: 'labels with no room at all',
+    input: joined,
+    options: { width: 400, height: 200 },
+    labels: { height: 200, maxCharacters: 0 },
+  },
+  {
+    name: 'a label cut in the middle',
+    input: joined,
+    options: { width: 400, height: 200 },
+    labels: { height: 200, maxCharacters: 6 },
   },
   {
     name: 'no flow',
