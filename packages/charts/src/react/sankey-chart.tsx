@@ -7,6 +7,7 @@ import {
   type SankeyTrace,
 } from '../core/sankey-marks.js';
 import type { SankeyLinkInput, SankeyNodeInput } from '../core/sankey.js';
+import { ChartMessage, type ChartMessageProps } from './chart-message.js';
 import {
   createSankeyChartGeometry,
   isSameSankeyMark,
@@ -234,21 +235,6 @@ export function SankeyChartView({
   );
 }
 
-interface MessageProps {
-  status: 'loading' | 'error' | 'empty';
-  text: string;
-  height: number;
-}
-
-function Message({ status, text, height }: MessageProps) {
-  const style: CSSProperties = { minHeight: height, display: 'grid', placeItems: 'center' };
-  return (
-    <div role={status === 'error' ? 'alert' : 'status'} data-status={status} style={style}>
-      {text}
-    </div>
-  );
-}
-
 /**
  * A Sankey diagram: weighted flows between nodes in columns. Use it where a
  * total splits and the parts split again: energy from source to use, visitors
@@ -314,15 +300,15 @@ interface SankeyBodyProps extends Omit<SankeyChartViewProps, 'geometry'> {
   geometry: SankeyChartGeometry | null;
   status: NonNullable<SankeyChartProps['status']>;
   table: NonNullable<SankeyChartProps['table']>;
-  messages: Record<MessageProps['status'], string>;
+  messages: Record<ChartMessageProps['status'], string>;
 }
 
 function SankeyBody({ geometry, status, table, messages, ...view }: SankeyBodyProps) {
   if (status !== 'ready') {
-    return <Message status={status} text={messages[status]} height={view.height} />;
+    return <ChartMessage status={status} text={messages[status]} height={view.height} />;
   }
   if (geometry === null) {
-    return <Message status="empty" text={messages.empty} height={view.height} />;
+    return <ChartMessage status="empty" text={messages.empty} height={view.height} />;
   }
   return (
     <>

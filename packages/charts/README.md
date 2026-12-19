@@ -184,6 +184,41 @@ Give a node a `color` to set it. Others take the next colour from `sankeyColors`
 
 For a drawing of your own, the core entry point exports `layoutSankey`, which returns each node's rectangle and each ribbon's SVG path, plus `traceSankeyPath`, `readSankeyMark` and `layoutSankeyLabels`.
 
+### Counts by day, with a trailing average
+
+```tsx
+import { BarLineChart } from '@cteic/charts/react';
+
+<BarLineChart
+  ariaLabel="Deploys a day"
+  barLabel="Deploys"
+  data={[
+    { date: '2025-03-03', count: 4 },
+    { date: '2025-03-04', count: 6 },
+    { date: '2025-03-07', count: 9 },
+  ]}
+  to="2025-03-16"
+  target={{ value: 5, label: 'Goal: 5 a day' }}
+  onSelect={(bar) => {
+    console.log(bar); // { start: '2025-03-07', end: '2025-03-07', count: 9 }
+  }}
+/>;
+```
+
+`BarLineChart` draws a bar for each day and a line for the mean of the last seven days. Use it for anything counted by date: deploys, orders, support tickets, kilometres run. Dates are `YYYY-MM-DD` calendar days with no time zone. A range longer than 3,660 days throws a `RangeError`.
+
+- **One axis, from zero.** Bars and line share it, so a bar twice as tall is twice the count and the line can be read against the bars.
+- **A missing day is zero.** The chart fills every calendar day between `from` and `to`, or between the first and last date you pass. A quiet day pulls the mean down, as it should.
+- **The start of the line is honest.** A day with fewer than seven days behind it gets a mean over the days there are. That stretch is drawn dotted and each reading says how many days it covers. Pass six days of data before `from` and the line is solid from the first day drawn.
+- **Buckets change the bars only.** `bucket="week"` adds bars up from Monday, `bucket="month"` by calendar month. The line stays a mean per day, so weekly bars stand well above it. `onSelect` reports the first and last day of the bar chosen.
+- **Each bar is a button.** Tab reaches the chart, the arrow keys move along the bars and Enter chooses one. The line under the chart reads out the bar in focus. With no bar in focus it gives the total, the peak day, the mean per calendar day and the number of days with a count.
+- **A table carries the same numbers,** kept off the screen for screen readers. Pass `table="visible"` to show it.
+- **States.** `status="loading"` and `status="error"` show a message in place of the drawing. With no days to draw, the chart shows `emptyMessage`.
+
+Set the window with `windowDays`, and the names with `barLabel` and `lineLabel`. Label text takes the page's text colour. Nothing animates.
+
+The core entry point exports the maths on its own: `fillDailyCounts`, `trailingMean`, `bucketDailyCounts` and `summarizeDailyCounts`.
+
 ### Bitcoin stock-to-flow
 
 ```tsx
