@@ -83,3 +83,28 @@ export {
   type ViewWindow,
   type ZoomRequest,
 } from './viewport.js';
+export {
+  layoutSankey,
+  sankeyLinkId,
+  type SankeyInput,
+  type SankeyNodeInput,
+  type SankeyLinkInput,
+  type SankeyLayoutOptions,
+  type SankeyMargin,
+  type SankeyLayout,
+  type SankeyNode,
+  type SankeyLink,
+} from './sankey.js';
+export {
+  traceSankeyPath,
+  readSankeyMark,
+  layoutSankeyLabels,
+  fitSankeyLabel,
+  formatShare,
+  NO_SHARE,
+  type SankeyMark,
+  type SankeyTrace,
+  type SankeyReading,
+  type SankeyLabel,
+  type SankeyLabelOptions,
+} from './sankey-marks.js';
