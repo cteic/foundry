@@ -253,6 +253,28 @@ describe('a colour with alpha', () => {
     expect(toRust([{ ...translucent, colors: opaque }])).not.toContain('Rgba');
   });
 
+  it('imports only Rgba into a Rust theme whose colours all have alpha', () => {
+    const colors = { ...defaultLightTheme.colors };
+    const allTranslucent = Object.fromEntries(
+      Object.keys(colors).map((role) => [role, '#00000066'])
+    );
+    const rust = toRust([{ ...defaultLightTheme, colors: { ...colors, ...allTranslucent } }]);
+
+    expect(rust).toContain('use super::Rgba;');
+    expect(rust).not.toContain('use super::{Rgb, Rgba};');
+  });
+
+  it('keeps the spelling of an opaque six-digit colour in the design tokens', () => {
+    const upper = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, border: '#AABBCC' },
+    };
+
+    expect(toDesignTokens([upper]).color['indigo-light']?.border?.$value).toMatchObject({
+      hex: '#AABBCC',
+    });
+  });
+
   it.each(['#0006', '#0000006', '#00000066ff'])('rejects %s', (value) => {
     const invalid = {
       ...defaultLightTheme,
