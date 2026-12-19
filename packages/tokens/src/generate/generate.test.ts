@@ -222,6 +222,70 @@ describe('code generators', () => {
   });
 });
 
+describe('a colour with alpha', () => {
+  const translucent = {
+    ...defaultLightTheme,
+    colors: { ...defaultLightTheme.colors, border: '#00000066' },
+  };
+
+  const opaque = { ...defaultLightTheme.colors, scrim: '#000000' };
+
+  it.each([
+    ['css', '--cteic-color-border: #00000066;'],
+    ['swift', 'border = Color(red: 0.0000, green: 0.0000, blue: 0.0000, opacity: 0.4000)'],
+    ['kotlin', 'val border = Color(0x66000000)'],
+    ['rust', 'pub const BORDER: Rgba = Rgba(0x00, 0x00, 0x00, 0x66);'],
+    ['go', 'IndigoLightBorder         = color.NRGBA{R: 0x00, G: 0x00, B: 0x00, A: 0x66}'],
+  ] as const)('%s output keeps the alpha', (format, line) => {
+    expect(generate(format, [translucent])).toContain(line);
+  });
+
+  it('writes the alpha next to an opaque hex in the design tokens', () => {
+    expect(toDesignTokens([translucent]).color['indigo-light']?.border).toEqual({
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.4, hex: '#000000' },
+    });
+  });
+
+  it('declares the Rust Rgba struct only when a theme needs it', () => {
+    expect(toRust([translucent])).toContain('pub struct Rgba(pub u8, pub u8, pub u8, pub u8);');
+    expect(toRust([translucent])).toContain('use super::{Rgb, Rgba};');
+    expect(toRust([{ ...translucent, colors: opaque }])).not.toContain('Rgba');
+  });
+
+  it('imports only Rgba into a Rust theme whose colours all have alpha', () => {
+    const colors = { ...defaultLightTheme.colors };
+    const allTranslucent = Object.fromEntries(
+      Object.keys(colors).map((role) => [role, '#00000066'])
+    );
+    const rust = toRust([{ ...defaultLightTheme, colors: { ...colors, ...allTranslucent } }]);
+
+    expect(rust).toContain('use super::Rgba;');
+    expect(rust).not.toContain('use super::{Rgb, Rgba};');
+  });
+
+  it('keeps the spelling of an opaque six-digit colour in the design tokens', () => {
+    const upper = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, border: '#AABBCC' },
+    };
+
+    expect(toDesignTokens([upper]).color['indigo-light']?.border?.$value).toMatchObject({
+      hex: '#AABBCC',
+    });
+  });
+
+  it.each(['#0006', '#0000006', '#00000066ff'])('rejects %s', (value) => {
+    const invalid = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, border: value },
+    };
+
+    expect(() => toCss([invalid])).toThrow('Expected a hex colour');
+    expect(() => toRust([invalid])).toThrow('Expected a hex colour');
+  });
+});
+
 describe('every colour role reaches every theme', () => {
   const rust = toRust(presetThemes);
   const tokens = toDesignTokens(presetThemes);
@@ -238,7 +302,7 @@ describe('every colour role reaches every theme', () => {
 
     expect(start).toBeGreaterThan(-1);
     expect(body).toMatch(
-      new RegExp(`pub const ${snakeCase(role).toUpperCase()}: Rgb = Rgb\\(0x[0-9a-f]{2}, `)
+      new RegExp(`pub const ${snakeCase(role).toUpperCase()}: Rgba? = Rgba?\\(0x[0-9a-f]{2}, `)
     );
     expect(tokens.color[name]?.[role]).toMatchObject({ $type: 'color' });
   });

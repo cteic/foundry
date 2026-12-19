@@ -14,6 +14,21 @@ export function parseHex(hex: string): Rgb {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+const HEX_ALPHA_PATTERN = /^#[0-9a-f]{8}$/i;
+
+export type Rgba = readonly [red: number, green: number, blue: number, alpha: number];
+
+/**
+ * Reads `#rgb`, `#rrggbb` or `#rrggbbaa` into four channels from 0 to 255. A colour with no alpha
+ * digits is opaque, so its alpha is 255. Throws on anything else.
+ */
+export function parseHexAlpha(hex: string): Rgba {
+  if (!HEX_ALPHA_PATTERN.test(hex)) {
+    return [...parseHex(hex), 255];
+  }
+  return [...parseHex(hex.slice(0, 7)), Number.parseInt(hex.slice(7), 16)];
+}
+
 function linearChannel(channel: number): number {
   const scaled = channel / 255;
   return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
