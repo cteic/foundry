@@ -1,4 +1,4 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -18,11 +18,33 @@ function floats(source: Readonly<Record<string, number>>): string[] {
   );
 }
 
-function rgb(hex: string): string {
-  return `Rgb(${parseHex(hex)
-    .map((channel) => `0x${hexByte(channel)}`)
-    .join(', ')})`;
+function hasAlpha(hex: string): boolean {
+  return parseHexAlpha(hex)[3] !== 255;
 }
+
+/** An opaque colour is an `Rgb`. A colour with alpha is an `Rgba`, so `Rgb` keeps its three fields. */
+function colorConstant(role: string, hex: string): string {
+  const [red, green, blue, alpha] = parseHexAlpha(hex).map((channel) => `0x${hexByte(channel)}`);
+  const name = constantName(role);
+  return hasAlpha(hex)
+    ? `pub const ${name}: Rgba = Rgba(${String(red)}, ${String(green)}, ${String(blue)}, ${String(alpha)});`
+    : `pub const ${name}: Rgb = Rgb(${String(red)}, ${String(green)}, ${String(blue)});`;
+}
+
+function themeModule(identifier: string, colors: Readonly<Record<string, string>>): string {
+  const hasTranslucent = Object.values(colors).some(hasAlpha);
+  return module(identifier, [
+    hasTranslucent ? 'use super::{Rgb, Rgba};' : 'use super::Rgb;',
+    ...Object.entries(colors).map(([role, hex]) => colorConstant(role, hex)),
+  ]);
+}
+
+const RGBA_STRUCT = [
+  '',
+  '/// Red, green, blue and alpha, each from 0 to 255. The colour is not premultiplied.',
+  '#[derive(Clone, Copy, Debug, PartialEq, Eq)]',
+  'pub struct Rgba(pub u8, pub u8, pub u8, pub u8);',
+];
 
 /** Writes the tokens as a Rust module with no dependencies. An Iced app maps `Rgb` to its own colour. */
 export function toRust(themes: readonly Theme[]): string {
@@ -44,12 +66,7 @@ export function toRust(themes: readonly Theme[]): string {
       )
     ),
     ...themeNames(themes, (name) => `theme_${snakeCase(name)}`).map(({ theme, identifier }) =>
-      module(identifier, [
-        'use super::Rgb;',
-        ...Object.entries(theme.colors).map(
-          ([role, hex]) => `pub const ${constantName(role)}: Rgb = ${rgb(hex)};`
-        ),
-      ])
+      themeModule(identifier, theme.colors)
     ),
   ];
   const header = [
@@ -66,6 +83,7 @@ export function toRust(themes: readonly Theme[]): string {
     '/// ```',
     '#[derive(Clone, Copy, Debug, PartialEq, Eq)]',
     'pub struct Rgb(pub u8, pub u8, pub u8);',
+    ...(themes.some((theme) => Object.values(theme.colors).some(hasAlpha)) ? RGBA_STRUCT : []),
   ];
   return [...header, '', modules.join('\n\n'), ''].join('\n');
 }
