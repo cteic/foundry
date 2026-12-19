@@ -30,11 +30,24 @@
   --cteic-color-danger-text: #991b1b;
   --cteic-color-info-bg: #dbeafe;
   --cteic-color-info-text: #1e40af;
+  --cteic-color-accent: #1d4ed8;
+  --cteic-color-on-accent: #ffffff;
+  --cteic-color-accent-bg: #dfe6fa;
+  --cteic-color-accent-text: #1d4ed8;
+  --cteic-color-link: #1d4ed8;
+  --cteic-color-text-faint: #818892;
+  --cteic-color-recess: #f3f3f4;
+  --cteic-color-scrim: #00000066;
   --cteic-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --cteic-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --cteic-font-size-xs: 0.75rem;
   --cteic-font-size-sm: 0.875rem;
   --cteic-font-size-md: 1rem;
   --cteic-font-size-lg: 1.125rem;
+  --cteic-font-size-xl: 1.25rem;
+  --cteic-font-size-2xl: 1.5rem;
+  --cteic-font-size-3xl: 2rem;
+  --cteic-font-size-4xl: 2.5rem;
   --cteic-space-xs: 0.25rem;
   --cteic-space-sm: 0.5rem;
   --cteic-space-md: 1rem;
@@ -76,6 +89,14 @@
     --cteic-color-danger-text: #fecaca;
     --cteic-color-info-bg: #1e3a8a;
     --cteic-color-info-text: #bfdbfe;
+    --cteic-color-accent: #60a5fa;
+    --cteic-color-on-accent: #0b0f17;
+    --cteic-color-accent-bg: #1e3049;
+    --cteic-color-accent-text: #60a5fa;
+    --cteic-color-link: #60a5fa;
+    --cteic-color-text-faint: #626872;
+    --cteic-color-recess: #080b10;
+    --cteic-color-scrim: #00000099;
   }
 }
 
@@ -108,6 +129,14 @@
   --cteic-color-danger-text: #fecaca;
   --cteic-color-info-bg: #1e3a8a;
   --cteic-color-info-text: #bfdbfe;
+  --cteic-color-accent: #60a5fa;
+  --cteic-color-on-accent: #0b0f17;
+  --cteic-color-accent-bg: #1e3049;
+  --cteic-color-accent-text: #60a5fa;
+  --cteic-color-link: #60a5fa;
+  --cteic-color-text-faint: #626872;
+  --cteic-color-recess: #080b10;
+  --cteic-color-scrim: #00000099;
 }
 
 /* Page base, opt in. Put the class on <body> to take the page background, text colour and font

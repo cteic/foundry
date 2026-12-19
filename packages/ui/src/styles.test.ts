@@ -48,6 +48,13 @@ const textPairs: [ColorRole, ColorRole][] = [
   ['warningText', 'warningBg'],
   ['dangerText', 'dangerBg'],
   ['infoText', 'infoBg'],
+  ['onAccent', 'accent'],
+  ['accentText', 'accentBg'],
+  ['accentText', 'surface'],
+  ['link', 'bg'],
+  ['link', 'surface'],
+  ['textMuted', 'recess'],
+  ['text', 'recess'],
 ];
 
 const nonTextPairs: [ColorRole, ColorRole][] = [
@@ -55,6 +62,8 @@ const nonTextPairs: [ColorRole, ColorRole][] = [
   ['borderStrong', 'surface'],
   ['focus', 'bg'],
   ['focus', 'surface'],
+  ['textFaint', 'bg'],
+  ['textFaint', 'surface'],
 ];
 
 it.each(
