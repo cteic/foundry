@@ -1,4 +1,10 @@
-import { contrastRatio, parseHex, relativeLuminance, TEXT_CONTRAST } from './contrast.ts';
+import {
+  contrastRatio,
+  firstReadable,
+  parseHex,
+  relativeLuminance,
+  TEXT_CONTRAST,
+} from './contrast.ts';
 import type { ThemeColors } from './roles.ts';
 import type { ThemeMode } from './scales.ts';
 
@@ -66,7 +72,9 @@ function pickOnAccent(base: BaseColors, accent: string): string {
   if (accent === base.primary) {
     return base.onPrimary;
   }
-  return contrastRatio(DARK_INK, accent) >= contrastRatio(WHITE, accent) ? DARK_INK : WHITE;
+  const preferred =
+    contrastRatio(DARK_INK, accent) >= contrastRatio(WHITE, accent) ? DARK_INK : WHITE;
+  return firstReadable([preferred, BLACK], [accent], TEXT_CONTRAST);
 }
 
 /** Fades muted text towards the page while it stays above 3:1, then checks the surface too. */

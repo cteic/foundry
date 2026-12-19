@@ -155,7 +155,19 @@ function buildColors(options: ThemeOptions): BaseColors {
   };
 }
 
+const HEX_ALPHA_PATTERN = /^#[0-9a-f]{8}$/i;
+
+/** A role in a contrast pair has no single contrast once it has alpha, so only `scrim` takes it. */
+function rejectAlpha(overrides: Partial<ThemeColors>): void {
+  for (const [role, value] of Object.entries(overrides)) {
+    if (role !== 'scrim' && HEX_ALPHA_PATTERN.test(value)) {
+      throw new Error(`overrides.${role}: only scrim takes alpha digits, got "${value}"`);
+    }
+  }
+}
+
 function withDerived(options: ThemeOptions): ThemeColors {
+  rejectAlpha(options.overrides ?? {});
   const base = buildColors(options);
   const derived = deriveColors({ ...base, ...options.overrides }, options.mode, options.overrides);
   return { ...base, ...derived, ...options.overrides };

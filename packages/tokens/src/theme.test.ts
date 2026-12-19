@@ -151,6 +151,19 @@ describe('derived roles', () => {
     expect(theme.colors.onAccent).toBe('#ffffff');
   });
 
+  it('falls back to black on a mid-grey accent, where neither ink nor white reaches 4.5:1', () => {
+    const theme = createTheme({ ...indigo, mode: 'light', overrides: { accent: '#777777' } });
+
+    expect(theme.colors.onAccent).toBe('#000000');
+    expect(auditTheme(theme)).toEqual([]);
+  });
+
+  it('rejects alpha digits in an override of any role but the scrim', () => {
+    expect(() =>
+      createTheme({ ...indigo, mode: 'light', overrides: { border: '#00000066' } })
+    ).toThrow('overrides.border: only scrim takes alpha digits');
+  });
+
   it('follows an overridden primary, so a brand colour reaches the accent and the link', () => {
     const theme = createTheme({
       ...indigo,
