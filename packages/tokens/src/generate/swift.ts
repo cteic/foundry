@@ -2,7 +2,7 @@ import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { camelCase, float, GENERATED_NOTE, pascalCase, themeNames } from './naming.ts';
+import { camelCase, digitsLast, float, GENERATED_NOTE, pascalCase, themeNames } from './naming.ts';
 
 function group(name: string, lines: readonly string[]): string {
   return [
@@ -14,7 +14,7 @@ function group(name: string, lines: readonly string[]): string {
 
 function numbers(source: Readonly<Record<string, number>>, type: string, divisor = 1): string[] {
   return Object.entries(source).map(
-    ([name, value]) => `${camelCase(name)}: ${type} = ${float(value / divisor)}`
+    ([name, value]) => `${camelCase(digitsLast(name))}: ${type} = ${float(value / divisor)}`
   );
 }
 
