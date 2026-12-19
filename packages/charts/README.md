@@ -173,12 +173,12 @@ import { SankeyChart } from '@cteic/charts/react';
 `SankeyChart` draws a total that splits, and whose parts split again: energy from source to use, visitors through a checkout, a budget through departments. Nodes sit in columns and ribbons join them. Every node and ribbon shares one scale, so a ribbon twice as thick carries twice as much.
 
 - **Order is yours.** Nodes in a column stack in the order you give them, and the same input always draws the same picture. Ribbons from one node leave in the order of the nodes they reach, so they never cross each other.
-- **Each mark is a button.** Point at a node or ribbon, or Tab to it, and the chart lights the whole route through it and reads out the count, what it is a share of, and the percentage. A ribbon is a share of the node it leaves. A node is a share of the total. Click or press Enter to choose it: `onSelect` gets the mark and its reading, or `null` when the choice is cleared.
+- **Each mark is a button.** Point at a node or ribbon, or Tab to it, and the chart lights the whole route through it. It reads out the count, what it is a share of, and the percentage. A ribbon is a share of the node it leaves. A node is a share of the total. Click or press Enter to choose it: `onSelect` gets the mark and its reading, or `null` when the choice is cleared.
 - **A table carries the same numbers.** One row per ribbon, kept off the screen for screen readers. Pass `table="visible"` to show it, which suits a narrow screen.
 - **Labels never hide a count.** A long label is cut with an ellipsis and its count is printed in full. Labels of small nodes are moved apart so none overlaps.
 - **Colour is not the only signal.** The chosen mark gets an outline as well as a brighter fill, and label text takes the page's text colour. Nothing animates.
 - **States.** `status="loading"` and `status="error"` show a message in place of the drawing. With no link to draw, the chart shows `emptyMessage`.
-- **Input it cannot draw is left out:** a link with a value that is zero, negative or not a number, a link to a node that is not there, and a link that runs to the same or an earlier column.
+- **Input it cannot draw is left out.** That is a link with a value that is zero, negative or not a number. It is also a link to a node that is not there, and a link that runs to the same or an earlier column.
 
 Give a node a `color` to set it. Others take the next colour from `sankeyColors`.
 
