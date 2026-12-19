@@ -1,5 +1,13 @@
 import { contrastRatio, firstReadable, TEXT_CONTRAST, UI_CONTRAST } from './contrast.ts';
-import { textPairs, uiPairs, type ContrastPair, type ThemeColors } from './roles.ts';
+import { deriveColors, type BaseColors } from './derive.ts';
+import {
+  FAINT_TEXT_CONTRAST,
+  faintTextPairs,
+  textPairs,
+  uiPairs,
+  type ContrastPair,
+  type ThemeColors,
+} from './roles.ts';
 import {
   getScale,
   step,
@@ -100,7 +108,7 @@ function pickTones(scales: ReturnType<typeof resolveScales>) {
   };
 }
 
-function buildColors(options: ThemeOptions): ThemeColors {
+function buildColors(options: ThemeOptions): BaseColors {
   const scales = resolveScales(options);
   const { neutral } = scales;
   const page = [step(neutral, 1), step(neutral, 2)];
@@ -147,13 +155,19 @@ function buildColors(options: ThemeOptions): ThemeColors {
   };
 }
 
+function withDerived(options: ThemeOptions): ThemeColors {
+  const base = buildColors(options);
+  const derived = deriveColors({ ...base, ...options.overrides }, options.mode, options.overrides);
+  return { ...base, ...derived, ...options.overrides };
+}
+
 /** Builds a theme from Radix scale names. Every role gets a colour, and the pairs meet WCAG AA. */
 export function createTheme(options: ThemeOptions): Theme {
   return {
     name: options.name,
     label: options.label,
     mode: options.mode,
-    colors: { ...buildColors(options), ...options.overrides },
+    colors: withDerived(options),
   };
 }
 
@@ -174,6 +188,7 @@ export function auditTheme(theme: Theme): ContrastFailure[] {
   return [
     ...failuresFor(theme.colors, textPairs, TEXT_CONTRAST),
     ...failuresFor(theme.colors, uiPairs, UI_CONTRAST),
+    ...failuresFor(theme.colors, faintTextPairs, FAINT_TEXT_CONTRAST),
   ];
 }
 
