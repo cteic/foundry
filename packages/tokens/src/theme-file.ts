@@ -9,6 +9,8 @@ import {
 import type { ThemeOptions } from './theme.ts';
 
 const HEX_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+/** Only `scrim` sits over other content, so only it takes alpha digits. */
+const HEX_ALPHA_PATTERN = /^#[0-9a-f]{8}$/i;
 const themeModes = ['light', 'dark'] as const;
 const toneKeys = ['danger', 'success', 'warning', 'info'] as const;
 const optionKeys = ['name', 'label', 'mode', 'neutral', 'accent', ...toneKeys, 'overrides'];
@@ -74,6 +76,8 @@ function readOverrides({ entry, path, errors }: Reader) {
   for (const [role, hex] of Object.entries(value)) {
     if (!isColorRole(role)) {
       errors.push(`${path}.overrides.${role}: unknown role. Roles: ${colorRoles.join(', ')}`);
+    } else if (role === 'scrim' && typeof hex === 'string' && HEX_ALPHA_PATTERN.test(hex)) {
+      overrides[role] = hex;
     } else if (typeof hex !== 'string' || !HEX_PATTERN.test(hex)) {
       errors.push(`${path}.overrides.${role}: expected a hex colour such as #1a2b3c`);
     } else {
