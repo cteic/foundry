@@ -37,3 +37,12 @@ export {
   type CandleVariant,
   type TradingStudySelection,
 } from './trading-chart-studies.js';
+export {
+  SankeyChart,
+  SankeyChartView,
+  type SankeyChartProps,
+  type SankeyChartViewProps,
+  type SankeySelection,
+} from './sankey-chart.js';
+export { SankeyTable, type SankeyTableProps } from './sankey-table.js';
+export { sankeyColors } from './sankey-chart-geometry.js';

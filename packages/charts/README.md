@@ -140,6 +140,50 @@ import { SeriesChart } from '@cteic/charts/react';
 
 `SeriesChart` draws any number of lines on shared axes with a legend, optional event markers and a crosshair that reads every line at once. A series with fewer than two plottable points is left out. The first series that remains drives the crosshair and sets the time shown in the tooltip, so if the first series is left out, the next one sets the time. Every other series reports its point nearest that position, so when the series have different timestamps a reading can come from a nearby date. Pass `scale="log"` for values that span several orders of magnitude. A log axis labels the powers of ten and skips points at or below zero.
 
+### Flows between stages
+
+```tsx
+import { SankeyChart } from '@cteic/charts/react';
+
+<SankeyChart
+  ariaLabel="Energy from source to use, in terawatt hours"
+  nodes={[
+    { id: 'wind', label: 'Wind', column: 0 },
+    { id: 'gas', label: 'Gas', column: 0 },
+    { id: 'power', label: 'Electricity', column: 1 },
+    { id: 'heat', label: 'Heat', column: 1 },
+    { id: 'homes', label: 'Homes', column: 2 },
+    { id: 'losses', label: 'Losses', column: 2 },
+  ]}
+  links={[
+    { source: 'wind', target: 'power', value: 40 },
+    { source: 'gas', target: 'power', value: 25 },
+    { source: 'gas', target: 'heat', value: 20 },
+    { source: 'power', target: 'homes', value: 50 },
+    { source: 'power', target: 'losses', value: 15 },
+    { source: 'heat', target: 'homes', value: 18 },
+    { source: 'heat', target: 'losses', value: 2 },
+  ]}
+  onSelect={(selection) => {
+    console.log(selection?.reading.text); // "Gas to Heat: 20 of 45 (44.4%)"
+  }}
+/>;
+```
+
+`SankeyChart` draws a total that splits, and whose parts split again: energy from source to use, visitors through a checkout, a budget through departments. Nodes sit in columns and ribbons join them. Every node and ribbon shares one scale, so a ribbon twice as thick carries twice as much.
+
+- **Order is yours.** Nodes in a column stack in the order you give them, and the same input always draws the same picture. Ribbons from one node leave in the order of the nodes they reach, so they never cross each other.
+- **Each mark is a button.** Point at a node or ribbon, or Tab to it, and the chart lights the whole route through it and reads out the count, what it is a share of, and the percentage. A ribbon is a share of the node it leaves. A node is a share of the total. Click or press Enter to choose it: `onSelect` gets the mark and its reading, or `null` when the choice is cleared.
+- **A table carries the same numbers.** One row per ribbon, kept off the screen for screen readers. Pass `table="visible"` to show it, which suits a narrow screen.
+- **Labels never hide a count.** A long label is cut with an ellipsis and its count is printed in full. Labels of small nodes are moved apart so none overlaps.
+- **Colour is not the only signal.** The chosen mark gets an outline as well as a brighter fill, and label text takes the page's text colour. Nothing animates.
+- **States.** `status="loading"` and `status="error"` show a message in place of the drawing. With no link to draw, the chart shows `emptyMessage`.
+- **Input it cannot draw is left out:** a link with a value that is zero, negative or not a number, a link to a node that is not there, and a link that runs to the same or an earlier column.
+
+Give a node a `color` to set it. Others take the next colour from `sankeyColors`.
+
+For a drawing of your own, the core entry point exports `layoutSankey`, which returns each node's rectangle and each ribbon's SVG path, plus `traceSankeyPath`, `readSankeyMark` and `layoutSankeyLabels`.
+
 ### Bitcoin stock-to-flow
 
 ```tsx
