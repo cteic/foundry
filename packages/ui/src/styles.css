@@ -215,6 +215,16 @@
   background: var(--cteic-color-secondary);
 }
 
+/* Quiet: a label with no fill, for an action that must not compete with the content. */
+.cteic-button--quiet {
+  background: transparent;
+  color: var(--cteic-color-text-muted);
+}
+
+.cteic-button--quiet:hover:not(:disabled) {
+  color: var(--cteic-color-text);
+}
+
 .cteic-button--danger {
   background: var(--cteic-color-danger);
   color: var(--cteic-color-on-danger);
@@ -233,6 +243,12 @@
 .cteic-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+/* A quiet button has no fill to fade, so its disabled label takes the faint text colour. */
+.cteic-button--quiet:disabled {
+  color: var(--cteic-color-text-faint);
+  opacity: 1;
 }
 
 /* Badge */
@@ -270,6 +286,11 @@
 .cteic-badge--info {
   background: var(--cteic-color-info-bg);
   color: var(--cteic-color-info-text);
+}
+
+.cteic-badge--accent {
+  background: var(--cteic-color-accent-bg);
+  color: var(--cteic-color-accent-text);
 }
 
 /* Card */

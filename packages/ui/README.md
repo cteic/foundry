@@ -4,8 +4,8 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 
 | Component       | What it renders                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `Button`        | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
-| `Badge`         | A short status label in five tones                                                           |
+| `Button`        | A native `<button>` in five variants and two sizes. Defaults to `type="button"`              |
+| `Badge`         | A short status label in six tones                                                            |
 | `Card`          | A surface. With a `title`, it renders a named region with a heading                          |
 | `Field`         | A label, an input, an optional hint and an optional error, wired together for screen readers |
 | `TextAreaField` | `Field` with a multi-line `<textarea>`                                                       |
@@ -114,13 +114,18 @@ import { Button } from '@cteic/ui';
 <Button onClick={save}>Save</Button>
 <Button variant="secondary" size="sm">Cancel</Button>
 <Button variant="danger" type="submit">Delete account</Button>
+<Button variant="quiet" size="sm">Show details</Button>
 ```
 
-| Prop      | Values                                            | Default     |
-| --------- | ------------------------------------------------- | ----------- |
-| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'danger'` | `'primary'` |
-| `size`    | `'sm'`, `'md'`                                    | `'md'`      |
-| `type`    | `'button'`, `'submit'`, `'reset'`                 | `'button'`  |
+| Prop      | Values                                                       | Default     |
+| --------- | ------------------------------------------------------------ | ----------- |
+| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'quiet'`, `'danger'` | `'primary'` |
+| `size`    | `'sm'`, `'md'`                                               | `'md'`      |
+| `type`    | `'button'`, `'submit'`, `'reset'`                            | `'button'`  |
+
+`quiet` is a muted label with no fill, for an action that must not compete with the content. Its label turns to the text colour on hover. When disabled, it shows the faint text colour.
+
+`Button` and the `Field` input share one corner radius, `--cteic-radius-sm`. Override that token to change both.
 
 It takes every native `<button>` prop, including `ref` and `disabled`. The `md` size is 44px high, the `sm` size 32px.
 
@@ -133,7 +138,7 @@ import { Badge } from '@cteic/ui';
 <Badge tone="danger">At risk</Badge>
 ```
 
-`tone` is `'neutral'`, `'success'`, `'warning'`, `'danger'` or `'info'`. Always put the status in the text. Colour alone does not reach colour-blind users or screen readers. To announce a badge that changes, pass `role="status"`.
+`tone` is `'neutral'`, `'success'`, `'warning'`, `'danger'`, `'info'` or `'accent'`. Use `accent` for a label that is not a status, such as a plan name. Always put the status in the text. Colour alone does not reach colour-blind users or screen readers. To announce a badge that changes, pass `role="status"`.
 
 Keep the mapping from your data to a tone in a pure function in your app, with a unit test:
 
