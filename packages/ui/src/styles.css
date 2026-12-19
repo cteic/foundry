@@ -331,7 +331,7 @@
 
 .cteic-stat__hint {
   margin: 0;
-  color: var(--cteic-color-text-faint);
+  color: var(--cteic-color-text-muted);
   font-size: var(--cteic-font-size-sm);
 }
 

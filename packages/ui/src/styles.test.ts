@@ -180,7 +180,7 @@ it('sets the stat label, figure and hint in the sizes and colours of the design'
   expect(readBlock('.cteic-stat__value')).toContain('font-size: var(--cteic-font-size-3xl);');
   expect(readBlock('.cteic-stat__value')).toContain('font-weight: 700;');
   expect(readBlock('.cteic-stat__value')).toContain('line-height: 1.2;');
-  expect(readBlock('.cteic-stat__hint')).toContain('color: var(--cteic-color-text-faint);');
+  expect(readBlock('.cteic-stat__hint')).toContain('color: var(--cteic-color-text-muted);');
   expect(readBlock('.cteic-stat__hint')).toContain('font-size: var(--cteic-font-size-sm);');
 });
 

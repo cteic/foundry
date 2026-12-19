@@ -55,7 +55,7 @@ Eight colour roles sit beside the action and tone colours:
 | `--cteic-color-accent-bg`   | A tinted background, such as an accent badge           |
 | `--cteic-color-accent-text` | Text on `accent-bg`, and the active item in a tab bar  |
 | `--cteic-color-link`        | Link text                                              |
-| `--cteic-color-text-faint`  | A disabled label, or a hint the reader can do without  |
+| `--cteic-color-text-faint`  | A disabled label. Not for hints or other body text     |
 | `--cteic-color-recess`      | A well below the page, such as a track or a code block |
 | `--cteic-color-scrim`       | The layer behind a dialog. Black with alpha            |
 
@@ -65,7 +65,7 @@ Font sizes run from `--cteic-font-size-xs` to `--cteic-font-size-4xl`:
 | ------ | ---- | ---- | ---- | ---- | ---- | ----- | ----- | ----- |
 | Pixels | 12   | 14   | 16   | 18   | 20   | 24    | 32    | 40    |
 
-`text-faint` reaches 3:1 on the page and the surface, which is below WCAG AA for body text. Keep it for text a reader can do without.
+`text-faint` reaches 3:1 on the page and the surface, which is below WCAG AA for body text. Keep it for disabled labels. Use `text-muted` for a hint.
 
 Every other text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
 
@@ -290,7 +290,7 @@ import { StatTile } from '@cteic/ui';
 | ------- | ------------------------------------------------------ | -------- |
 | `label` | What the figure measures, in muted text at 14px        | Required |
 | `value` | The figure, bold at 32px. Format it before you pass it | Required |
-| `hint`  | A note under the figure, in faint text at 14px         | None     |
+| `hint`  | A note under the figure, in muted text at 14px         | None     |
 
 It renders a `<dl>` with the label as its `<dt>` and the figure as its `<dd>`. A screen reader reads the label and the figure as one pair. The hint is a second `<dd>` for the same label.
 

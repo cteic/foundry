@@ -1,8 +1,8 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { camelCase, float, GENERATED_NOTE, pascalCase, themeNames } from './naming.ts';
+import { camelCase, digitsLast, float, GENERATED_NOTE, pascalCase, themeNames } from './naming.ts';
 
 function group(name: string, lines: readonly string[]): string {
   return [
@@ -14,13 +14,14 @@ function group(name: string, lines: readonly string[]): string {
 
 function numbers(source: Readonly<Record<string, number>>, type: string, divisor = 1): string[] {
   return Object.entries(source).map(
-    ([name, value]) => `${camelCase(name)}: ${type} = ${float(value / divisor)}`
+    ([name, value]) => `${camelCase(digitsLast(name))}: ${type} = ${float(value / divisor)}`
   );
 }
 
 function swiftColor(hex: string): string {
-  const [red, green, blue] = parseHex(hex).map((channel) => (channel / 255).toFixed(4));
-  return `Color(red: ${String(red)}, green: ${String(green)}, blue: ${String(blue)})`;
+  const [red, green, blue, alpha] = parseHexAlpha(hex).map((channel) => (channel / 255).toFixed(4));
+  const opacity = alpha === '1.0000' ? '' : `, opacity: ${String(alpha)}`;
+  return `Color(red: ${String(red)}, green: ${String(green)}, blue: ${String(blue)}${opacity})`;
 }
 
 /** Writes the tokens as SwiftUI constants, for an iOS widget or a watchOS app. Durations are seconds. */
