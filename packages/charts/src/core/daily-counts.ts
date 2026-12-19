@@ -115,10 +115,10 @@ export function fillDailyCounts(
  * series with no gaps, as `fillDailyCounts` returns. The first days have
  * fewer days behind them: their mean is over the days there are, and
  * `isPartial` says so. Supply six earlier days to get a full 7-day mean from
- * the first day you show.
+ * the first day you show. A window below one day, or not a number, is one day.
  */
 export function trailingMean(days: readonly DailyCount[], windowDays = 7): DailyMean[] {
-  const size = Math.max(1, Math.floor(windowDays));
+  const size = Number.isFinite(windowDays) ? Math.max(1, Math.floor(windowDays)) : 1;
   let sum = 0;
   return days.map((day, index) => {
     sum += day.count;

@@ -108,7 +108,7 @@ function placeBars(buckets: CountBucket[], { scaleX, scaleY, means }: Scales): B
   const baseline = scaleY(0);
   return buckets.map((bucket) => {
     const slotX = scaleX(dayOf(bucket.start) - 0.5);
-    const slotWidth = scaleX(dayOf(bucket.end) + 0.5) - slotX;
+    const slotWidth = Math.max(0, scaleX(dayOf(bucket.end) + 0.5) - slotX);
     const gap = Math.min(MAX_BAR_GAP, slotWidth * BAR_GAP_SHARE);
     const y = scaleY(bucket.count);
     return {
@@ -118,7 +118,7 @@ function placeBars(buckets: CountBucket[], { scaleX, scaleY, means }: Scales): B
       x: round(slotX + gap),
       y: round(y),
       width: round(Math.max(slotWidth - gap * 2, 0.5)),
-      height: round(baseline - y),
+      height: round(Math.max(0, baseline - y)),
       mean: meanByDate.get(bucket.end) ?? null,
     };
   });
@@ -135,6 +135,12 @@ function pickDateTicks(days: readonly DailyCount[], scaleX: Scale, width: number
     }
   }
   return [...ticks.values()];
+}
+
+function usableTarget(target: BarLineTarget | undefined): BarLineTarget | undefined {
+  return target !== undefined && Number.isFinite(target.value) && target.value >= 0
+    ? target
+    : undefined;
 }
 
 function rangeOf(from: string | undefined, to: string | undefined): DateRange {
@@ -163,10 +169,16 @@ function axisValues(highest: number): number[] {
 /**
  * Everything the drawing needs. Bars and line share one axis that starts at
  * zero. The line is always the mean per day, whatever the bars are bucketed
- * by. Null when there are no days to draw.
+ * by. Null when there are no days to draw, or when the counts are too large
+ * to add up. A target that is negative or not a number is left out. In a
+ * container smaller than the margins the plot closes to nothing: no bar gets
+ * a negative size.
  */
 export function createBarLineGeometry(options: BarLineGeometryOptions): BarLineGeometry | null {
-  const { width, height, target } = options;
+  const { width, height } = options;
+  const target = usableTarget(options.target);
+  const right = Math.max(barLineMargin.left, width - barLineMargin.right);
+  const bottom = Math.max(barLineMargin.top, height - barLineMargin.bottom);
   const days = fillDailyCounts(options.data, rangeOf(options.from, options.to));
   const firstDay = days[0];
   const lastDay = days[days.length - 1];
@@ -180,14 +192,17 @@ export function createBarLineGeometry(options: BarLineGeometryOptions): BarLineG
     ...means.map((entry) => entry.mean),
     target?.value ?? 0
   );
+  if (!Number.isFinite(highest)) {
+    return null;
+  }
   const values = axisValues(highest);
   const scaleX = createLinearScale({
     domain: [dayOf(firstDay.date) - 0.5, dayOf(lastDay.date) + 0.5],
-    range: [barLineMargin.left, width - barLineMargin.right],
+    range: [barLineMargin.left, right],
   });
   const scaleY = createLinearScale({
     domain: [0, values[values.length - 1] ?? 1],
-    range: [height - barLineMargin.bottom, barLineMargin.top],
+    range: [bottom, barLineMargin.top],
   });
   const firstFull = means.findIndex((entry) => !entry.isPartial);
   const fullFrom = firstFull === -1 ? means.length : firstFull;

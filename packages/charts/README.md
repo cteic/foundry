@@ -205,7 +205,7 @@ import { BarLineChart } from '@cteic/charts/react';
 />;
 ```
 
-`BarLineChart` draws a bar for each day and a line for the mean of the last seven days. Use it for anything counted by date: deploys, orders, support tickets, kilometres run. Dates are `YYYY-MM-DD` calendar days with no time zone.
+`BarLineChart` draws a bar for each day and a line for the mean of the last seven days. Use it for anything counted by date: deploys, orders, support tickets, kilometres run. Dates are `YYYY-MM-DD` calendar days with no time zone. A range longer than 3,660 days throws a `RangeError`.
 
 - **One axis, from zero.** Bars and line share it, so a bar twice as tall is twice the count and the line can be read against the bars.
 - **A missing day is zero.** The chart fills every calendar day between `from` and `to`, or between the first and last date you pass. A quiet day pulls the mean down, as it should.

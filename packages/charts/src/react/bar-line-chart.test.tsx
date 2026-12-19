@@ -155,6 +155,32 @@ describe('createBarLineGeometry', () => {
     );
   });
 
+  it('gives no bar a negative size in a container smaller than its margins', () => {
+    const geometry = geometryOf({ width: 30, height: 20 });
+
+    for (const bar of geometry.bars) {
+      expect(bar.slotWidth).toBeGreaterThanOrEqual(0);
+      expect(bar.width).toBeGreaterThanOrEqual(0);
+      expect(bar.height).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('leaves out a target that is negative or not a number', () => {
+    expect(geometryOf({ target: { value: Number.NaN, label: 'Goal' } }).targetY).toBeNull();
+    expect(geometryOf({ target: { value: -4, label: 'Goal' } }).targetY).toBeNull();
+  });
+
+  it('is null when the counts are too large to add up', () => {
+    const data = [
+      { date: '2025-03-03', count: 1e308 },
+      { date: '2025-03-03', count: 1e308 },
+    ];
+
+    expect(
+      createBarLineGeometry({ data, bucket: 'day', windowDays: 7, width: 640, height: 320 })
+    ).toBeNull();
+  });
+
   it('is null with no days to draw', () => {
     expect(
       createBarLineGeometry({ data: [], bucket: 'day', windowDays: 7, width: 640, height: 320 })

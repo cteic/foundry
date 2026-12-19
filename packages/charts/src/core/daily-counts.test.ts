@@ -131,6 +131,13 @@ describe('trailingMean', () => {
     expect(means.map((entry) => entry.isPartial)).toEqual([true, false, false, false]);
   });
 
+  it('treats a window that is not a number, or below one day, as one day', () => {
+    const days = series('2025-03-01', [2, 4]);
+
+    expect(trailingMean(days, Number.NaN).map((entry) => entry.mean)).toEqual([2, 4]);
+    expect(trailingMean(days, 0).map((entry) => entry.mean)).toEqual([2, 4]);
+  });
+
   it('is empty for an empty series', () => {
     expect(trailingMean([])).toEqual([]);
   });
