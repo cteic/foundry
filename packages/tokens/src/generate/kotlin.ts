@@ -2,7 +2,14 @@ import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { camelCase, GENERATED_NOTE, hexByte, pascalCase, themeNames } from './naming.ts';
+import {
+  camelCase,
+  digitsLast,
+  GENERATED_NOTE,
+  hexByte,
+  pascalCase,
+  themeNames,
+} from './naming.ts';
 
 export interface KotlinOptions {
   packageName?: string | undefined;
@@ -51,7 +58,7 @@ function group(name: string, lines: readonly string[]): string {
 
 function units(source: Readonly<Record<string, number>>, unit: string): string[] {
   return Object.entries(source).map(
-    ([name, value]) => `val ${camelCase(name)} = ${String(value)}.${unit}`
+    ([name, value]) => `val ${camelCase(digitsLast(name))} = ${String(value)}.${unit}`
   );
 }
 

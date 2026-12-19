@@ -2,7 +2,7 @@ import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
-import { float, GENERATED_NOTE, hexByte, snakeCase, themeNames } from './naming.ts';
+import { digitsLast, float, GENERATED_NOTE, hexByte, snakeCase, themeNames } from './naming.ts';
 
 function constantName(name: string): string {
   return snakeCase(name).toUpperCase();
@@ -14,7 +14,7 @@ function module(name: string, lines: readonly string[]): string {
 
 function floats(source: Readonly<Record<string, number>>): string[] {
   return Object.entries(source).map(
-    ([name, value]) => `pub const ${constantName(name)}: f32 = ${float(value)};`
+    ([name, value]) => `pub const ${constantName(digitsLast(name))}: f32 = ${float(value)};`
   );
 }
 
