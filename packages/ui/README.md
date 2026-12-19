@@ -14,6 +14,7 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
 | `Link`          | An `<a>` in the link colour, always underlined                                               |
 | `StatTile`      | A label, a large figure and an optional hint, as a term and its description                  |
+| `TabBar`        | Bottom navigation for two to five destinations, as a named `<nav>` with a list of items      |
 | `Stack`         | A flex layout with token-based gaps                                                          |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -328,6 +329,34 @@ import { Stack } from '@cteic/ui';
 
 `Stack` takes only children and layout props, never data.
 
+## TabBar
+
+```tsx
+import { TabBar, TabBarItem } from '@cteic/ui';
+
+<TabBar aria-label="Main">
+  <TabBarItem href="/" label="Home" icon={<HomeIcon />} isActive />
+  <TabBarItem href="/activity" label="Activity" icon={<ActivityIcon />} />
+  <TabBarItem href="/settings" label="Settings" icon={<SettingsIcon />} />
+</TabBar>;
+```
+
+Use it for two to five destinations. With more, the labels no longer fit a phone.
+
+| Part         | Prop         | What it does                                                           |
+| ------------ | ------------ | ---------------------------------------------------------------------- |
+| `TabBar`     | `aria-label` | Required. Names the `<nav>` landmark, such as "Main"                   |
+| `TabBarItem` | `label`      | Required. The visible text and the accessible name                     |
+| `TabBarItem` | `icon`       | Any node. Hidden from screen readers, because the label names the item |
+| `TabBarItem` | `isActive`   | Sets `aria-current="page"`, the accent text colour and bold weight     |
+| `TabBarItem` | `href`       | Makes the item a link. Without it, the item is a `<button>`            |
+
+`TabBar` renders a `<nav>` with a list inside, so a screen reader says how many destinations there are. The active item changes weight as well as colour, so it does not rely on colour alone. Each item is 56px high.
+
+Use `href` when an item opens a page. Leave it out and pass `onClick` when the item swaps a view in place. Mark exactly one item active.
+
+The bar fills its container and adds the phone's bottom safe area. To pin it to the bottom of the screen, position it yourself: `<TabBar className="app-tab-bar">` with `position: fixed; inset: auto 0 0`.
+
 ## Table
 
 ```tsx
@@ -362,4 +391,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `Link`, `MonoValue`, `Stack` and `StatTile` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Link`, `MonoValue`, `Stack`, `StatTile`, `TabBar` and `TabBarItem` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.

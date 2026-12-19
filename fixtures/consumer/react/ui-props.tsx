@@ -8,9 +8,13 @@ import {
   Card,
   CopyButton,
   Field,
+  Link,
   MonoValue,
   SelectField,
   Stack,
+  StatTile,
+  TabBar,
+  TabBarItem,
   Table,
   TableCell,
   TableHeaderCell,
@@ -32,6 +36,12 @@ export function PassThrough({ text, count, flag }: PassThroughProps) {
       <Button variant="quiet">Details</Button>
       <Badge tone={undefined}>Healthy</Badge>
       <Badge tone="accent">Pro</Badge>
+      <Link href={text}>Pricing</Link>
+      <StatTile label="Balance" value="42.00" hint={text} />
+      <TabBar aria-label="Main">
+        <TabBarItem href="/" label="Home" icon={undefined} isActive={flag} />
+        <TabBarItem label="Activity" isActive={undefined} onClick={undefined} />
+      </TabBar>
       <Card title={text} headingLevel={undefined}>
         <Field label="Email" hint={text} error={text} />
         <TextAreaField label="Notes" hint={text} error={text} />
