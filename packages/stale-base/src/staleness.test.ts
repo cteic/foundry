@@ -4,6 +4,10 @@ import {
   ageInDays,
   decideVerdict,
   findOverlap,
+  keepsEveryParent,
+  mergeOnlyCandidates,
+  outsideParents,
+  parseCommits,
   parseCounts,
   parseMergeTree,
   parsePaths,
@@ -92,4 +96,92 @@ describe('decideVerdict', () => {
       expect(decideVerdict(behind, maxBehind, merge, overlapping)).toBe(verdict);
     }
   );
+});
+
+describe('parseCommits', () => {
+  it('reads the sha, the tree and every parent from each line', () => {
+    expect(parseCommits('m1 t1 p1 d1\nc2 t2 p2\n')).toEqual([
+      { sha: 'm1', tree: 't1', parents: ['p1', 'd1'] },
+      { sha: 'c2', tree: 't2', parents: ['p2'] },
+    ]);
+  });
+
+  it('reads no commits from empty output', () => {
+    expect(parseCommits('')).toEqual([]);
+  });
+});
+
+describe('outsideParents', () => {
+  it('keeps the parents that are not themselves base-only commits, once each', () => {
+    const commits = [
+      { sha: 'm2', tree: 't2', parents: ['m1', 'd2'] },
+      { sha: 'm1', tree: 't1', parents: ['root', 'd1'] },
+      { sha: 'x', tree: 't3', parents: ['d1'] },
+    ];
+
+    expect(outsideParents(commits)).toEqual(['d2', 'root', 'd1']);
+  });
+});
+
+describe('mergeOnlyCandidates', () => {
+  it('keeps a merge whose tree equals a parent the branch has', () => {
+    const commits = [
+      { sha: 'm2', tree: 'tree-d2', parents: ['m1', 'd2'] },
+      { sha: 'm1', tree: 'tree-d1', parents: ['root', 'd1'] },
+    ];
+    const treeOf = new Map([
+      ['d2', 'tree-d2'],
+      ['root', 'tree-root'],
+      ['d1', 'tree-d1'],
+    ]);
+
+    expect(mergeOnlyCandidates(commits, treeOf).map((commit) => commit.sha)).toEqual(['m2', 'm1']);
+  });
+
+  it('leaves out a commit that changes files, and a merge that carries such a commit', () => {
+    const commits = [
+      { sha: 'm', tree: 'tree-m', parents: ['hotfix', 'd1'] },
+      { sha: 'hotfix', tree: 'tree-hotfix', parents: ['root'] },
+    ];
+    const treeOf = new Map([
+      ['d1', 'tree-d1'],
+      ['root', 'tree-root'],
+    ]);
+
+    expect(mergeOnlyCandidates(commits, treeOf)).toEqual([]);
+  });
+
+  it('leaves out a merge that keeps the tree of a base-only parent, which the branch lacks', () => {
+    const commits = [
+      { sha: 'ours', tree: 'tree-hotfix', parents: ['hotfix', 'd1'] },
+      { sha: 'hotfix', tree: 'tree-hotfix', parents: ['root'] },
+    ];
+    const treeOf = new Map([
+      ['d1', 'tree-d1'],
+      ['root', 'tree-root'],
+    ]);
+
+    expect(mergeOnlyCandidates(commits, treeOf)).toEqual([]);
+  });
+});
+
+describe('keepsEveryParent', () => {
+  const merge = { sha: 'm', tree: 'tree-d', parents: ['a', 'd'] };
+
+  it('accepts a commit with one parent', () => {
+    expect(keepsEveryParent({ sha: 'e', tree: 't', parents: ['p'] }, undefined)).toBe(true);
+  });
+
+  it('accepts a merge whose tree is the clean merge of its parents', () => {
+    expect(keepsEveryParent(merge, 'tree-d')).toBe(true);
+  });
+
+  it('rejects a merge that discards a parent, such as git merge -s ours', () => {
+    expect(keepsEveryParent({ ...merge, tree: 'tree-a' }, 'tree-d')).toBe(false);
+  });
+
+  it('rejects a merge whose parents conflict, and an octopus merge', () => {
+    expect(keepsEveryParent(merge, undefined)).toBe(false);
+    expect(keepsEveryParent({ ...merge, parents: ['a', 'b', 'c'] }, 'tree-d')).toBe(false);
+  });
 });

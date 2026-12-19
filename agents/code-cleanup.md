@@ -38,7 +38,7 @@ git grep -nE 'TODO|FIXME|HACK|XXX'
 
 1. Fetch and fast-forward: `git fetch origin && git status -sb`, then `git pull --ff-only`. If the pull refuses, the branch has diverged: stop and tell Pete.
 2. Audit first and change nothing. List every finding as a table: `file:line`, finding, proposed fix, delete or ask.
-3. Send the table to Pete. Decisions go in the chat or a Linear issue, never in a repo file.
+3. Send the table to Pete. Pete's calls on the table go in the chat or a Linear issue, never in a repo file. A fix that meets the bar in [decision-records.md](decision-records.md) still gets its ADR.
 4. Fix only the rows Pete approves. Make one PR per concern, for example `chore(web): delete unused exports` and `chore(web): remove commented-out code`. Keep each PR inside the [size limits](pr-standards.md#size-limits).
 5. Change no behaviour. The existing tests pass without edits, apart from tests of code you deleted.
 6. Run the quality gate and open the PR as [pr-standards.md](pr-standards.md) describes.

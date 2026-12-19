@@ -1,0 +1,16 @@
+name: Commit check (self)
+
+# Calls the reusable commit check from this commit, so a change to it or to the
+# commitlint config checks this repo before any app picks it up.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  commit-check:
+    uses: ./.github/workflows/commit-check.yml

@@ -166,6 +166,10 @@ export function createConfig(options: CreateConfigOptions = {}): Config[] {
       rules: {
         'prefer-const': 'error',
         'no-nested-ternary': 'error',
+        // Playwright fixtures and playwright-bdd steps must destructure their
+        // first parameter, so ({}, use) is how a fixture that needs none is
+        // written. Empty patterns anywhere else stay banned.
+        'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
         'cteic/filename-case': 'error',
       },
     },

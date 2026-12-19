@@ -2,13 +2,13 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                   |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                       |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui` and `@cteic/go-wasm`                                                                |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                   |
-| CI                 | Reusable GitHub Actions workflows for code checks, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Audit gate and visual regression are planned |
+| Layer              | What lives here                                                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                                                  |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
+| CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
 
 ## Start a new product
 
@@ -32,7 +32,8 @@ Each package is published to npm under `@cteic`.
 | `@cteic/eslint-config`     | Flat config with `enum`, `as`, non-null `!` and `any` banned as errors, plus a `boundary()` helper      |
 | `@cteic/prettier-config`   | One format config with sorted, grouped imports, plus a shared ignore list for lockfiles                 |
 | `@cteic/vitest-config`     | Node runner defaults, v8 coverage and an optional coverage floor                                        |
-| `@cteic/playwright-config` | CI retries and reporters, plus screenshot defaults for visual regression                                |
+| `@cteic/playwright-config` | CI retries and reporters, screenshot defaults for visual regression, and a Gherkin (BDD) preset         |
+| `@cteic/maestro-config`    | Mobile E2E flow conventions, a `maestro-check` CLI and a reusable CI workflow                           |
 | `@cteic/commitlint-config` | Conventional Commits, with an optional list of allowed scopes                                           |
 
 ### `@cteic/tsconfig`
@@ -133,6 +134,24 @@ test('home has no accessibility violations', async ({ page }) => {
 });
 ```
 
+`@cteic/playwright-config/bdd` generates tests from Gherkin features with `playwright-bdd`, on top of the same defaults. It reads `e2e/features/**/*.feature` and `e2e/steps/**/*.ts`, keeps screenshots in `e2e/__screenshots__`, and fails when a step has no definition. It needs `playwright-bdd` installed. Playwright runs the generated tests, so generate them first, every time the features change: `pnpm exec bddgen && pnpm exec playwright test`. Add `.features-gen/` to `.gitignore` and `.prettierignore`: `bddgen` rewrites it.
+
+```ts
+import { createPlaywrightBddConfig } from '@cteic/playwright-config/bdd';
+
+export default createPlaywrightBddConfig({
+  overrides: { use: { baseURL: 'http://localhost:3000' } },
+});
+```
+
+### `@cteic/maestro-config`
+
+The same Gherkin features drive mobile E2E. A Maestro flow names its feature file in its header, and `maestro-check` fails when the file is gone, the flow asserts no screen testID, or no tag says when CI runs it. [packages/maestro-config/README.md](packages/maestro-config/README.md) sets out the conventions and the reusable `maestro.yml` workflow.
+
+```sh
+maestro-check apps/mobile/.maestro --root .
+```
+
 ### `@cteic/commitlint-config`
 
 ```js
@@ -152,6 +171,10 @@ Dependency-free SVG charts. `@cteic/charts/core` turns data into SVG path string
 ### `@cteic/go-wasm`
 
 A typed loader for Go programs compiled to WebAssembly, in the browser and in Node. It waits for the Go side to signal ready, fails loudly on a Go version mismatch, checks every value from Go with a type guard and maps Go errors to `GoCallError`. See [docs/go-wasm.md](docs/go-wasm.md) for when Go in WebAssembly is worth its size.
+
+### `@cteic/mcp-kit`
+
+Guard rails for MCP servers, with no runtime dependencies. A tool result's summary cannot carry third-party text, untrusted text comes back fenced, secrets never reach the audit log, a budget is reserved before the first `await`, and a repeated idempotency key never acts twice. [agents/mcp.md](agents/mcp.md) holds the rules. See [packages/mcp-kit/README.md](packages/mcp-kit/README.md).
 
 ### `@cteic/page-weight`
 
@@ -333,8 +356,12 @@ A pull request from a fork has no secrets, so the `if` skips it.
 | Credit          | A commit message, an added line or the PR body holds a co-author trailer or a credit line            |
 | Em dash         | An added prose line, a commit message or the PR body holds an em dash                                |
 | Claude settings | `.claude/settings.json` does not hold the baseline in [`claude/settings.json`](claude/settings.json) |
+| Prose           | Opt-in. A changed sentence holds a filler word or a hedge, or runs over 25 words                     |
+| Vale            | Opt-in. Vale finds an error-level alert on an added prose line                                       |
 
 The workflow holds the default allowed authors: Pete Watters under both name forms, `GitHub <noreply@github.com>` for commits made in the browser, and the Dependabot, Renovate and GitHub Actions bots. It skips PRs opened by a bot and `dev` to `main` release PRs. The PR body reaches the script through an environment variable, never inlined into it.
+
+Renovate commits pass in two ways. A PR that Renovate opens has a bot as its author, so the job skips it. A Renovate commit that lands on a person's branch, such as a rebase Renovate pushes, passes because `renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>` is on the default list. Any other identity fails, including the owner's name with another email. `scripts/pr-clean-workflow.test.mjs` checks each case.
 
 Add this caller as `.github/workflows/pr-clean.yml`. Trigger on `edited` as well, so a change to the PR body runs the check again:
 
@@ -353,8 +380,27 @@ jobs:
 | ----------------- | ------- | ------------------------------------------------------------- |
 | `allow-authors`   | empty   | Extra allowed `Name <email>` identities, one per line         |
 | `claude-settings` | `true`  | Fail when `.claude/settings.json` does not match the baseline |
+| `prose`           | `false` | Fail filler, hedges and long sentences in changed prose       |
+| `vale`            | `false` | Run Vale with the shared config on added prose lines          |
 
 A repo's `.pr-clean.json` still applies: its `allowAuthors` add to the defaults, and its `ignore` globs skip files.
+
+#### Prose
+
+`prose: true` turns on the `prose` rule in [`@cteic/pr-clean`](packages/pr-clean/README.md#prose-rule). It reads only the sentences a PR changes, so old docs that break the rules do not block it. A repo can set `maxSentenceWords` or `proseFiles` in its `.pr-clean.json`.
+
+```yaml
+jobs:
+  pr-clean:
+    uses: cteic/foundry/.github/workflows/pr-clean.yml@<commit sha>
+    with:
+      prose: true
+      vale: true
+```
+
+`vale: true` installs a pinned Vale release, checks its checksum, and runs `pr-clean-vale` with the shared config in [`packages/pr-clean/vale`](packages/pr-clean/vale/.vale.ini). The [pr-clean README](packages/pr-clean/README.md#which-tool-owns-which-rule) lists which tool owns each rule.
+
+The same checks run before a push with `pnpm exec pr-clean --prose` and `pnpm exec pr-clean-vale`. For suggested rewrites of what it flags, run [`@cteic/prose-suggest`](packages/prose-suggest/README.md) on demand. That tool calls the Anthropic API, so it costs money and its output varies between runs. It is never a CI gate.
 
 #### Claude Code settings baseline
 
@@ -370,6 +416,254 @@ Merge these keys into each repo's `.claude/settings.json` and keep its other set
 .claude/*
 !.claude/settings.json
 ```
+
+### Commit check
+
+`.github/workflows/commit-check.yml` is a reusable workflow that fails a pull request when a commit message or the PR title is not a Conventional Commit, such as `feat(web): add the landing page`. It checks the title because a squash merge can turn it into the commit on `dev`. Release tooling reads these messages to pick the next version.
+
+It runs commitlint with [`@cteic/commitlint-config`](#cteiccommitlint-config) from the same foundry commit. It installs nothing from the calling repo, so a Rust, Go or Python repo can use it too. It skips PRs opened by a bot and `dev` to `main` release PRs.
+
+Add this caller as `.github/workflows/commit-check.yml`. Trigger on `edited` as well, so a change to the title runs the check again:
+
+```yaml
+name: Commit check
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: { contents: read }
+jobs:
+  commit-check:
+    uses: cteic/foundry/.github/workflows/commit-check.yml@<commit sha>
+    with:
+      scopes: web worker deps
+```
+
+`scopes` lists the allowed scopes, separated by spaces, commas or new lines. Leave it out to allow any scope. Body lines can be any length, unlike in the preset. The check blocks a merge only once the branch ruleset requires `commit-check / Commit messages`.
+
+### PR checks
+
+`.github/workflows/pr-checks.yml` is a reusable workflow for the PR text and size. Both jobs skip PRs opened by a bot and `dev` to `main` release PRs from the same repo.
+
+| Job            | Fails when                                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Linked issue` | The PR body links no tracker issue                                                                                   |
+| `PR size`      | The PR changes 500 or more lines, or 10 or more files, the limit in [agents/pr-standards.md](agents/pr-standards.md) |
+
+A link is a line such as `Closes CTE-123` or `Refs CTE-123`, with any of the words `close`, `fix`, `resolve`, `complete`, `implement` or `refs`. A `Type: chore` line passes for work with no issue.
+
+`PR size` runs [`@cteic/pr-size`](packages/pr-size/README.md) from the same foundry commit. It does not count lockfiles, snapshots, `dist/` or images, so a lockfile-only change counts as 0 lines. A `.pr-size.json` in the calling repo changes the limits. A PR over the limit passes only when an account in `size-approvers` added the `large-pr-approved` label. A label anyone else adds does not count. The caller must run on `labeled` and `unlabeled` so adding or removing the label re-runs the check, and must grant `issues: read` and `pull-requests: read` so the job can see who added it.
+
+```yaml
+name: PR checks
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+permissions: { contents: read, issues: read, pull-requests: read }
+jobs:
+  pr-checks:
+    uses: cteic/foundry/.github/workflows/pr-checks.yml@<commit sha>
+```
+
+| Input                 | Default             | What it does                                      |
+| --------------------- | ------------------- | ------------------------------------------------- |
+| `issue-prefix`        | `CTE`               | Team key the link must use                        |
+| `allow-type-tag`      | `true`              | Accept a `Type: chore` line instead of a link     |
+| `size-override-label` | `large-pr-approved` | Label that lets a PR over the size limit pass     |
+| `size-approvers`      | `pete-watters`      | Logins, one per line, whose override label counts |
+
+The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
+
+### PR screenshots
+
+`.github/workflows/pr-screenshots.yml` is a reusable workflow that posts before and after screenshots, and GIFs of recorded flows, in one comment on each pull request. [agents/pr-standards.md](agents/pr-standards.md) requires them on every PR that changes UI.
+
+1. The `UI files changed` job lists the PR's files. It skips the rest when no file matches `ui-paths`.
+2. The `Capture` job runs `command` on the head commit, then on the base commit. The command writes PNG files and `webm`, `mp4` or `mov` videos to `$SCREENSHOTS_DIR`. Its token can only read.
+3. ffmpeg turns each video into a GIF of at most 20 seconds, 8 frames a second and 640 pixels wide.
+4. The `Publish` job pushes the images to the `pr-screenshots` branch, under `pr-<number>/<head sha>/before` and `after`. It never checks out PR code and never writes to `dev` or `main`.
+5. One sticky comment shows a `Screen | Before | After` table. Images link as `https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>?raw=true`, so they load for anyone who can read a private repo. Unchanged screens are listed by name only.
+
+Files are paired by their path inside `$SCREENSHOTS_DIR`, so `home-dark.png` on the base commit pairs with `home-dark.png` on the head commit. Name each file after the screen and the colour scheme. PRs from forks and Dependabot PRs are skipped, because their token cannot write.
+
+The caller grants `contents: write` for the branch and `pull-requests: write` for the comment. A ruleset that blocks creating or pushing to `pr-screenshots` stops the `Publish` job, so exclude that branch from it.
+
+| Input                | Default                                                  | What it does                                                                    |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `command`            | required                                                 | Writes the images to `$SCREENSHOTS_DIR`. Runs from the repo root                |
+| `ui-paths`           | `*.tsx *.jsx *.css *.scss *.html *.astro *.svelte *.vue` | File patterns that count as UI. A `*` also matches across folders               |
+| `before`             | `run`                                                    | `run` the base commit, read committed `baselines`, or `none`                    |
+| `baseline-directory` | empty                                                    | Committed baseline folder used when `before` is `baselines`. Only the head runs |
+| `android-emulator`   | `false`                                                  | Runs `command` inside a booted Android emulator, with Java 17                   |
+| `emulator-cores`     | `4`                                                      | CPU cores for the Android emulator                                              |
+| `emulator-profile`   | `pixel_7`                                                | Device profile, which sets the screenshot size                                  |
+| `emulator-ram-size`  | `4096M`                                                  | RAM for the Android emulator                                                    |
+| `maestro`            | `false`                                                  | Installs the pinned Maestro CLI first                                           |
+| `pnpm`               | `true`                                                   | Sets up pnpm from the head commit's `package.json`                              |
+| `runner`             | `ubuntu-24.04`                                           | Runner image for the `Capture` job. Match the image the baselines were made on  |
+| `timeout-minutes`    | `30`                                                     | Time limit for the `Capture` job                                                |
+
+**Web.** Copy [`templates/pr-screenshots/web.yml`](templates/pr-screenshots/web.yml). It runs a Playwright config that writes into `$SCREENSHOTS_DIR` and records video for flow specs:
+
+```ts
+// e2e/screenshots.config.ts
+// e2e/screenshots/home.spec.ts
+import { defineConfig, test } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'e2e/screenshots',
+  outputDir: process.env.SCREENSHOTS_DIR,
+  use: { baseURL: 'http://localhost:4173', video: 'on' },
+  webServer: { command: 'pnpm build && pnpm preview --port 4173', port: 4173 },
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`home ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await page.screenshot({
+      path: `${process.env.SCREENSHOTS_DIR}/home-${colorScheme}.png`,
+      fullPage: true,
+    });
+  });
+}
+```
+
+A repo that commits its Playwright visual baselines can set `before: baselines` and `baseline-directory` to that folder. The command then writes the head's images with the same relative paths, for example with `playwright test --update-snapshots=all` followed by a copy of the folder into `$SCREENSHOTS_DIR`.
+
+**Expo.** Copy [`templates/pr-screenshots/expo.yml`](templates/pr-screenshots/expo.yml). It builds a release Android app and runs the Maestro flows in `.maestro/screenshots` from inside `$SCREENSHOTS_DIR`, so their files land there:
+
+```yaml
+appId: com.example.app
+---
+- launchApp
+- takeScreenshot: home-light
+- startRecording: sign-in
+- tapOn: Sign in
+- stopRecording
+```
+
+iOS is not covered: the job runs on Linux, and a macOS runner costs ten times as much. Check iOS by hand when a change is iOS-only.
+
+**Desktop.** A native desktop app runs its own local capture script and attaches the images and GIF to the PR by hand. The rule in `agents/pr-standards.md` still applies.
+
+### Repo templates
+
+`templates/github/` holds two files every repo copies into `.github/`. Foundry uses the same files, and a test fails when its copies drift.
+
+| File                       | What it does                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `CODEOWNERS`               | Makes the owner review every path. GitHub enforces it only when branch protection requires code owner review                   |
+| `pull_request_template.md` | Opens every PR body with the `## Summary` and `## Linked issue` sections from [agents/pr-standards.md](agents/pr-standards.md) |
+
+`--force` writes into an existing `.github/`. It keeps the other files there and replaces any `CODEOWNERS` or `pull_request_template.md` already present. Commit or back up both files first, so the command cannot lose uncommitted changes.
+
+```sh
+pnpm dlx degit cteic/foundry/templates/github .github --force
+```
+
+If the repo had its own `CODEOWNERS`, add its path rules back below the `*` line. GitHub applies the last rule that matches a path, so a path rule above `*` has no effect. Check `git diff .github/CODEOWNERS` before you commit. GitHub also reads `CODEOWNERS` from the repo root and `docs/`, but `.github/CODEOWNERS` takes precedence, so delete any copy left in those places.
+
+### Workflow lint
+
+`scripts/check-workflows.mjs` fails on three workflow mistakes. CI runs it in the checks job, after install. Run it on another repo with `node scripts/check-workflows.mjs <path>`.
+
+| Rule                | Fails when                                                                                                                   |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `unpinned-action`   | A workflow under `.github/` or a `packages/*/action.yml` uses an action at a tag or a branch                                 |
+| `missing-timeout`   | A job with `runs-on` has no `timeout-minutes`. A job that calls a reusable workflow is exempt                                |
+| `broad-permissions` | Any level sets `write-all` or `read-all`, the workflow grants a write scope to every job, or a job has no token scope at all |
+
+Pin each action to a full commit SHA, with the tag in a comment: `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. A `docker://` image needs an `@sha256:` digest. The pin rule reads each file as YAML, so a `uses:` line inside a `run:` script is not mistaken for an action. `scripts/fixtures/workflows/` holds one workflow per rule that must fail, plus one that must pass.
+
+CI also runs [zizmor](https://docs.zizmor.sh) on every workflow and fails on a medium or higher finding, such as an input spliced into a `run:` script. A reusable workflow passes each command input to the shell through `env`, never as `run: ${{ inputs.command }}`.
+
+### Required checks
+
+Branch protection requires one check for the CI jobs: the gate job. `ci.yml` ends with **CI passed**, and the reusable `checks.yml` ends with **Checks passed**, which a caller sees as `<caller job name> / Checks passed`. The gate fails when any job it waits on fails or is cancelled. A job skipped by its own condition does not fail it. Adding or renaming a job then needs no change to branch protection.
+
+The gate replaces only the jobs it waits on. Checks from other workflows, such as `commit-check / Commit messages`, `pr-clean / PR clean` and `pr-checks / Linked issue`, stay required on their own.
+
+The reusable `checks.yml` installs with `pnpm install --frozen-lockfile --ignore-scripts` by default. A repo whose install needs a lifecycle script sets `install-command`.
+
+### Decision records
+
+`.github/workflows/decision-records.yml` is a reusable workflow that checks a repo's RFCs in `docs/rfcs/` and its ADRs (architecture decision records) in `docs/adr/`. [docs/decision-records.md](docs/decision-records.md) is the standard it checks. It runs [`@cteic/decision-records`](packages/decision-records/README.md) from the same foundry commit, so nothing installs.
+
+| Check   | Reports                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Folder  | `docs/adr/` is missing or holds no record                                                                                                                                |
+| Names   | A record is not named `NNNN-short-title.md`, or two share a number                                                                                                       |
+| Status  | A record has no `Status:` line, or a value the standard does not allow                                                                                                   |
+| History | The pull request edits, renames or deletes an ADR that was accepted, rejected or superseded. Changing only the status from `accepted` to `superseded by NNNN` is allowed |
+
+A finding is a warning and the job passes, unless the caller sets `strict: true`. Add this caller as `.github/workflows/decision-records.yml`:
+
+```yaml
+name: Decision records
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  decision-records:
+    uses: cteic/foundry/.github/workflows/decision-records.yml@<commit sha>
+```
+
+| Input     | Default     | What it does               |
+| --------- | ----------- | -------------------------- |
+| `strict`  | `false`     | Fail the job on a finding  |
+| `adr-dir` | `docs/adr`  | Folder that holds the ADRs |
+| `rfc-dir` | `docs/rfcs` | Folder that holds the RFCs |
+
+### Audit
+
+`.github/workflows/audit.yml` is a reusable workflow that runs `pnpm audit --prod --audit-level high`. It reads the lockfile, so nothing installs. A high or critical advisory in a production dependency fails the job.
+
+A failed run on a schedule or a manual dispatch opens an issue titled `Dependency audit failed`. If that issue is already open, the run comments on it instead. Nobody watches a scheduled run, so the issue is how its failure gets seen. A failed pull request run opens no issue, because the PR already shows it.
+
+Add this caller as `.github/workflows/audit.yml`. Run it on pull requests and once a week:
+
+```yaml
+name: Audit
+on:
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  audit:
+    permissions:
+      contents: read
+      issues: write
+    uses: cteic/foundry/.github/workflows/audit.yml@<commit sha>
+```
+
+| Input               | Default                                | What it does                                                    |
+| ------------------- | -------------------------------------- | --------------------------------------------------------------- |
+| `working-directory` | `.`                                    | Directory that holds `package.json` and `pnpm-lock.yaml`        |
+| `audit-command`     | `pnpm audit --prod --audit-level high` | The audit to run                                                |
+| `open-issue`        | `true`                                 | Open or update an issue when a scheduled or manual run fails    |
+| `issue-title`       | `Dependency audit failed`              | Title of that issue. A run comments on an open issue this title |
+
+To prove the issue path in this repo, run `Audit (self)` by hand with `force-failure` ticked: `gh workflow run audit-self.yml -f force-failure=true`.
+
+### Secret scan
+
+`.github/workflows/secrets.yml` is a reusable workflow that runs [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1. It downloads the release archive and checks its SHA-256 before it runs, so no third-party action and no licence key is needed. On a pull request it scans only the PR's commits, so an old finding on the base branch cannot fail a new PR. On any other event it scans the whole history.
+
+```yaml
+name: Secret scan
+on:
+  pull_request:
+permissions: { contents: read }
+jobs:
+  secrets:
+    uses: cteic/foundry/.github/workflows/secrets.yml@<commit sha>
+```
+
+Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one. A `.gitleaks.toml` replaces the default rules, so one that only adds an allowlist turns detection off. Start it with `[extend]` and `useDefault = true` to keep the defaults.
+
+The scan reads each merge commit as the difference from a clean merge of its parents, so a secret added while resolving a conflict fails the check.
 
 ### Measurement workflows
 
@@ -393,6 +687,42 @@ jobs:
 ```
 
 The calling job needs `contents: read` and `pull-requests: write`. No secret is needed. Set a budget only from a measured baseline: the median of at least five runs, with the machine and the command recorded. [docs/measurement.md](docs/measurement.md) has the caller snippet, the inputs and the script contract for each workflow.
+
+### Release please
+
+`.github/workflows/release-please.yml` is a reusable workflow that versions a product from its Conventional Commits, with [release-please](https://github.com/googleapis/release-please). It is for a repo where `dev` is the integration branch and `main` is production. A package published to npm uses Changesets instead, as this repo does.
+
+| Push to | What it does                                                                      |
+| ------- | --------------------------------------------------------------------------------- |
+| `dev`   | Opens or updates one release PR into `dev`, with the next version and changelog   |
+| `main`  | Tags the version and publishes the GitHub release, once the release PR is on main |
+
+To release, merge the release PR into `dev`, then merge `dev` into `main`. Until that version is tagged, later pushes to `dev` do not open another release PR. A hotfix that reaches `main` first tags nothing. The workflow never deploys.
+
+The tag points at the release PR's merge commit, so it matches the changelog. A hotfix that exists only on `main` is not in that tag: merge it back into `dev` and it ships in the next version.
+
+One run at a time covers both branches. GitHub keeps one waiting run for that lock, so a push to `dev` can cancel a waiting `main` run. The version then stays untagged and no new release PR opens. Run the cancelled `main` run again to tag it.
+
+```yaml
+name: Release please
+on:
+  push:
+    branches: [dev, main]
+permissions: { contents: read }
+jobs:
+  release:
+    uses: cteic/foundry/.github/workflows/release-please.yml@<commit sha>
+    secrets:
+      release-token: ${{ secrets.RELEASE_TOKEN }}
+```
+
+The repo also needs:
+
+1. A `release-please-config.json` and a `.release-please-manifest.json`. Set `pull-request-header` and `pull-request-footer`, because the default text fails `pr-clean.yml`.
+2. `CHANGELOG.md` in `.prettierignore`. Release-please writes `*` bullets, which Prettier rejects.
+3. A person's fine-grained token as `RELEASE_TOKEN`, with read and write on contents, pull requests and issues. CI does not run normally on a PR opened with the default token, and a bot would author the commits.
+
+Squash merge PRs into `dev` for a clean changelog. With merge commits, release-please reads both the commit and the PR title that GitHub copies into the merge commit, so a change can appear twice. The version is right either way.
 
 ### Toolchain benchmarks
 

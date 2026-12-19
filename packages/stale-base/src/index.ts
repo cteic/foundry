@@ -17,8 +17,19 @@ export {
   ageInDays,
   decideVerdict,
   findOverlap,
+  keepsEveryParent,
+  mergeOnlyCandidates,
+  outsideParents,
+  parseCommits,
   parseCounts,
   parseMergeTree,
   parsePaths,
 } from './staleness.ts';
-export type { Counts, MergeCheck, MergeStatus, OverlapFile, Verdict } from './staleness.ts';
+export type {
+  BaseCommit,
+  Counts,
+  MergeCheck,
+  MergeStatus,
+  OverlapFile,
+  Verdict,
+} from './staleness.ts';

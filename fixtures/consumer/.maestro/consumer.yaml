@@ -1,0 +1,13 @@
+# Maestro E2E: consumer adds numbers
+# Source feature: bdd/e2e/features/consumer.feature
+#
+# Guards nothing at run time. maestro-check reads it to prove the installed
+# package accepts a flow that follows the conventions.
+
+appId: com.example.consumer
+tags:
+  - pr
+---
+- launchApp
+- assertVisible:
+    id: 'screen-total'

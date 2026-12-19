@@ -28,6 +28,7 @@ Commit `pnpm-lock.yaml` after the first install: CI installs with `--frozen-lock
 | `src/content/work/`                           | Replace `example.md` with real case studies, and the paths in `deploy.yml` and the tests |
 | `public/favicon.svg`, `public/img/icon-*.png` | Your icons. Keep the 192 and 512 px PNGs, or the site is no longer installable           |
 | `.github/workflows/deploy.yml`                | `project-name`, plus the two Cloudflare secrets in the repo settings                     |
+| `docs/adr/`                                   | Keep `0001` while the site stays on Astro. Record your own decisions from `0002`         |
 
 ## Deploy
 

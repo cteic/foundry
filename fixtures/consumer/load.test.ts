@@ -17,6 +17,23 @@ const run = promisify(execFile);
 const prettierCli = fileURLToPath(import.meta.resolve('prettier/bin/prettier.cjs'));
 const sharedIgnore = 'node_modules/@cteic/prettier-config/prettierignore';
 
+function withoutNodeBuiltins(load: string): string {
+  return `
+    import { builtinModules, registerHooks } from 'node:module';
+    registerHooks({
+      resolve(specifier, context, next) {
+        const bare = specifier.replace(/^node:/, '');
+        if (specifier.startsWith('node:') || builtinModules.includes(bare)) {
+          throw new Error('needs Node built-in node:' + bare);
+        }
+        return next(specifier, context);
+      },
+    });
+    ${load}
+    console.log('loaded');
+  `;
+}
+
 async function prettierCheck(cwd: string): Promise<{ code: number; output: string }> {
   const args = [
     prettierCli,
@@ -41,6 +58,26 @@ async function prettierCheck(cwd: string): Promise<{ code: number; output: strin
     }
     throw error;
   }
+}
+
+function bddgenCli(): string {
+  return fileURLToPath(
+    new URL('dist/cli/index.js', import.meta.resolve('playwright-bdd/package.json'))
+  );
+}
+
+// Generates a fixture's tests with bddgen, then runs them through Playwright.
+// The scenarios check where Playwright keeps screenshots, and need no browser.
+async function generateAndRun(folder: string): Promise<string> {
+  const playwrightCli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+  const options = { cwd: join(fixtureDir, folder), env: { ...process.env, CI: '' } };
+  await run(process.execPath, [bddgenCli()], options);
+  const { stdout } = await run(
+    process.execPath,
+    [playwrightCli, 'test', '--reporter=list'],
+    options
+  );
+  return stdout;
 }
 
 describe('minimal consumer', () => {
@@ -145,6 +182,44 @@ describe('minimal consumer', () => {
     expect(stdout).toContain('consumer smoke');
   });
 
+  it('@cteic/playwright-config/bdd: runs a suite from the default feature folder', async () => {
+    const stdout = await generateAndRun('bdd');
+
+    expect(stdout).toContain('Two plus two');
+    expect(stdout).toContain('1 passed');
+  });
+
+  it('@cteic/playwright-config/bdd: runs a suite from custom feature and output folders', async () => {
+    const stdout = await generateAndRun('bdd-custom');
+
+    expect(stdout).toContain('Three plus one');
+    expect(stdout).toContain('1 passed');
+  });
+
+  it('@cteic/playwright-config/bdd: fails generation when a step has no definition', async () => {
+    const options = { cwd: join(fixtureDir, 'bdd-missing-step'), env: { ...process.env, CI: '' } };
+
+    const failure: unknown = await run(process.execPath, [bddgenCli()], options).then(
+      () => null,
+      (error: unknown) => error
+    );
+    const stderr =
+      failure instanceof Error && 'stderr' in failure && typeof failure.stderr === 'string'
+        ? failure.stderr
+        : '';
+
+    expect(stderr).toContain('Missing step definitions: 1');
+  });
+
+  it('@cteic/maestro-config: the installed CLI passes a flow that names its feature', async () => {
+    const cli = fileURLToPath(
+      new URL('dist/cli.js', import.meta.resolve('@cteic/maestro-config/package.json'))
+    );
+    const { stdout } = await run(process.execPath, [cli], { cwd: fixtureDir });
+
+    expect(stdout).toBe('maestro-check: 1 of 1 flows pass.\n');
+  });
+
   it('@cteic/charts: core draws paths without React, react exports components', async () => {
     const core = await import('@cteic/charts/core');
     const react = await import('@cteic/charts/react');
@@ -166,6 +241,38 @@ describe('minimal consumer', () => {
     expect(typeof loader.loadGoWasm).toBe('function');
     expect(new loader.GoCallError('parse_error', 'x')).toBeInstanceOf(loader.GoWasmError);
     expect(typeof node.loadWasmExec).toBe('function');
+  });
+
+  it('@cteic/mcp-kit: every entry point loads and the core needs no Node API', async () => {
+    const kit = await import('@cteic/mcp-kit');
+    const node = await import('@cteic/mcp-kit/node');
+    const testing = await import('@cteic/mcp-kit/testing');
+
+    expect(kit.summary`Read ${3} items.`.text).toBe('Read 3 items.');
+    expect(kit.sanitiseUntrusted('a\u202Eb', 'memo').text).toBe('a[U+202E]b');
+    expect(typeof node.openFileJournal).toBe('function');
+    expect(typeof testing.connectInMemory).toBe('function');
+  });
+
+  it('@cteic/mcp-kit: the core loads in a runtime that has no Node built-in modules', async () => {
+    const { stdout } = await run(
+      process.execPath,
+      ['--input-type=module', '-e', withoutNodeBuiltins("await import('@cteic/mcp-kit');")],
+      { cwd: fixtureDir }
+    );
+
+    expect(stdout).toBe('loaded\n');
+  });
+
+  it('@cteic/mcp-kit: the check above fails for an entry point that needs Node', async () => {
+    const outcome = await run(
+      process.execPath,
+      ['--input-type=module', '-e', withoutNodeBuiltins("await import('@cteic/mcp-kit/node');")],
+      { cwd: fixtureDir }
+    ).catch((error: unknown) => error);
+
+    expect(outcome).toBeInstanceOf(Error);
+    expect(String(outcome)).toMatch(/needs Node built-in node:fs/);
   });
 
   it('@cteic/ui: exports components and resolves the stylesheet', async () => {

@@ -14,3 +14,6 @@ fixtures/ui-native/android/
 # Storybook builds and logs for fixtures/storybook.
 storybook-static/
 *storybook.log
+
+# playwright-bdd output, regenerated on every run
+.features-gen/

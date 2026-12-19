@@ -27,7 +27,9 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Fail on an unpinned action, a missing timeout or a broad token
+        run: node scripts/check-workflows.mjs
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
@@ -46,7 +48,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       # Packs this commit's @cteic packages, copies the template out of the
       # repo, installs it on its own and runs every check it ships with.
       - run: pnpm test:template
@@ -70,7 +72,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Fail when a changed package has no changeset
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -87,3 +89,44 @@ jobs:
       - name: Download actionlint 1.7.12
         run: bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
       - run: ./actionlint -color
+
+  zizmor:
+    name: Audit workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Online audits check that each pinned SHA belongs to its action and that
+      # no pinned version has a known advisory. They read public data only.
+      - name: Run zizmor 1.33.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run zizmor==1.33.1 --min-severity medium --format github .github/workflows
+
+  # The one check branch protection requires. It fails when any job above
+  # fails or is cancelled, so renaming or adding a job never needs a change to
+  # branch protection. A job skipped by its own condition, such as changeset on
+  # a release PR, does not fail it.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [checks, template, changeset, actionlint, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -euo pipefail
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::A required job finished as $result."
+                exit 1
+                ;;
+            esac
+          done

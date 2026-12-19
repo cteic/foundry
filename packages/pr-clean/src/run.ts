@@ -4,14 +4,22 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { checkClaudeSettings, claudeSettingsPath } from './claude-settings.ts';
-import { loadConfig, resolveOptions, UsageError, type Config, type Options } from './config.ts';
+import {
+  loadConfig,
+  resolveOptions,
+  toWordLimit,
+  UsageError,
+  type Config,
+  type Options,
+} from './config.ts';
 import { parseAddedLines } from './diff.ts';
-import { diffAddedLines, GitError, listCommits, repoRoot, resolveBase } from './git.ts';
+import { diffAddedLines, fileAtHead, GitError, listCommits, repoRoot, resolveBase } from './git.ts';
 import { formatReport, type Report, type RuleResult } from './report.ts';
 import {
   checkAttribution,
   checkAuthors,
   checkEmDash,
+  checkProse,
   checkTrailers,
   dropIgnored,
   ruleNames,
@@ -36,6 +44,9 @@ Rules:
   trailers         No co-author trailers or tool credit lines in commit messages
   attribution      No tool credit lines in added lines or in the PR body
   em-dash          No em dash in added prose lines, commit messages or the PR body
+  prose            No filler words, hedges, sentences over the word limit or a
+                   dense run of soft tells in changed prose, commit message
+                   bodies or the PR body. Off unless --prose is passed
   claude-settings  .claude/settings.json turns off coding tool credit. Off unless
                    --claude-settings is passed
 
@@ -47,6 +58,9 @@ Options:
   --ignore <glob>           Skip matching paths in attribution and em-dash. Repeatable
   --em-dash-files <glob>    Files the em-dash rule reads. Repeatable. Default: *.md *.mdx *.txt
   --claude-settings         Also run the claude-settings rule
+  --prose                   Also run the prose rule
+  --prose-files <glob>      Files the prose rule reads. Repeatable. Default: *.md *.mdx
+  --max-sentence-words <n>  Longest sentence the prose rule allows. Default: 25
   --json                    Print the report as JSON
   --dry-run                 Report, but always exit 0
   --version                 Print the version
@@ -88,6 +102,9 @@ function parseFlags(argv: string[]) {
         ignore: { type: 'string', multiple: true },
         'em-dash-files': { type: 'string', multiple: true },
         'claude-settings': { type: 'boolean' },
+        prose: { type: 'boolean' },
+        'prose-files': { type: 'string', multiple: true },
+        'max-sentence-words': { type: 'string' },
         json: { type: 'boolean' },
         'dry-run': { type: 'boolean' },
         version: { type: 'boolean' },
@@ -133,10 +150,23 @@ function buildReport(
     trailers: () => checkTrailers(commits),
     attribution: () => checkAttribution(lines, prBody),
     'em-dash': () => checkEmDash(commits, lines, prBody, options.emDashFiles),
+    prose: () =>
+      checkProse({
+        commits,
+        lines,
+        prBody,
+        proseGlobs: options.proseFiles,
+        readFile: (path) => fileAtHead(root, path),
+        options: { maxSentenceWords: options.maxSentenceWords },
+      }),
     'claude-settings': () => checkClaudeSettings(readSettings(root)),
   };
+  const optIn: Partial<Record<RuleName, boolean>> = {
+    prose: options.prose,
+    'claude-settings': options.claudeSettings,
+  };
   const rules = ruleNames.map((rule): RuleResult => {
-    if (options.skip.includes(rule) || (rule === 'claude-settings' && !options.claudeSettings)) {
+    if (options.skip.includes(rule) || optIn[rule] === false) {
       return { rule, status: 'skipped', findings: [] };
     }
     const findings = checks[rule]();
@@ -169,6 +199,9 @@ export function run(argv: string[], io: Io): number {
       ignore: values.ignore,
       emDashFiles: values['em-dash-files'],
       claudeSettings: values['claude-settings'],
+      prose: values.prose,
+      proseFiles: values['prose-files'],
+      maxSentenceWords: toWordLimit(values['max-sentence-words'], '--max-sentence-words'),
     };
     const root = repoRoot(io.cwd);
     const options = resolveOptions(flags, loadConfig(root));

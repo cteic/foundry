@@ -8,7 +8,7 @@ Every cteic Go module runs the same lint config and the same CI gate. golangci-l
 
 | Tool          | Version | Where it is pinned                                               |
 | ------------- | ------- | ---------------------------------------------------------------- |
-| Go            | 1.27.4  | `toolchain go1.27.4` in `go/go.mod`. `actions/setup-go` reads it |
+| Go            | 1.27.5  | `toolchain go1.27.5` in `go/go.mod`. `actions/setup-go` reads it |
 | golangci-lint | 2.15.0  | `golangci-lint-version` input of `go-checks.yml`, `go/Makefile`  |
 | govulncheck   | v1.10.0 | `govulncheck-version` input of `go-checks.yml`, `go/Makefile`    |
 
@@ -68,7 +68,7 @@ The `go/` module needs three modules besides the standard library. Each one does
 ## Adopt the baseline in a repo
 
 1. Copy `go/.golangci.yml` to `.golangci.yml` next to the module's `go.mod`.
-2. Pin the toolchain in `go.mod`: a `go 1.27.0` line and a `toolchain go1.27.4` line.
+2. Pin the toolchain in `go.mod`: a `go 1.27.0` line and a `toolchain go1.27.5` line.
 3. Run `golangci-lint run ./...` and fix what it reports. Add a `//nolint:<linter> // <reason>` only where the code is right and the linter is wrong.
 4. Call the shared workflow:
 
