@@ -6,7 +6,7 @@ import { panView, zoomView } from '../core/viewport.js';
 import { createTradingGeometry } from './trading-chart-geometry.js';
 import { dragStep } from './trading-chart-interaction.js';
 import { resolveTradingColors, resolveTradingFormat } from './trading-chart-options.js';
-import { timeTagLayout } from './trading-chart-overlays.js';
+import { legendClipLayout, timeTagLayout } from './trading-chart-overlays.js';
 import { tradingHover } from './trading-chart-readings.js';
 import { ALL_TRADING_STUDIES, computeTradingStudies } from './trading-chart-studies.js';
 import { crosshairLabels, TradingChartView } from './trading-chart-view.js';
@@ -29,7 +29,7 @@ function tagText(markup: string, name: string): string | null {
   return new RegExp(`data-tag="${name}".*?<text[^>]*>([^<]*)</text>`).exec(markup)?.[1] ?? null;
 }
 
-function renderView(pointer: { x: number; y: number } | null) {
+function renderView(pointer: { x: number; y: number } | null, width = 900, height = 560) {
   const studies = computeTradingStudies(candles, {
     variant: 'heikin-ashi',
     studies: ALL_TRADING_STUDIES,
@@ -38,13 +38,13 @@ function renderView(pointer: { x: number; y: number } | null) {
   const geometry = createTradingGeometry({
     studies,
     window: { start: 80, end: 200 },
-    width: 900,
-    height: 560,
+    width,
+    height,
     formatValue: format.formatValue,
     formatTime: format.formatTime,
   });
   if (!geometry) throw new Error('expected geometry');
-  const hover = tradingHover(geometry, pointer, 560);
+  const hover = tradingHover(geometry, pointer, height);
   const markup = renderToStaticMarkup(
     <TradingChartView
       geometry={geometry}
@@ -53,11 +53,24 @@ function renderView(pointer: { x: number; y: number } | null) {
       format={format}
       colors={resolveTradingColors({})}
       title="BTC/USD"
-      width={900}
-      height={560}
+      width={width}
+      height={height}
     />
   );
   return { markup, geometry, hover, studies, format };
+}
+
+function layerClipId(markup: string, layer: string): string | null {
+  return (
+    new RegExp(`data-layer="${layer}"[^>]*clip-path="url\\(#([^)]+)\\)"`).exec(markup)?.[1] ?? null
+  );
+}
+
+function legendTextYs(markup: string): number[] {
+  const block = /<g data-layer="legend"[^>]*>(.*?)<\/g>/.exec(markup)?.[1] ?? '';
+  return Array.from(block.matchAll(/<text[^>]*\by="(\d+(?:\.\d+)?)"/g), (match) =>
+    Number(match[1])
+  );
 }
 
 describe('TradingChartView', () => {
@@ -91,6 +104,48 @@ describe('TradingChartView', () => {
     expect(markup).toContain('data-layer="crosshair"');
     expect(tagText(markup, 'price')).toBeNull();
     expect(tagText(markup, 'time')).not.toBeNull();
+  });
+
+  it('clips price and pane legends to the plot bounds on narrow viewports', () => {
+    const { markup } = renderView(null, 390, 560);
+    const legendClip = layerClipId(markup, 'legend');
+    const paneClip = layerClipId(markup, 'pane-legends');
+    expect(legendClip).not.toBeNull();
+    expect(paneClip).toBe(legendClip);
+    expect(markup).toContain(
+      `<clipPath id="${legendClip ?? ''}"><rect x="8" y="8" width="310" height="528"></rect></clipPath>`
+    );
+  });
+
+  it('wraps OHLC onto its own row with clear vertical spacing on narrow viewports', () => {
+    const { markup } = renderView(null, 390, 560);
+    const ys = legendTextYs(markup);
+    expect(ys).toHaveLength(3);
+    expect(ys[0]).toBeGreaterThanOrEqual(20);
+    expect((ys[1] ?? 0) - (ys[0] ?? 0)).toBeGreaterThanOrEqual(18);
+    expect((ys[2] ?? 0) - (ys[1] ?? 0)).toBeGreaterThanOrEqual(18);
+  });
+
+  it('keeps two spaced legend rows clipped to the plot on wide viewports', () => {
+    const { markup } = renderView(null, 900, 560);
+    const legendClip = layerClipId(markup, 'legend');
+    expect(legendClip).not.toBeNull();
+    expect(markup).toContain(
+      `<clipPath id="${legendClip ?? ''}"><rect x="8" y="8" width="820" height="528"></rect></clipPath>`
+    );
+    const ys = legendTextYs(markup);
+    expect(ys).toHaveLength(2);
+    expect((ys[1] ?? 0) - (ys[0] ?? 0)).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('legendClipLayout', () => {
+  it('bounds the legend clip box to the plot margins', () => {
+    expect(legendClipLayout(390, 560)).toEqual({ x: 8, y: 8, width: 310, height: 528 });
+  });
+
+  it('clamps the clip dimensions to zero when the chart is smaller than its margins', () => {
+    expect(legendClipLayout(40, 10)).toEqual({ x: 8, y: 8, width: 0, height: 0 });
   });
 });
 
