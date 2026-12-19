@@ -222,6 +222,40 @@ describe('code generators', () => {
   });
 });
 
+describe('font sizes', () => {
+  it.each([
+    ['css', '--cteic-font-size-xs: 0.75rem;'],
+    ['css', '--cteic-font-size-xl: 1.25rem;'],
+    ['css', '--cteic-font-size-2xl: 1.5rem;'],
+    ['css', '--cteic-font-size-3xl: 2rem;'],
+    ['css', '--cteic-font-size-4xl: 2.5rem;'],
+    ['swift', 'public static let xs: CGFloat = 12.0'],
+    ['swift', 'public static let xl2: CGFloat = 24.0'],
+    ['swift', 'public static let xl4: CGFloat = 40.0'],
+    ['kotlin', 'val xl = 20.sp'],
+    ['kotlin', 'val xl3 = 32.sp'],
+    ['rust', 'pub const XL2: f32 = 24.0;'],
+    ['rust', 'pub const XL4: f32 = 40.0;'],
+    ['go', 'FontSize2xl'],
+    ['go', 'FontSize4xl'],
+  ] as const)('%s output has %s', (format, line) => {
+    expect(generate(format, themes)).toContain(line);
+  });
+
+  it('starts no Swift, Kotlin or Rust name with a digit', () => {
+    for (const format of ['swift', 'kotlin', 'rust'] as const) {
+      expect(generate(format, themes)).not.toMatch(/\b(?:let|val|const) \d/);
+    }
+  });
+
+  it('keeps the size names as they are in the design tokens', () => {
+    expect(toDesignTokens(themes).fontSize['2xl']).toEqual({
+      $type: 'dimension',
+      $value: { value: 24, unit: 'px' },
+    });
+  });
+});
+
 describe('a colour with alpha', () => {
   const translucent = {
     ...defaultLightTheme,

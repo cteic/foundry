@@ -89,6 +89,12 @@ Only `scrim` takes alpha digits in an override. An override can break contrast. 
 
 `space`, `radius` and `fontSize` are numbers in CSS pixels. The same number is a point on iOS and a dp on Android.
 
+| `fontSize` | `xs` | `sm` | `md` | `lg` | `xl` | `2xl` | `3xl` | `4xl` |
+| ---------- | ---- | ---- | ---- | ---- | ---- | ----- | ----- | ----- |
+| Pixels     | 12   | 14   | 16   | 18   | 20   | 24    | 32    | 40    |
+
+A name cannot start with a digit in Swift, Kotlin or Rust. There the digits move to the end, so `2xl` is `xl2` in Swift and Kotlin and `XL2` in Rust. CSS keeps `--cteic-font-size-2xl`, the design tokens keep `2xl`, and Go writes `FontSize2xl`.
+
 ## Motion
 
 | Token           | Value                                    | Use                                    |
