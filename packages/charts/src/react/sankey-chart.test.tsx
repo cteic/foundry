@@ -51,7 +51,8 @@ function renderView(selected: SankeyMark | null): string {
       height={300}
       ariaLabel="Energy flows"
       formatValue={format}
-      onPoint={() => undefined}
+      onHover={() => undefined}
+      onFocus={() => undefined}
       onChoose={() => undefined}
     />
   );
@@ -137,6 +138,33 @@ describe('SankeyChart', () => {
 
     expect(count(markup, /role="button"/g)).toBe(3);
     expect(markup).toContain('aria-label="Wind to Electricity: 3 of 3 (100.0%)"');
+  });
+});
+
+describe('SankeyChart when it is not ready', () => {
+  it('does not read the data, so a formatter that throws cannot hide the message', () => {
+    const markup = renderChart({
+      status: 'loading',
+      formatValue: () => {
+        throw new Error('not ready');
+      },
+    });
+
+    expect(markup).toContain('Loading flows.');
+  });
+
+  it('keeps every column inside a container narrower than its labels', () => {
+    const geometry = createSankeyChartGeometry({
+      nodes,
+      links,
+      width: 100,
+      height: 300,
+      formatValue: format,
+    });
+    const xs = geometry?.nodes.map((node) => node.x) ?? [];
+
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
+    expect(xs.at(-1)).toBeGreaterThan(xs[0] ?? 0);
   });
 });
 

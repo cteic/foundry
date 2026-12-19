@@ -64,7 +64,10 @@ function emphasisOf(isOnPath: boolean, hasPath: boolean): Emphasis {
 }
 
 interface MarkHandlers {
-  onPoint: (mark: SankeyMark | null) => void;
+  /** The mark under the pointer, or null when the pointer leaves. */
+  onHover: (mark: SankeyMark | null) => void;
+  /** The mark holding keyboard focus, or null when focus leaves. */
+  onFocus: (mark: SankeyMark | null) => void;
   onChoose: (mark: SankeyMark) => void;
 }
 
@@ -75,16 +78,16 @@ function buttonProps(mark: SankeyMark, handlers: MarkHandlers) {
     tabIndex: 0,
     style: markStyle,
     onMouseEnter: () => {
-      handlers.onPoint(mark);
+      handlers.onHover(mark);
     },
     onMouseLeave: () => {
-      handlers.onPoint(null);
+      handlers.onHover(null);
     },
     onFocus: () => {
-      handlers.onPoint(mark);
+      handlers.onFocus(mark);
     },
     onBlur: () => {
-      handlers.onPoint(null);
+      handlers.onFocus(null);
     },
     onClick: () => {
       handlers.onChoose(mark);
@@ -257,11 +260,15 @@ export function SankeyChart({
   className,
 }: SankeyChartProps) {
   const { containerRef, width } = useChartWidth();
-  const [active, setActive] = useState<SankeyMark | null>(null);
+  const [hovered, setHovered] = useState<SankeyMark | null>(null);
+  const [focused, setFocused] = useState<SankeyMark | null>(null);
   const [selected, setSelected] = useState<SankeyMark | null>(null);
   const geometry = useMemo(
-    () => createSankeyChartGeometry({ nodes, links, width, height, formatValue }),
-    [nodes, links, width, height, formatValue]
+    () =>
+      status === 'ready'
+        ? createSankeyChartGeometry({ nodes, links, width, height, formatValue })
+        : null,
+    [nodes, links, width, height, formatValue, status]
   );
 
   function choose(mark: SankeyMark) {
@@ -278,9 +285,11 @@ export function SankeyChart({
   return (
     <div ref={containerRef} className={className} style={{ width: '100%', position: 'relative' }}>
       <SankeyBody
-        {...{ geometry, status, height, width, active, selected, ariaLabel, formatValue, table }}
+        {...{ geometry, status, height, width, selected, ariaLabel, formatValue, table }}
+        active={hovered ?? focused}
         messages={{ loading: loadingMessage, error: errorMessage, empty: emptyMessage }}
-        onPoint={setActive}
+        onHover={setHovered}
+        onFocus={setFocused}
         onChoose={choose}
       />
     </div>
