@@ -1,4 +1,4 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontFamily, fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -66,7 +66,7 @@ function themeDeclarations(theme: Theme, prefix: string): Declaration[] {
   return [
     ['color-scheme', cssColorScheme(theme.mode)],
     ...Object.entries(theme.colors).map(([role, value]): Declaration => {
-      parseHex(value);
+      parseHexAlpha(value);
       return [`--${prefix}-color-${kebabCase(role)}`, value];
     }),
   ];

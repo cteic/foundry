@@ -25,7 +25,7 @@ pnpm add @cteic/tokens
 
 ## Themes
 
-A theme is a name, a label, a mode and one hex colour for each of the 27 colour roles. A component names a role such as `primary` or `textMuted`. It never names a raw colour, so a theme change reaches every component.
+A theme is a name, a label, a mode and one hex colour for each of the 35 colour roles. A component names a role such as `primary` or `textMuted`. It never names a raw colour, so a theme change reaches every component.
 
 `createTheme` takes Radix scale names and assigns each role a step, following the job Radix gives that step.
 
@@ -45,6 +45,31 @@ Three rules depart from the plain Radix steps, because every theme must meet WCA
 
 A test builds all 300 combinations of neutral, accent and mode, and each one passes.
 
+### Roles worked out from the others
+
+Eight roles follow from the roles above, so a theme gets them with no extra option. A mix moves each sRGB channel from the first colour towards the second.
+
+| Role         | Job                                              | How `createTheme` works it out                                              |
+| ------------ | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| `accent`     | A highlight that is not the primary action       | `primary`                                                                   |
+| `onAccent`   | Text on `accent`                                 | `onPrimary`. On a custom accent, `#111111` or white, whichever reads better |
+| `accentBg`   | A tinted background, such as an accent badge     | `bg` mixed 14% towards `accent` in light mode, 22% in dark                  |
+| `accentText` | Text on `accentBg`, and the active tab label     | `accent`, mixed towards `text` in 5% steps until it reaches 4.5:1           |
+| `link`       | Link text on `bg` and `surface`                  | `primary`, mixed towards `text` in 5% steps until it reaches 4.5:1          |
+| `textFaint`  | A disabled label, or a hint beside a value       | `textMuted`, faded towards `bg` while it stays above 3:1                    |
+| `recess`     | A well below the page, such as a track or a code | `bg` mixed 5% towards `text` in light mode, 30% towards black in dark       |
+| `scrim`      | The layer behind a dialog                        | Black at 40% in light mode and 60% in dark, as `#00000066` and `#00000099`  |
+
+`recess` uses a smaller mix when `textMuted` would drop under 4.5:1 on it. On a page that is already near black, `recess` is 4% lighter than `bg`.
+
+`textFaint` must reach 3:1, which is below WCAG AA for body text. Use it only for a disabled label or a hint the reader can do without. `auditTheme` checks it against `faintTextPairs` at `FAINT_TEXT_CONTRAST`.
+
+To set a second brand colour, override `accent`. Then `onAccent`, `accentBg` and `accentText` follow it:
+
+```ts
+createTheme({ ...options, overrides: { accent: '#0f766e' } });
+```
+
 ### Pick the scales
 
 | Option                                 | Choices                                                            | Default                         |
@@ -54,7 +79,7 @@ A test builds all 300 combinations of neutral, accent and mode, and each one pas
 | `danger`, `success`, `warning`, `info` | Any colour scale                                                   | `red`, `green`, `amber`, `blue` |
 | `overrides`                            | A hex colour for any role, for a brand colour that is not in Radix | None                            |
 
-An override can break contrast. Call `auditTheme` on the result: it lists each failing pair with its ratio.
+Only `scrim` takes alpha digits in an override. An override can break contrast. Call `auditTheme` on the result: it lists each failing pair with its ratio.
 
 ### Built-in themes
 
@@ -115,6 +140,17 @@ In the CSS, the first theme applies by default. The first dark theme applies whe
 
 Swift and Kotlin theme groups use names such as `ThemeIndigoLight`; Rust uses `theme_indigo_light`. These names stay separate from the shared spacing, type and motion groups. Go prefixes each colour with the theme, as in `IndigoLightPrimary`. The generators reject names that produce the same identifier or no valid identifier.
 
+A colour can carry alpha as eight hex digits, such as `#00000066` for black at 40%. Each format keeps it in its own way.
+
+| Format   | Opaque `#3e63dd`                     | With alpha `#00000066`                                       |
+| -------- | ------------------------------------ | ------------------------------------------------------------ |
+| `css`    | `#3e63dd`                            | `#00000066`                                                  |
+| `json`   | `components` and `hex`               | The same, plus `alpha: 0.4`. `hex` stays six digits          |
+| `swift`  | `Color(red:green:blue:)`             | `Color(red:green:blue:opacity:)`                             |
+| `kotlin` | `Color(0xFF3E63DD)`                  | `Color(0x66000000)`                                          |
+| `rust`   | `Rgb(0x3e, 0x63, 0xdd)`              | `Rgba(0x00, 0x00, 0x00, 0x66)`, a second struct              |
+| `go`     | `color.RGBA`, which is premultiplied | `color.NRGBA`, which is not, so the channels stay as written |
+
 A widget or a watch app cannot run React Native, so it draws its own components from these constants.
 
 ## Use the tokens outside TypeScript
@@ -166,6 +202,16 @@ impl From<Rgb> for iced::Color {
 
 fn primary() -> iced::Color {
     tokens::theme_desk_dark::PRIMARY.into()
+}
+```
+
+`scrim` has alpha, so it is an `Rgba`, a second struct in the same file. Add its conversion too:
+
+```rust
+impl From<tokens::Rgba> for iced::Color {
+    fn from(tokens::Rgba(r, g, b, a): tokens::Rgba) -> Self {
+        iced::Color::from_rgba8(r, g, b, f32::from(a) / 255.0)
+    }
 }
 ```
 

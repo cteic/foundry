@@ -2,10 +2,12 @@ export {
   contrastRatio,
   firstReadable,
   parseHex,
+  parseHexAlpha,
   relativeLuminance,
   TEXT_CONTRAST,
   UI_CONTRAST,
   type Rgb,
+  type Rgba,
 } from './contrast.ts';
 export {
   fontFamily,
@@ -29,6 +31,8 @@ export {
 export { defaultDarkTheme, defaultLightTheme, presetThemes, type PresetId } from './presets.ts';
 export {
   colorRoles,
+  FAINT_TEXT_CONTRAST,
+  faintTextPairs,
   textPairs,
   uiPairs,
   type ColorRole,

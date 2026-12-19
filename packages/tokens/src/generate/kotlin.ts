@@ -1,4 +1,4 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -84,8 +84,9 @@ export function toKotlin(
       group(
         identifier,
         Object.entries(theme.colors).map(([role, hex]) => {
-          const rgb = parseHex(hex).map(hexByte).join('').toUpperCase();
-          return `val ${camelCase(role)} = Color(0xFF${rgb})`;
+          const [red, green, blue, alpha] = parseHexAlpha(hex);
+          const argb = [alpha, red, green, blue].map(hexByte).join('').toUpperCase();
+          return `val ${camelCase(role)} = Color(0x${argb})`;
         })
       )
     ),
