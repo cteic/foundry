@@ -235,7 +235,8 @@
 }
 
 .cteic-button:focus-visible,
-.cteic-field__input:focus-visible {
+.cteic-field__input:focus-visible,
+.cteic-link:focus-visible {
   outline: 2px solid var(--cteic-color-focus);
   outline-offset: 2px;
 }
@@ -291,6 +292,46 @@
 .cteic-badge--accent {
   background: var(--cteic-color-accent-bg);
   color: var(--cteic-color-accent-text);
+}
+
+/* Link */
+.cteic-link {
+  border-radius: 2px;
+  color: var(--cteic-color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.cteic-link:hover {
+  color: var(--cteic-color-text);
+}
+
+/* StatTile */
+.cteic-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  margin: 0;
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-stat__label {
+  color: var(--cteic-color-text-muted);
+  font-size: var(--cteic-font-size-sm);
+}
+
+.cteic-stat__value {
+  margin: 0;
+  color: var(--cteic-color-text);
+  font-size: var(--cteic-font-size-3xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cteic-stat__hint {
+  margin: 0;
+  color: var(--cteic-color-text-muted);
+  font-size: var(--cteic-font-size-sm);
 }
 
 /* Card */
