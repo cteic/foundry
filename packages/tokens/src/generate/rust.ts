@@ -31,10 +31,19 @@ function colorConstant(role: string, hex: string): string {
     : `pub const ${name}: Rgb = Rgb(${String(red)}, ${String(green)}, ${String(blue)});`;
 }
 
+/** Imports only the structs a theme uses, so rustc reports no unused import. */
+function structImport(hasRgb: boolean, hasRgba: boolean): string {
+  if (hasRgb && hasRgba) {
+    return 'use super::{Rgb, Rgba};';
+  }
+  return hasRgba ? 'use super::Rgba;' : 'use super::Rgb;';
+}
+
 function themeModule(identifier: string, colors: Readonly<Record<string, string>>): string {
   const hasTranslucent = Object.values(colors).some(hasAlpha);
+  const hasOpaque = Object.values(colors).some((hex) => !hasAlpha(hex));
   return module(identifier, [
-    hasTranslucent ? 'use super::{Rgb, Rgba};' : 'use super::Rgb;',
+    structImport(hasOpaque || !hasTranslucent, hasTranslucent),
     ...Object.entries(colors).map(([role, hex]) => colorConstant(role, hex)),
   ]);
 }
