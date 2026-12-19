@@ -289,7 +289,7 @@ import { StatTile } from '@cteic/ui';
 | ------- | ------------------------------------------------------ | -------- |
 | `label` | What the figure measures, in muted text at 14px        | Required |
 | `value` | The figure, bold at 32px. Format it before you pass it | Required |
-| `hint`  | A note under the figure, in faint text at 14px         | None     |
+| `hint`  | A note under the figure, in muted text at 14px         | None     |
 
 It renders a `<dl>` with the label as its `<dt>` and the figure as its `<dd>`. A screen reader reads the label and the figure as one pair. The hint is a second `<dd>` for the same label.
 
