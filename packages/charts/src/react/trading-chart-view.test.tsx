@@ -73,6 +73,20 @@ function legendTextYs(markup: string): number[] {
   );
 }
 
+function layerTextYs(markup: string, layer: string): number[] {
+  const block = new RegExp(`<g data-layer="${layer}"[^>]*>(.*?)</g>`).exec(markup)?.[1] ?? '';
+  return Array.from(block.matchAll(/<text[^>]*\by="(\d+(?:\.\d+)?)"/g), (match) =>
+    Number(match[1])
+  );
+}
+
+function legendRowTexts(markup: string): string[] {
+  const block = /<g data-layer="legend"[^>]*>(.*?)<\/g>/.exec(markup)?.[1] ?? '';
+  return Array.from(block.matchAll(/<text[^>]*>(.*?)<\/text>/g), (match) =>
+    (match[1] ?? '').replace(/<[^>]+>/g, '')
+  );
+}
+
 describe('TradingChartView', () => {
   it('shows the latest readings and a last price tag without a pointer', () => {
     const { markup, studies } = renderView(null);
@@ -124,6 +138,22 @@ describe('TradingChartView', () => {
     expect(ys[0]).toBeGreaterThanOrEqual(20);
     expect((ys[1] ?? 0) - (ys[0] ?? 0)).toBeGreaterThanOrEqual(18);
     expect((ys[2] ?? 0) - (ys[1] ?? 0)).toBeGreaterThanOrEqual(18);
+  });
+
+  it('puts the open, high, low and close readings on the second row on narrow viewports', () => {
+    const { markup } = renderView(null, 390, 560);
+    const rows = legendRowTexts(markup);
+    expect(rows[0]).toContain('BTC/USD');
+    expect(rows[0]).not.toMatch(/\bO \d/);
+    expect(rows[1]).toMatch(/O \d[\d.,]*.*H \d[\d.,]*.*L \d[\d.,]*.*C \d[\d.,]*/);
+  });
+
+  it('drops a pane legend that would cross the bottom of a short pane', () => {
+    const { markup } = renderView(null, 900, 120);
+    const clipBottom = 8 + legendClipLayout(900, 120).height;
+    for (const y of layerTextYs(markup, 'pane-legends')) {
+      expect(y + 3).toBeLessThanOrEqual(clipBottom);
+    }
   });
 
   it('keeps two spaced legend rows clipped to the plot on wide viewports', () => {

@@ -8,6 +8,7 @@ const FONT = { fontFamily: 'system-ui, sans-serif' } as const;
 const LEGEND_SIZE = 11;
 const LEGEND_TOP_INSET = 2;
 const LEGEND_LINE = 18;
+const LEGEND_DESCENT = 3;
 const LEGEND_GAP = 8;
 const COMPACT_LEGEND_WIDTH = 460;
 const TAG_HEIGHT = 18;
@@ -214,6 +215,8 @@ interface PaneLegendsProps {
 export function PaneLegends({ geometry, legend, colors, clipPathId }: PaneLegendsProps) {
   const x = margin.left + 4;
   const at = (top: number) => top + LEGEND_SIZE + LEGEND_TOP_INSET;
+  const fits = (frame: { top: number; bottom: number }) =>
+    at(frame.top) + LEGEND_DESCENT <= frame.bottom;
   return (
     <g
       data-layer="pane-legends"
@@ -222,7 +225,7 @@ export function PaneLegends({ geometry, legend, colors, clipPathId }: PaneLegend
       fill={chartColors.text}
       {...FONT}
     >
-      {geometry.volume && (
+      {geometry.volume && fits(geometry.volume) && (
         <text x={x} y={at(geometry.volume.top)}>
           Volume <tspan fill="white">{legend.volume}</tspan>
           <tspan
@@ -231,12 +234,12 @@ export function PaneLegends({ geometry, legend, colors, clipPathId }: PaneLegend
           >{`MA ${legend.volumeAverage ?? ''}`}</tspan>
         </text>
       )}
-      {geometry.awesome && (
+      {geometry.awesome && fits(geometry.awesome) && (
         <text x={x} y={at(geometry.awesome.top)}>
           AO <tspan fill="white">{legend.awesome}</tspan>
         </text>
       )}
-      {geometry.rsi && (
+      {geometry.rsi && fits(geometry.rsi) && (
         <text x={x} y={at(geometry.rsi.top)}>
           {`RSI ${String(RSI_PERIOD)} `}
           <tspan fill={colors.rsi}>{legend.rsi}</tspan>
