@@ -1,0 +1,275 @@
+{
+  "input": {
+    "nodes": [
+      {
+        "id": "wind",
+        "label": "Wind",
+        "column": 0
+      },
+      {
+        "id": "gas",
+        "label": "Gas",
+        "column": 0
+      },
+      {
+        "id": "solar",
+        "label": "Solar",
+        "column": 0
+      },
+      {
+        "id": "power",
+        "label": "Electricity",
+        "column": 1
+      },
+      {
+        "id": "heat",
+        "label": "Heat",
+        "column": 1
+      },
+      {
+        "id": "homes",
+        "label": "Homes",
+        "column": 2
+      },
+      {
+        "id": "industry",
+        "label": "Industry",
+        "column": 2
+      },
+      {
+        "id": "losses",
+        "label": "Losses",
+        "column": 2
+      }
+    ],
+    "links": [
+      {
+        "source": "wind",
+        "target": "power",
+        "value": 40
+      },
+      {
+        "source": "gas",
+        "target": "power",
+        "value": 25
+      },
+      {
+        "source": "gas",
+        "target": "heat",
+        "value": 20
+      },
+      {
+        "source": "solar",
+        "target": "power",
+        "value": 15
+      },
+      {
+        "source": "power",
+        "target": "homes",
+        "value": 35
+      },
+      {
+        "source": "power",
+        "target": "industry",
+        "value": 30
+      },
+      {
+        "source": "power",
+        "target": "losses",
+        "value": 15
+      },
+      {
+        "source": "heat",
+        "target": "homes",
+        "value": 18
+      },
+      {
+        "source": "heat",
+        "target": "losses",
+        "value": 2
+      }
+    ]
+  },
+  "options": {
+    "width": 800,
+    "height": 400
+  },
+  "layout": {
+    "nodes": [
+      {
+        "id": "wind",
+        "label": "Wind",
+        "column": 0,
+        "value": 40,
+        "x": 8,
+        "y": 8,
+        "width": 12,
+        "height": 140.8
+      },
+      {
+        "id": "gas",
+        "label": "Gas",
+        "column": 0,
+        "value": 45,
+        "x": 8,
+        "y": 164.8,
+        "width": 12,
+        "height": 158.4
+      },
+      {
+        "id": "solar",
+        "label": "Solar",
+        "column": 0,
+        "value": 15,
+        "x": 8,
+        "y": 339.2,
+        "width": 12,
+        "height": 52.8
+      },
+      {
+        "id": "power",
+        "label": "Electricity",
+        "column": 1,
+        "value": 80,
+        "x": 394,
+        "y": 8,
+        "width": 12,
+        "height": 281.6
+      },
+      {
+        "id": "heat",
+        "label": "Heat",
+        "column": 1,
+        "value": 20,
+        "x": 394,
+        "y": 305.6,
+        "width": 12,
+        "height": 70.4
+      },
+      {
+        "id": "homes",
+        "label": "Homes",
+        "column": 2,
+        "value": 53,
+        "x": 780,
+        "y": 8,
+        "width": 12,
+        "height": 186.56
+      },
+      {
+        "id": "industry",
+        "label": "Industry",
+        "column": 2,
+        "value": 30,
+        "x": 780,
+        "y": 210.56,
+        "width": 12,
+        "height": 105.6
+      },
+      {
+        "id": "losses",
+        "label": "Losses",
+        "column": 2,
+        "value": 17,
+        "x": 780,
+        "y": 332.16,
+        "width": 12,
+        "height": 59.84
+      }
+    ],
+    "links": [
+      {
+        "id": "wind->power",
+        "source": "wind",
+        "target": "power",
+        "value": 40,
+        "thickness": 140.8,
+        "sourceY": 8,
+        "targetY": 8,
+        "path": "M20,8C207,8,207,8,394,8L394,148.8C207,148.8,207,148.8,20,148.8Z"
+      },
+      {
+        "id": "gas->power",
+        "source": "gas",
+        "target": "power",
+        "value": 25,
+        "thickness": 88,
+        "sourceY": 164.8,
+        "targetY": 148.8,
+        "path": "M20,164.8C207,164.8,207,148.8,394,148.8L394,236.8C207,236.8,207,252.8,20,252.8Z"
+      },
+      {
+        "id": "gas->heat",
+        "source": "gas",
+        "target": "heat",
+        "value": 20,
+        "thickness": 70.4,
+        "sourceY": 252.8,
+        "targetY": 305.6,
+        "path": "M20,252.8C207,252.8,207,305.6,394,305.6L394,376C207,376,207,323.2,20,323.2Z"
+      },
+      {
+        "id": "solar->power",
+        "source": "solar",
+        "target": "power",
+        "value": 15,
+        "thickness": 52.8,
+        "sourceY": 339.2,
+        "targetY": 236.8,
+        "path": "M20,339.2C207,339.2,207,236.8,394,236.8L394,289.6C207,289.6,207,392,20,392Z"
+      },
+      {
+        "id": "power->homes",
+        "source": "power",
+        "target": "homes",
+        "value": 35,
+        "thickness": 123.2,
+        "sourceY": 8,
+        "targetY": 8,
+        "path": "M406,8C593,8,593,8,780,8L780,131.2C593,131.2,593,131.2,406,131.2Z"
+      },
+      {
+        "id": "power->industry",
+        "source": "power",
+        "target": "industry",
+        "value": 30,
+        "thickness": 105.6,
+        "sourceY": 131.2,
+        "targetY": 210.56,
+        "path": "M406,131.2C593,131.2,593,210.56,780,210.56L780,316.16C593,316.16,593,236.8,406,236.8Z"
+      },
+      {
+        "id": "power->losses",
+        "source": "power",
+        "target": "losses",
+        "value": 15,
+        "thickness": 52.8,
+        "sourceY": 236.8,
+        "targetY": 332.16,
+        "path": "M406,236.8C593,236.8,593,332.16,780,332.16L780,384.96C593,384.96,593,289.6,406,289.6Z"
+      },
+      {
+        "id": "heat->homes",
+        "source": "heat",
+        "target": "homes",
+        "value": 18,
+        "thickness": 63.36,
+        "sourceY": 305.6,
+        "targetY": 131.2,
+        "path": "M406,305.6C593,305.6,593,131.2,780,131.2L780,194.56C593,194.56,593,368.96,406,368.96Z"
+      },
+      {
+        "id": "heat->losses",
+        "source": "heat",
+        "target": "losses",
+        "value": 2,
+        "thickness": 7.04,
+        "sourceY": 368.96,
+        "targetY": 384.96,
+        "path": "M406,368.96C593,368.96,593,384.96,780,384.96L780,392C593,392,593,376,406,376Z"
+      }
+    ],
+    "scale": 3.52,
+    "total": 100
+  }
+}
