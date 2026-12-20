@@ -4,14 +4,17 @@ Accessible React primitives for cteic web apps. The package has no runtime depen
 
 | Component       | What it renders                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------- |
-| `Button`        | A native `<button>` in four variants and two sizes. Defaults to `type="button"`              |
-| `Badge`         | A short status label in five tones                                                           |
+| `Button`        | A native `<button>` in five variants and two sizes. Defaults to `type="button"`              |
+| `Badge`         | A short status label in six tones                                                            |
 | `Card`          | A surface. With a `title`, it renders a named region with a heading                          |
 | `Field`         | A label, an input, an optional hint and an optional error, wired together for screen readers |
 | `TextAreaField` | `Field` with a multi-line `<textarea>`                                                       |
 | `SelectField`   | `Field` with a native `<select>`                                                             |
 | `CopyButton`    | A button that copies a value and announces "Copied" or "Could not copy"                      |
 | `MonoValue`     | A hash, address or ID in a monospace font, shortened in the middle when it is long           |
+| `Link`          | An `<a>` in the link colour, always underlined                                               |
+| `StatTile`      | A label, a large figure and an optional hint, as a term and its description                  |
+| `TabBar`        | Bottom navigation for two to five destinations, as a named `<nav>` with a list of items      |
 | `Stack`         | A flex layout with token-based gaps                                                          |
 
 Every component is presentational: it renders its props and keeps only local UI state. It never fetches data or reads a store. See `agents/react-components.md` in this repo.
@@ -43,7 +46,28 @@ Every colour, space, radius and font is a custom property named `--cteic-*`, def
 | Give the page the theme's background, text colour and font | `<body className="cteic-root">`. Without it, dark mode styles the components but not the page |
 | Match your brand                                           | Override tokens after the import: `:root { --cteic-color-primary: #0f766e; }`                 |
 
-Every text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
+Eight colour roles sit beside the action and tone colours:
+
+| Token                       | Use                                                    |
+| --------------------------- | ------------------------------------------------------ |
+| `--cteic-color-accent`      | A highlight that is not the primary action             |
+| `--cteic-color-on-accent`   | Text on `accent`                                       |
+| `--cteic-color-accent-bg`   | A tinted background, such as an accent badge           |
+| `--cteic-color-accent-text` | Text on `accent-bg`, and the active item in a tab bar  |
+| `--cteic-color-link`        | Link text                                              |
+| `--cteic-color-text-faint`  | A disabled label. Not for hints or other body text     |
+| `--cteic-color-recess`      | A well below the page, such as a track or a code block |
+| `--cteic-color-scrim`       | The layer behind a dialog. Black with alpha            |
+
+Font sizes run from `--cteic-font-size-xs` to `--cteic-font-size-4xl`:
+
+| Name   | `xs` | `sm` | `md` | `lg` | `xl` | `2xl` | `3xl` | `4xl` |
+| ------ | ---- | ---- | ---- | ---- | ---- | ----- | ----- | ----- |
+| Pixels | 12   | 14   | 16   | 18   | 20   | 24    | 32    | 40    |
+
+`text-faint` reaches 3:1 on the page and the surface, which is below WCAG AA for body text. Keep it for disabled labels. Use `text-muted` for a hint.
+
+Every other text and background pair in both themes meets WCAG AA contrast, 4.5:1 for text and 3:1 for borders and the focus ring. `src/styles.test.ts` checks each pair, so a token change that breaks contrast fails the build. If you override a colour, check the contrast yourself.
 
 A theme change applies at once, with no transition, so text never sits on a half-changed background. The stylesheet has no colour transitions at all: even a hover fade can drop contrast if the theme changes while the pointer rests on a button. `src/theme-switch.test.ts` fails if a colour transition is added. Every focusable element shows a 2px focus ring for keyboard users.
 
@@ -81,7 +105,7 @@ Theme keys are the colour roles in camelCase: `--cteic-color-text-muted` in CSS 
 | `colors`     | `{ light, dark }`, each a map of colour role to hex  |
 | `space`      | `xs` 4 to `xl` 32, in pixels                         |
 | `radius`     | `sm` 6, `md` 12, `full` 999, in pixels               |
-| `fontSize`   | `sm` 14, `md` 16, `lg` 18, in pixels                 |
+| `fontSize`   | `xs` 12 to `4xl` 40, in pixels. See the table above  |
 | `fontFamily` | CSS font stacks. A native app maps them to its fonts |
 | `duration`   | `base` 150, in milliseconds                          |
 
@@ -93,13 +117,18 @@ import { Button } from '@cteic/ui';
 <Button onClick={save}>Save</Button>
 <Button variant="secondary" size="sm">Cancel</Button>
 <Button variant="danger" type="submit">Delete account</Button>
+<Button variant="quiet" size="sm">Show details</Button>
 ```
 
-| Prop      | Values                                            | Default     |
-| --------- | ------------------------------------------------- | ----------- |
-| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'danger'` | `'primary'` |
-| `size`    | `'sm'`, `'md'`                                    | `'md'`      |
-| `type`    | `'button'`, `'submit'`, `'reset'`                 | `'button'`  |
+| Prop      | Values                                                       | Default     |
+| --------- | ------------------------------------------------------------ | ----------- |
+| `variant` | `'primary'`, `'secondary'`, `'ghost'`, `'quiet'`, `'danger'` | `'primary'` |
+| `size`    | `'sm'`, `'md'`                                               | `'md'`      |
+| `type`    | `'button'`, `'submit'`, `'reset'`                            | `'button'`  |
+
+`quiet` is a muted label with no fill, for an action that must not compete with the content. Its label turns to the text colour on hover. When disabled, it shows the faint text colour.
+
+`Button` and the `Field` input share one corner radius, `--cteic-radius-sm`. Override that token to change both.
 
 It takes every native `<button>` prop, including `ref` and `disabled`. The `md` size is 44px high, the `sm` size 32px.
 
@@ -112,7 +141,7 @@ import { Badge } from '@cteic/ui';
 <Badge tone="danger">At risk</Badge>
 ```
 
-`tone` is `'neutral'`, `'success'`, `'warning'`, `'danger'` or `'info'`. Always put the status in the text. Colour alone does not reach colour-blind users or screen readers. To announce a badge that changes, pass `role="status"`.
+`tone` is `'neutral'`, `'success'`, `'warning'`, `'danger'`, `'info'` or `'accent'`. Use `accent` for a label that is not a status, such as a plan name. Always put the status in the text. Colour alone does not reach colour-blind users or screen readers. To announce a badge that changes, pass `role="status"`.
 
 Keep the mapping from your data to a tone in a pure function in your app, with a unit test:
 
@@ -237,6 +266,38 @@ This shows `0x71c7…976f`. The full value is in the `title` tooltip and in visu
 
 The shortening is also exported as a pure function, for places that need a string: `truncateMiddle(value, { head: 6, tail: 4 })`.
 
+## Link
+
+```tsx
+import { Link } from '@cteic/ui';
+
+<Link href="/pricing">See pricing</Link>;
+```
+
+It renders a native `<a>` and takes every anchor prop, including `ref`, `target` and `rel`. The underline is always on, so the link does not rely on colour alone. On hover the text takes the text colour. Keyboard focus shows the same 2px ring as a button.
+
+For a router's own link, put the `cteic-link` class on it: `<RouterLink className="cteic-link" to="/pricing">`.
+
+## StatTile
+
+```tsx
+import { StatTile } from '@cteic/ui';
+
+<StatTile label="Balance" value="42.00" hint="Updated 2 minutes ago" />;
+```
+
+| Prop    | What it does                                           | Default  |
+| ------- | ------------------------------------------------------ | -------- |
+| `label` | What the figure measures, in muted text at 14px        | Required |
+| `value` | The figure, bold at 32px. Format it before you pass it | Required |
+| `hint`  | A note under the figure, in muted text at 14px         | None     |
+
+It renders a `<dl>` with the label as its `<dt>` and the figure as its `<dd>`. A screen reader reads the label and the figure as one pair. The hint is a second `<dd>` for the same label.
+
+The hint uses `text-muted`, which meets 4.5:1 contrast. Keep it short: it supports the value and does not replace the label.
+
+`StatTile` has no background or border. Put it in a `Card` when it needs a surface.
+
 ## Stack
 
 ```tsx
@@ -267,6 +328,34 @@ import { Stack } from '@cteic/ui';
 ```
 
 `Stack` takes only children and layout props, never data.
+
+## TabBar
+
+```tsx
+import { TabBar, TabBarItem } from '@cteic/ui';
+
+<TabBar aria-label="Main">
+  <TabBarItem href="/" label="Home" icon={<HomeIcon />} isActive />
+  <TabBarItem href="/activity" label="Activity" icon={<ActivityIcon />} />
+  <TabBarItem href="/settings" label="Settings" icon={<SettingsIcon />} />
+</TabBar>;
+```
+
+Use it for two to five destinations. With more, the labels no longer fit a phone.
+
+| Part         | Prop         | What it does                                                           |
+| ------------ | ------------ | ---------------------------------------------------------------------- |
+| `TabBar`     | `aria-label` | Required. Names the `<nav>` landmark, such as "Main"                   |
+| `TabBarItem` | `label`      | Required. The visible text and the accessible name                     |
+| `TabBarItem` | `icon`       | Any node. Hidden from screen readers, because the label names the item |
+| `TabBarItem` | `isActive`   | Sets `aria-current="page"`, the accent text colour and bold weight     |
+| `TabBarItem` | `href`       | Makes the item a link. Without it, the item is a `<button>`            |
+
+`TabBar` renders a `<nav>` with a list inside, so a screen reader says how many destinations there are. The active item changes weight as well as colour, so it does not rely on colour alone. Each item is 56px high.
+
+Use `href` when an item opens a page. Leave it out and pass `onClick` when the item swaps a view in place. Mark exactly one item active.
+
+The bar fills its container and adds the phone's bottom safe area. To pin it to the bottom of the screen, position it yourself: `<TabBar className="app-tab-bar">` with `position: fixed; inset: auto 0 0`.
 
 ## Table
 
@@ -302,4 +391,4 @@ A wide table scrolls sideways inside its region. The region takes keyboard focus
 
 ## React Server Components
 
-`Button`, `Badge`, `Card`, `MonoValue` and `Stack` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.
+`Button`, `Badge`, `Card`, `Link`, `MonoValue`, `Stack`, `StatTile`, `TabBar` and `TabBarItem` use no hooks and carry no `'use client'` directive, so a server component can render them. Event handlers such as `onClick` still need a client component. `Field`, `TextAreaField`, `SelectField`, `CopyButton`, `AnnouncerProvider` and the `Table` parts start with `'use client'`.

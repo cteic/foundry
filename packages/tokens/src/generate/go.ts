@@ -1,4 +1,4 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -67,9 +67,11 @@ function constants(
   ]);
 }
 
+/** `color.RGBA` holds premultiplied channels, so a colour with alpha is a `color.NRGBA`. */
 function rgba(hex: string): string {
-  const [red, green, blue] = parseHex(hex).map((channel) => `0x${hexByte(channel)}`);
-  return `color.RGBA{R: ${String(red)}, G: ${String(green)}, B: ${String(blue)}, A: 0xff}`;
+  const [red, green, blue, alpha] = parseHexAlpha(hex).map((channel) => `0x${hexByte(channel)}`);
+  const type = alpha === '0xff' ? 'RGBA' : 'NRGBA';
+  return `color.${type}{R: ${String(red)}, G: ${String(green)}, B: ${String(blue)}, A: ${String(alpha)}}`;
 }
 
 /** Writes the tokens as a Go file that uses only the standard library. */

@@ -475,6 +475,79 @@ jobs:
 
 The other PR rules live in their own workflows: [Commit check](#commit-check) checks the title, and [PR clean](#pr-clean) checks every commit author.
 
+### PR screenshots
+
+`.github/workflows/pr-screenshots.yml` is a reusable workflow that posts before and after screenshots, and GIFs of recorded flows, in one comment on each pull request. [agents/pr-standards.md](agents/pr-standards.md) requires them on every PR that changes UI.
+
+1. The `UI files changed` job lists the PR's files. It skips the rest when no file matches `ui-paths`.
+2. The `Capture` job runs `command` on the head commit, then on the base commit. The command writes PNG files and `webm`, `mp4` or `mov` videos to `$SCREENSHOTS_DIR`. Its token can only read.
+3. ffmpeg turns each video into a GIF of at most 20 seconds, 8 frames a second and 640 pixels wide.
+4. The `Publish` job pushes the images to the `pr-screenshots` branch, under `pr-<number>/<head sha>/before` and `after`. It never checks out PR code and never writes to `dev` or `main`.
+5. One sticky comment shows a `Screen | Before | After` table. Images link as `https://github.com/<owner>/<repo>/blob/pr-screenshots/<path>?raw=true`, so they load for anyone who can read a private repo. Unchanged screens are listed by name only.
+
+Files are paired by their path inside `$SCREENSHOTS_DIR`, so `home-dark.png` on the base commit pairs with `home-dark.png` on the head commit. Name each file after the screen and the colour scheme. PRs from forks and Dependabot PRs are skipped, because their token cannot write.
+
+The caller grants `contents: write` for the branch and `pull-requests: write` for the comment. A ruleset that blocks creating or pushing to `pr-screenshots` stops the `Publish` job, so exclude that branch from it.
+
+| Input                | Default                                                  | What it does                                                                    |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `command`            | required                                                 | Writes the images to `$SCREENSHOTS_DIR`. Runs from the repo root                |
+| `ui-paths`           | `*.tsx *.jsx *.css *.scss *.html *.astro *.svelte *.vue` | File patterns that count as UI. A `*` also matches across folders               |
+| `before`             | `run`                                                    | `run` the base commit, read committed `baselines`, or `none`                    |
+| `baseline-directory` | empty                                                    | Committed baseline folder used when `before` is `baselines`. Only the head runs |
+| `android-emulator`   | `false`                                                  | Runs `command` inside a booted Android emulator, with Java 17                   |
+| `emulator-cores`     | `4`                                                      | CPU cores for the Android emulator                                              |
+| `emulator-profile`   | `pixel_7`                                                | Device profile, which sets the screenshot size                                  |
+| `emulator-ram-size`  | `4096M`                                                  | RAM for the Android emulator                                                    |
+| `maestro`            | `false`                                                  | Installs the pinned Maestro CLI first                                           |
+| `pnpm`               | `true`                                                   | Sets up pnpm from the head commit's `package.json`                              |
+| `runner`             | `ubuntu-24.04`                                           | Runner image for the `Capture` job. Match the image the baselines were made on  |
+| `timeout-minutes`    | `30`                                                     | Time limit for the `Capture` job                                                |
+
+**Web.** Copy [`templates/pr-screenshots/web.yml`](templates/pr-screenshots/web.yml). It runs a Playwright config that writes into `$SCREENSHOTS_DIR` and records video for flow specs:
+
+```ts
+// e2e/screenshots.config.ts
+// e2e/screenshots/home.spec.ts
+import { defineConfig, test } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'e2e/screenshots',
+  outputDir: process.env.SCREENSHOTS_DIR,
+  use: { baseURL: 'http://localhost:4173', video: 'on' },
+  webServer: { command: 'pnpm build && pnpm preview --port 4173', port: 4173 },
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`home ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await page.screenshot({
+      path: `${process.env.SCREENSHOTS_DIR}/home-${colorScheme}.png`,
+      fullPage: true,
+    });
+  });
+}
+```
+
+A repo that commits its Playwright visual baselines can set `before: baselines` and `baseline-directory` to that folder. The command then writes the head's images with the same relative paths, for example with `playwright test --update-snapshots=all` followed by a copy of the folder into `$SCREENSHOTS_DIR`.
+
+**Expo.** Copy [`templates/pr-screenshots/expo.yml`](templates/pr-screenshots/expo.yml). It builds a release Android app and runs the Maestro flows in `.maestro/screenshots` from inside `$SCREENSHOTS_DIR`, so their files land there:
+
+```yaml
+appId: com.example.app
+---
+- launchApp
+- takeScreenshot: home-light
+- startRecording: sign-in
+- tapOn: Sign in
+- stopRecording
+```
+
+iOS is not covered: the job runs on Linux, and a macOS runner costs ten times as much. Check iOS by hand when a change is iOS-only.
+
+**Desktop.** A native desktop app runs its own local capture script and attaches the images and GIF to the PR by hand. The rule in `agents/pr-standards.md` still applies.
+
 ### Repo templates
 
 `templates/github/` holds two files every repo copies into `.github/`. Foundry uses the same files, and a test fails when its copies drift.

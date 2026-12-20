@@ -4,7 +4,16 @@ export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
 export const radius = { sm: 6, md: 12, full: 999 } as const;
 
-export const fontSize = { sm: 14, md: 16, lg: 18 } as const;
+export const fontSize = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  '2xl': 24,
+  '3xl': 32,
+  '4xl': 40,
+} as const;
 
 /** CSS font stacks. A native app maps these to fonts it has loaded. */
 export const fontFamily = {
