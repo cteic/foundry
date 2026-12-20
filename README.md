@@ -2,19 +2,21 @@
 
 Shared engineering foundation for cteic products. Every product repo extends it instead of copying setup.
 
-| Layer              | What lives here                                                                                                                                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                                       |
-| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                           |
-| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                                                  |
-| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                                       |
-| CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`). Visual regression is planned |
+| Layer              | What lives here                                                                                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency updates | Renovate preset (`default.json`)                                                                                                                                                                            |
+| Configs            | Shared TypeScript, ESLint, Prettier, Vitest, Playwright and commitlint presets (`packages/`)                                                                                                                |
+| Libraries          | Shared code products import at runtime, such as `@cteic/charts`, `@cteic/posthog`, `@cteic/ui`, `@cteic/go-wasm` and `@cteic/mcp-kit`                                                                       |
+| Go                 | A golangci-lint baseline, the `go-policy` drift check and a Go module that dogfoods both (`go/`)                                                                                                            |
+| CI                 | Reusable GitHub Actions workflows for code checks, dependency audit, secret scanning, visual regression, commit messages, coding tool credit, page speed, bundle size and build time (`.github/workflows/`) |
 
 ## Start a new product
 
 [docs/product-playbook.md](docs/product-playbook.md) sets the quality bar every product ships with: Lighthouse 100, zero axe WCAG 2.2 AA violations, a page weight budget and an installable PWA. It lists what a new repo adopts in its first hour, and the techniques that reach the bar.
 
 [docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
+
+[agents/design.md](agents/design.md) holds the design-system rules, and [docs/figma.md](docs/figma.md) sets up Figma: one Foundry library with each product as a brand of it.
 
 A new marketing site starts from the template, which already meets the bar:
 
@@ -664,6 +666,55 @@ jobs:
 Set `config` to the path of a gitleaks config to change the rules. Without it, gitleaks uses its default rules and reads `.gitleaks.toml` when the repo has one. A `.gitleaks.toml` replaces the default rules, so one that only adds an allowlist turns detection off. Start it with `[extend]` and `useDefault = true` to keep the defaults.
 
 The scan reads each merge commit as the difference from a clean merge of its parents, so a secret added while resolving a conflict fails the check.
+
+### Visual regression
+
+`.github/workflows/visual-regression.yml` is a reusable workflow that compares Playwright screenshots with the committed baselines. It runs in the Playwright Docker image the caller pins by digest, so a baseline renders the same on every run. Use the image whose version matches `@playwright/test` in the repo.
+
+| Event                                   | What happens                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Screenshots match                       | The job passes                                                                                                 |
+| Screenshots differ                      | The job fails, uploads the `visual-regression-report` artifact and keeps one PR comment that says what to do   |
+| The PR has the `update-snapshots` label | The job writes new baselines, removes the label and commits them as the owner. The push runs every check again |
+
+The baseline commit has no `[skip ci]`, so the new baselines go through the same checks as any other commit. It commits only files that match `snapshot-pattern`, and refuses anything else in the archive. A PR from a fork never updates baselines.
+
+A push made with the default `GITHUB_TOKEN` starts no workflow, so the label flow needs its own token. Use a fine-grained personal access token with contents write on the repo. Store it as a repo secret and pass it as `snapshots-token`. Do not store a GitHub App installation token: it expires after one hour, so the push would fail after the label is gone.
+
+```yaml
+name: Visual regression
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+permissions: { contents: read }
+jobs:
+  visual:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cteic/foundry/.github/workflows/visual-regression.yml@<commit sha>
+    with:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+    secrets:
+      snapshots-token: ${{ secrets.SNAPSHOTS_TOKEN }}
+```
+
+| Input               | Default                                        | What it does                                        |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| `image`             | required                                       | Playwright image, pinned by digest                  |
+| `working-directory` | `.`                                            | Where the commands run                              |
+| `test-command`      | `pnpm exec playwright test`                    | Compares the screenshots                            |
+| `update-command`    | `pnpm exec playwright test --update-snapshots` | Writes new baselines                                |
+| `snapshot-pattern`  | `-snapshots/[^/]+\.png$`                       | Paths the label flow may commit                     |
+| `report-path`       | `playwright-report`                            | HTML report folder uploaded when screenshots differ |
+| `owner-name`        | `Pete Watters`                                 | Author and committer of the baseline commit         |
+| `owner-email`       | the owner's GitHub noreply address             | Must be on the [PR clean](#pr-clean) allowed list   |
+
+`snapshot-pattern` matches paths relative to `working-directory`. The label flow never unpacks a path with a `.git` part, whatever the pattern.
+
+The shared `@cteic/playwright-config` preset uses the blob reporter in CI, which writes no HTML report. Add an HTML reporter that writes to `report-path`, as `fixtures/visual/playwright.config.ts` does, or the report artifact is empty.
+
+`fixtures/visual` is the fixture this repo runs the workflow on.
 
 ### Measurement workflows
 
