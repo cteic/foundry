@@ -1,0 +1,37 @@
+# Local hooks that catch a failure before CI does. CI stays the authority:
+# `git commit --no-verify` or LEFTHOOK=0 skips them, and CI still runs every check.
+
+pre-commit:
+  # In order, not in parallel: ESLint and Prettier would both rewrite the same file.
+  piped: true
+  jobs:
+    - name: lint
+      glob: '*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'
+      run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
+      stage_fixed: true
+    - name: format
+      # Never the lockfile: Prettier and pnpm rewrite it in different styles.
+      exclude:
+        - '**/pnpm-lock.yaml'
+        - 'pnpm-lock.yaml'
+      run: >-
+        pnpm exec prettier --write --ignore-unknown
+        --ignore-path node_modules/@cteic/prettier-config/prettierignore
+        --ignore-path .prettierignore
+        {staged_files}
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: typecheck
+      # Only the packages the push changes, and the packages that depend on them.
+      # Never the workspace root: its typecheck script often rebuilds every
+      # package, which is CI's job.
+      # The base is the default branch of origin. A repo made with `git init` has
+      # no origin/HEAD until `git remote set-head origin -a` runs.
+      run: |
+        base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || {
+          echo "typecheck: origin/HEAD is not set. Run: git remote set-head origin -a" >&2
+          exit 1
+        }
+        pnpm --filter "...[$base]" --filter "!{.}" --if-present run typecheck
