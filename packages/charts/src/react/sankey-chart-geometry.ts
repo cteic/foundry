@@ -1,4 +1,5 @@
 import {
+  fitSankeyLabel,
   layoutSankeyLabels,
   readSankeyMark,
   type SankeyLabel,
@@ -32,6 +33,11 @@ const NARROW = { labelSpace: 120, maxCharacters: 14 };
 const MARGIN = { top: 8, bottom: 8, left: 2 };
 /** Labels never take more of the width than this, however narrow the chart. */
 const MOST_WIDTH_FOR_LABELS = 0.4;
+
+/** Average width of one character of a label, in pixels. */
+const CHARACTER_WIDTH = 7;
+/** Space between a label and its count, and between a count and the next column. */
+const COUNT_GAP = 6;
 
 type Formatter = (value: number) => string;
 
@@ -79,6 +85,35 @@ function read(layout: SankeyLayout, mark: SankeyMark, format: Formatter): Sankey
   );
 }
 
+interface LabelRoom {
+  layout: SankeyLayout;
+  width: number;
+  maxCharacters: number;
+  formatValue: Formatter;
+}
+
+/**
+ * Shorten each label to the room it has: up to the next column, or to the edge
+ * of the drawing for the last one. The count takes its room first, so it is
+ * never the part that is cut.
+ */
+function fitLabels(labels: SankeyLabel[], room: LabelRoom): SankeyLabel[] {
+  const nodes = new Map(room.layout.nodes.map((node) => [node.id, node]));
+  const columns = [...new Set(room.layout.nodes.map((node) => node.x))].sort((a, b) => a - b);
+  return labels.map((label) => {
+    const node = nodes.get(label.nodeId);
+    if (node === undefined) {
+      return label;
+    }
+    const nextColumn = columns.find((x) => x > node.x);
+    const end = nextColumn === undefined ? room.width : nextColumn - COUNT_GAP;
+    const count = room.formatValue(label.count).length * CHARACTER_WIDTH + COUNT_GAP;
+    const budget = Math.floor((end - label.x - count) / CHARACTER_WIDTH);
+    const most = Math.min(room.maxCharacters, Math.max(1, budget));
+    return { ...label, text: fitSankeyLabel(node.label, most) };
+  });
+}
+
 /**
  * Everything the drawing needs: the layout, a colour for each node, a ribbon
  * coloured by the node it leaves, the labels and the reading behind each mark.
@@ -110,7 +145,12 @@ export function createSankeyChartGeometry(
       fill: fills.get(link.source) ?? FALLBACK_COLOR,
       reading: read(layout, { kind: 'link', id: link.id }, formatValue),
     })),
-    labels: layoutSankeyLabels(layout, { height, maxCharacters: fit.maxCharacters }),
+    labels: fitLabels(layoutSankeyLabels(layout, { height, maxCharacters: fit.maxCharacters }), {
+      layout,
+      width,
+      maxCharacters: fit.maxCharacters,
+      formatValue,
+    }),
   };
 }
 
