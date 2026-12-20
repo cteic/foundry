@@ -25,6 +25,14 @@ export {
   type TableHeaderScope,
   type TableProps,
 } from './table.js';
+export {
+  TabBar,
+  TabBarItem,
+  type TabBarButtonItemProps,
+  type TabBarItemProps,
+  type TabBarLinkItemProps,
+  type TabBarProps,
+} from './tab-bar.js';
 export { TextAreaField, type TextAreaFieldProps } from './text-area-field.js';
 export { truncateMiddle, type TruncateMiddleOptions } from './lib/truncate-middle.js';
 export { joinDefined, type MaybeToken } from './lib/join-defined.js';

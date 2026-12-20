@@ -236,7 +236,8 @@
 
 .cteic-button:focus-visible,
 .cteic-field__input:focus-visible,
-.cteic-link:focus-visible {
+.cteic-link:focus-visible,
+.cteic-tab-bar__item:focus-visible {
   outline: 2px solid var(--cteic-color-focus);
   outline-offset: 2px;
 }
@@ -332,6 +333,71 @@
   margin: 0;
   color: var(--cteic-color-text-muted);
   font-size: var(--cteic-font-size-sm);
+}
+
+/* TabBar */
+.cteic-tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--cteic-color-border);
+  background: var(--cteic-color-surface);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-tab-bar__list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cteic-tab-bar__slot {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cteic-tab-bar__item {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--cteic-space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--cteic-color-text-muted);
+  font: inherit;
+  font-size: var(--cteic-font-size-xs);
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cteic-tab-bar__item:hover {
+  color: var(--cteic-color-text);
+}
+
+/* The active item changes weight as well as colour, so it does not rely on colour alone. */
+.cteic-tab-bar__item[aria-current='page'] {
+  color: var(--cteic-color-accent-text);
+  font-weight: 700;
+}
+
+/* The ring sits inside the item, so the edge of the screen does not clip it. */
+.cteic-tab-bar__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.cteic-tab-bar__icon {
+  display: inline-flex;
+}
+
+.cteic-tab-bar__icon:empty {
+  display: none;
 }
 
 /* Card */

@@ -142,12 +142,36 @@ it('keeps the link underlined, so it does not rely on colour alone', () => {
   expect(readBlock('.cteic-link:hover')).not.toContain('text-decoration');
 });
 
-it('shows the same focus ring on the link as on the other controls', () => {
+it('shows the same focus ring on the link and the tab bar item as on the other controls', () => {
   const rule = readBlock(
-    '.cteic-button:focus-visible,\n.cteic-field__input:focus-visible,\n.cteic-link:focus-visible'
+    '.cteic-button:focus-visible,\n.cteic-field__input:focus-visible,\n.cteic-link:focus-visible,\n.cteic-tab-bar__item:focus-visible'
   );
 
   expect(rule).toContain('outline: 2px solid var(--cteic-color-focus);');
+});
+
+it('fills the tab bar with the surface colour under a top border', () => {
+  const bar = readBlock('.cteic-tab-bar');
+
+  expect(bar).toContain('background: var(--cteic-color-surface);');
+  expect(bar).toContain('border-top: 1px solid var(--cteic-color-border);');
+});
+
+it('shows the active tab bar item in the accent text colour and bold', () => {
+  const active = readBlock(".cteic-tab-bar__item[aria-current='page']");
+
+  expect(active).toContain('color: var(--cteic-color-accent-text);');
+  expect(active).toContain('font-weight: 700;');
+  expect(css.indexOf(".cteic-tab-bar__item[aria-current='page'] {")).toBeGreaterThan(
+    css.indexOf('.cteic-tab-bar__item:hover {')
+  );
+});
+
+it('sets the tab bar label at the smallest size on a 56px target', () => {
+  const item = readBlock('.cteic-tab-bar__item');
+
+  expect(item).toContain('font-size: var(--cteic-font-size-xs);');
+  expect(item).toContain('min-height: 3.5rem;');
 });
 
 it('sets the stat label, figure and hint in the sizes and colours of the design', () => {
