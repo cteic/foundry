@@ -99,6 +99,71 @@ it('gives the opt-in page root the theme background and text colour', () => {
   expect(root).toContain('color: var(--cteic-color-text);');
 });
 
+const SCROLLBAR_SELECTORS = [
+  'html:has(> .cteic-root),\n.cteic-root,\n.cteic-root *,\n.cteic-scrollbar',
+  'html:has(> .cteic-root)::-webkit-scrollbar,\n.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar',
+  'html:has(> .cteic-root)::-webkit-scrollbar-track,\n.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track',
+  'html:has(> .cteic-root)::-webkit-scrollbar-thumb,\n.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb',
+  'html:has(> .cteic-root)::-webkit-scrollbar-thumb:hover,\n.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover',
+  'html:has(> .cteic-root)::-webkit-scrollbar-corner,\n.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner',
+];
+
+it('styles standard and WebKit scrollbars on the page, under .cteic-root and on .cteic-scrollbar', () => {
+  const standard = readBlock(
+    'html:has(> .cteic-root),\n.cteic-root,\n.cteic-root *,\n.cteic-scrollbar'
+  );
+  expect(standard).toContain('scrollbar-width: thin;');
+  expect(standard).toContain('scrollbar-color: var(--cteic-color-border-strong) transparent;');
+
+  const webkit = readBlock(
+    'html:has(> .cteic-root)::-webkit-scrollbar,\n.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar'
+  );
+  expect(webkit).toContain('width: 8px;');
+  expect(webkit).toContain('height: 8px;');
+
+  const track = readBlock(
+    'html:has(> .cteic-root)::-webkit-scrollbar-track,\n.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track'
+  );
+  expect(track).toContain('background: transparent;');
+
+  const thumb = readBlock(
+    'html:has(> .cteic-root)::-webkit-scrollbar-thumb,\n.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb'
+  );
+  expect(thumb).toContain('background-color: var(--cteic-color-border-strong);');
+  expect(thumb).toContain('border-radius: var(--cteic-radius-full);');
+  expect(thumb).toContain('border: 2px solid transparent;');
+  expect(thumb).toContain('background-clip: content-box;');
+
+  const thumbHover = readBlock(
+    'html:has(> .cteic-root)::-webkit-scrollbar-thumb:hover,\n.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover'
+  );
+  expect(thumbHover).toContain('background-color: var(--cteic-color-text-muted);');
+
+  const corner = readBlock(
+    'html:has(> .cteic-root)::-webkit-scrollbar-corner,\n.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner'
+  );
+  expect(corner).toContain('background: transparent;');
+});
+
+it('uses only --cteic-* tokens for scrollbar colours and radii', () => {
+  const declaredTokens = new Set(
+    [...css.matchAll(/(--cteic-[a-z-]+)\s*:/g)].map(([, name]) => name)
+  );
+  const scrollbarBlocks = SCROLLBAR_SELECTORS.map(readBlock).join('\n');
+
+  const referencedVars = [...scrollbarBlocks.matchAll(/var\(([^)]+)\)/g)].map(([, name]) =>
+    (name ?? '').trim()
+  );
+  expect(referencedVars.length).toBeGreaterThan(0);
+  for (const token of referencedVars) {
+    expect(token).toMatch(/^--cteic-/);
+    expect(declaredTokens.has(token)).toBe(true);
+  }
+
+  expect(scrollbarBlocks).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  expect(scrollbarBlocks).not.toMatch(/\b(?:rgb|rgba|hsl|hsla|oklch)\(/i);
+});
+
 it('gives the accent badge the accent background and its text colour', () => {
   const badge = readBlock('.cteic-badge--accent');
 
