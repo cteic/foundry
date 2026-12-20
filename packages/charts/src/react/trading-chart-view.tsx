@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import type { TradingGeometry } from './trading-chart-geometry.js';
 import type { TradingInteraction } from './trading-chart-interaction.js';
 import {
@@ -12,6 +14,7 @@ import {
 } from './trading-chart-layers.js';
 import {
   LastPriceLine,
+  legendClipLayout,
   PaneLegends,
   PriceLegend,
   TradingCrosshair,
@@ -48,6 +51,8 @@ export function TradingChartView(props: TradingChartViewProps) {
   const { geometry, studies, interaction, format, colors, title, width, height } = props;
   const { hover } = interaction;
   const legend = tradingLegend(studies, hover?.index ?? studies.times.length - 1, format);
+  const legendClipId = useId();
+  const legendClip = legendClipLayout(width, height);
 
   return (
     <svg
@@ -63,6 +68,16 @@ export function TradingChartView(props: TradingChartViewProps) {
       }}
       {...interaction.svgHandlers}
     >
+      <defs>
+        <clipPath id={legendClipId}>
+          <rect
+            x={legendClip.x}
+            y={legendClip.y}
+            width={legendClip.width}
+            height={legendClip.height}
+          />
+        </clipPath>
+      </defs>
       <TradingGrid {...{ geometry, width, height }} />
       <TradingBands {...{ geometry, colors }} />
       <TradingCandles {...{ geometry, colors }} />
@@ -71,8 +86,8 @@ export function TradingChartView(props: TradingChartViewProps) {
       <TradingRsi {...{ geometry, width, colors }} />
       <TradingAxes {...{ geometry, width, height }} />
       <LastPriceLine {...{ geometry, width, colors }} />
-      <PriceLegend {...{ legend, title, colors }} />
-      <PaneLegends {...{ geometry, legend, colors }} />
+      <PriceLegend {...{ legend, title, colors, width }} clipPathId={legendClipId} />
+      <PaneLegends {...{ geometry, legend, colors }} clipPathId={legendClipId} />
       {hover && (
         <TradingCrosshair
           {...{ hover, width, height }}
