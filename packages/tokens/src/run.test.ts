@@ -71,6 +71,11 @@ describe('--themes', () => {
       't.json: [0].overrides.primary: expected a hex colour',
     ],
     [
+      'alpha on an opaque role',
+      '[{"name":"a","label":"A","mode":"dark","neutral":"sand","accent":"amber","overrides":{"accent":"#12345678"}}]',
+      't.json: [0].overrides.accent: expected a hex colour',
+    ],
+    [
       'an unknown role',
       '[{"name":"a","label":"A","mode":"dark","neutral":"sand","accent":"amber","overrides":{"brand":"#123456"}}]',
       't.json: [0].overrides.brand: unknown role',
@@ -88,6 +93,28 @@ describe('--themes', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(message);
+  });
+
+  it('takes an accent override, and alpha on the scrim', () => {
+    const themes = JSON.stringify([
+      {
+        name: 'desk',
+        label: 'Desk',
+        mode: 'light',
+        neutral: 'sand',
+        accent: 'amber',
+        overrides: { accent: '#0f766e', scrim: '#00000080' },
+      },
+    ]);
+    const { exitCode, stdout, stderr } = runWith(['css', '--themes', 't.json', '--strict'], {
+      't.json': themes,
+    });
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('--cteic-color-accent: #0f766e;');
+    expect(stdout).toContain('--cteic-color-on-accent: #ffffff;');
+    expect(stdout).toContain('--cteic-color-scrim: #00000080;');
   });
 
   it.each(['css', 'json'])('rejects duplicate theme names for %s before emitting', (format) => {

@@ -32,7 +32,15 @@ export type ColorRole =
   | 'dangerBg'
   | 'dangerText'
   | 'infoBg'
-  | 'infoText';
+  | 'infoText'
+  | 'accent'
+  | 'onAccent'
+  | 'accentBg'
+  | 'accentText'
+  | 'link'
+  | 'textFaint'
+  | 'recess'
+  | 'scrim';
 
 export type ColorTheme = Record<ColorRole, string>;
 export type ThemeName = 'light' | 'dark';
@@ -66,6 +74,14 @@ export const colors: Readonly<Record<ThemeName, Readonly<ColorTheme>>> = {
     dangerText: '#991b1b',
     infoBg: '#dbeafe',
     infoText: '#1e40af',
+    accent: '#1d4ed8',
+    onAccent: '#ffffff',
+    accentBg: '#dfe6fa',
+    accentText: '#1d4ed8',
+    link: '#1d4ed8',
+    textFaint: '#818892',
+    recess: '#f3f3f4',
+    scrim: '#00000066',
   },
   dark: {
     bg: '#0b0f17',
@@ -95,6 +111,14 @@ export const colors: Readonly<Record<ThemeName, Readonly<ColorTheme>>> = {
     dangerText: '#fecaca',
     infoBg: '#1e3a8a',
     infoText: '#bfdbfe',
+    accent: '#60a5fa',
+    onAccent: '#0b0f17',
+    accentBg: '#1e3049',
+    accentText: '#60a5fa',
+    link: '#60a5fa',
+    textFaint: '#626872',
+    recess: '#080b10',
+    scrim: '#00000099',
   },
 };
 
@@ -106,9 +130,21 @@ export type RadiusScale = Record<'sm' | 'md' | 'full', number>;
 
 export const radius: Readonly<RadiusScale> = { sm: 6, md: 12, full: 999 };
 
-export type FontSizeScale = Record<'sm' | 'md' | 'lg', number>;
+export type FontSizeScale = Record<
+  'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl',
+  number
+>;
 
-export const fontSize: Readonly<FontSizeScale> = { sm: 14, md: 16, lg: 18 };
+export const fontSize: Readonly<FontSizeScale> = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  '2xl': 24,
+  '3xl': 32,
+  '4xl': 40,
+};
 
 /** CSS font stacks. A native app maps these to its own loaded fonts. */
 export type FontFamilies = Record<'sans' | 'mono', string>;
