@@ -6,8 +6,11 @@ import { BOLLINGER_PERIOD, BOLLINGER_WIDTH, RSI_PERIOD } from './trading-chart-s
 
 const FONT = { fontFamily: 'system-ui, sans-serif' } as const;
 const LEGEND_SIZE = 11;
-const LEGEND_LINE = 16;
+const LEGEND_TOP_INSET = 2;
+const LEGEND_LINE = 18;
+const LEGEND_DESCENT = 3;
 const LEGEND_GAP = 8;
+const COMPACT_LEGEND_WIDTH = 460;
 const TAG_HEIGHT = 18;
 const TAG_TEXT_INSET = 6;
 const TIME_TAG_WIDTH = 112;
@@ -132,30 +135,63 @@ export function TradingCrosshair({ hover, labels, width, height }: TradingCrossh
   );
 }
 
+export function legendClipLayout(width: number, height: number) {
+  return {
+    x: margin.left,
+    y: margin.top,
+    width: Math.max(width - margin.left - margin.right, 0),
+    height: Math.max(height - margin.top - margin.bottom, 0),
+  };
+}
+
+interface OhlcSpansProps {
+  ohlc: TradingLegend['ohlc'];
+  changeColor: string;
+  leadingGap: boolean;
+}
+
+function OhlcSpans({ ohlc, changeColor, leadingGap }: OhlcSpansProps) {
+  return (
+    <>
+      {ohlc.map((item, index) => (
+        <tspan key={item.label} {...(leadingGap || index > 0 ? { dx: LEGEND_GAP } : {})}>
+          {item.label} <tspan fill={changeColor}>{item.value}</tspan>
+        </tspan>
+      ))}
+    </>
+  );
+}
+
 interface PriceLegendProps {
   legend: TradingLegend;
   title: string;
   colors: TradingColors;
+  width: number;
+  clipPathId: string;
 }
 
-export function PriceLegend({ legend, title, colors }: PriceLegendProps) {
+export function PriceLegend({ legend, title, colors, width, clipPathId }: PriceLegendProps) {
   const changeColor = legend.rising ? colors.rising : colors.falling;
-  const top = margin.top + LEGEND_SIZE;
+  const x = margin.left + 4;
+  const top = margin.top + LEGEND_SIZE + LEGEND_TOP_INSET;
+  const isCompact = Math.max(width - margin.left - margin.right, 0) < COMPACT_LEGEND_WIDTH;
+  const bandsY = top + LEGEND_LINE * (isCompact ? 2 : 1);
   return (
-    <g data-layer="legend" fontSize={LEGEND_SIZE} {...FONT}>
-      <text x={margin.left + 4} y={top} fill={chartColors.text}>
+    <g data-layer="legend" clipPath={`url(#${clipPathId})`} fontSize={LEGEND_SIZE} {...FONT}>
+      <text x={x} y={top} fill={chartColors.text}>
         <tspan fill="white">{title}</tspan>
-        {legend.ohlc.map((item) => (
-          <tspan key={item.label} dx={LEGEND_GAP}>
-            {item.label} <tspan fill={changeColor}>{item.value}</tspan>
-          </tspan>
-        ))}
+        {!isCompact && <OhlcSpans ohlc={legend.ohlc} changeColor={changeColor} leadingGap />}
         <tspan dx={LEGEND_GAP} fill={changeColor}>
           {legend.change}
         </tspan>
       </text>
+      {isCompact && (
+        <text x={x} y={top + LEGEND_LINE} fill={chartColors.text}>
+          <OhlcSpans ohlc={legend.ohlc} changeColor={changeColor} leadingGap={false} />
+        </text>
+      )}
       {legend.bands && (
-        <text x={margin.left + 4} y={top + LEGEND_LINE} fill={chartColors.text}>
+        <text x={x} y={bandsY} fill={chartColors.text}>
           {`BB ${String(BOLLINGER_PERIOD)} ${String(BOLLINGER_WIDTH)}`}
           <tspan dx={LEGEND_GAP} fill={colors.bandMiddle}>
             {legend.bands[0]}
@@ -173,14 +209,23 @@ interface PaneLegendsProps {
   geometry: TradingGeometry;
   legend: TradingLegend;
   colors: TradingColors;
+  clipPathId: string;
 }
 
-export function PaneLegends({ geometry, legend, colors }: PaneLegendsProps) {
+export function PaneLegends({ geometry, legend, colors, clipPathId }: PaneLegendsProps) {
   const x = margin.left + 4;
-  const at = (top: number) => top + LEGEND_SIZE;
+  const at = (top: number) => top + LEGEND_SIZE + LEGEND_TOP_INSET;
+  const fits = (frame: { top: number; bottom: number }) =>
+    at(frame.top) + LEGEND_DESCENT <= frame.bottom;
   return (
-    <g data-layer="pane-legends" fontSize={LEGEND_SIZE} fill={chartColors.text} {...FONT}>
-      {geometry.volume && (
+    <g
+      data-layer="pane-legends"
+      clipPath={`url(#${clipPathId})`}
+      fontSize={LEGEND_SIZE}
+      fill={chartColors.text}
+      {...FONT}
+    >
+      {geometry.volume && fits(geometry.volume) && (
         <text x={x} y={at(geometry.volume.top)}>
           Volume <tspan fill="white">{legend.volume}</tspan>
           <tspan
@@ -189,12 +234,12 @@ export function PaneLegends({ geometry, legend, colors }: PaneLegendsProps) {
           >{`MA ${legend.volumeAverage ?? ''}`}</tspan>
         </text>
       )}
-      {geometry.awesome && (
+      {geometry.awesome && fits(geometry.awesome) && (
         <text x={x} y={at(geometry.awesome.top)}>
           AO <tspan fill="white">{legend.awesome}</tspan>
         </text>
       )}
-      {geometry.rsi && (
+      {geometry.rsi && fits(geometry.rsi) && (
         <text x={x} y={at(geometry.rsi.top)}>
           {`RSI ${String(RSI_PERIOD)} `}
           <tspan fill={colors.rsi}>{legend.rsi}</tspan>
