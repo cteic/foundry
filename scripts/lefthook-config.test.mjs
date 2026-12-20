@@ -47,8 +47,8 @@ test('pre-push typechecks changed packages and their dependents, never the root'
   assert.match(run, /--filter "!\{\.\}"/);
 });
 
-test('foundry installs the hooks from its root prepare script', () => {
-  assert.match(manifest.scripts.prepare, /^lefthook install && /);
+test('foundry installs the hooks from its root prepare script, except in CI', () => {
+  assert.match(manifest.scripts.prepare, /^\{ \[ -n "\$CI" \] \|\| lefthook install; \} && /);
   assert.match(manifest.scripts.prepare, /--filter @cteic\/eslint-config/);
   assert.match(manifest.scripts.prepare, /--filter @cteic\/prettier-config/);
   assert.ok('lefthook' in manifest.devDependencies);
