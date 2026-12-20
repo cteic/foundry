@@ -100,45 +100,47 @@ it('gives the opt-in page root the theme background and text colour', () => {
 });
 
 const SCROLLBAR_SELECTORS = [
-  '.cteic-root,\n.cteic-root *,\n.cteic-scrollbar',
-  '.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar',
-  '.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track',
-  '.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb',
-  '.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover',
-  '.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner',
+  'html:has(> .cteic-root),\n.cteic-root,\n.cteic-root *,\n.cteic-scrollbar',
+  'html:has(> .cteic-root)::-webkit-scrollbar,\n.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar',
+  'html:has(> .cteic-root)::-webkit-scrollbar-track,\n.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track',
+  'html:has(> .cteic-root)::-webkit-scrollbar-thumb,\n.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb',
+  'html:has(> .cteic-root)::-webkit-scrollbar-thumb:hover,\n.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover',
+  'html:has(> .cteic-root)::-webkit-scrollbar-corner,\n.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner',
 ];
 
-it('styles standard and WebKit scrollbars under .cteic-root and .cteic-scrollbar', () => {
-  const standard = readBlock('.cteic-root,\n.cteic-root *,\n.cteic-scrollbar');
+it('styles standard and WebKit scrollbars on the page, under .cteic-root and on .cteic-scrollbar', () => {
+  const standard = readBlock(
+    'html:has(> .cteic-root),\n.cteic-root,\n.cteic-root *,\n.cteic-scrollbar'
+  );
   expect(standard).toContain('scrollbar-width: thin;');
   expect(standard).toContain('scrollbar-color: var(--cteic-color-border-strong) transparent;');
 
   const webkit = readBlock(
-    '.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar'
+    'html:has(> .cteic-root)::-webkit-scrollbar,\n.cteic-root::-webkit-scrollbar,\n.cteic-root *::-webkit-scrollbar,\n.cteic-scrollbar::-webkit-scrollbar'
   );
   expect(webkit).toContain('width: 8px;');
   expect(webkit).toContain('height: 8px;');
 
   const track = readBlock(
-    '.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track'
+    'html:has(> .cteic-root)::-webkit-scrollbar-track,\n.cteic-root::-webkit-scrollbar-track,\n.cteic-root *::-webkit-scrollbar-track,\n.cteic-scrollbar::-webkit-scrollbar-track'
   );
   expect(track).toContain('background: transparent;');
 
   const thumb = readBlock(
-    '.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb'
+    'html:has(> .cteic-root)::-webkit-scrollbar-thumb,\n.cteic-root::-webkit-scrollbar-thumb,\n.cteic-root *::-webkit-scrollbar-thumb,\n.cteic-scrollbar::-webkit-scrollbar-thumb'
   );
-  expect(thumb).toContain('background-color: var(--cteic-color-border);');
+  expect(thumb).toContain('background-color: var(--cteic-color-border-strong);');
   expect(thumb).toContain('border-radius: var(--cteic-radius-full);');
   expect(thumb).toContain('border: 2px solid transparent;');
   expect(thumb).toContain('background-clip: content-box;');
 
   const thumbHover = readBlock(
-    '.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover'
+    'html:has(> .cteic-root)::-webkit-scrollbar-thumb:hover,\n.cteic-root::-webkit-scrollbar-thumb:hover,\n.cteic-root *::-webkit-scrollbar-thumb:hover,\n.cteic-scrollbar::-webkit-scrollbar-thumb:hover'
   );
-  expect(thumbHover).toContain('background-color: var(--cteic-color-border-strong);');
+  expect(thumbHover).toContain('background-color: var(--cteic-color-text-muted);');
 
   const corner = readBlock(
-    '.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner'
+    'html:has(> .cteic-root)::-webkit-scrollbar-corner,\n.cteic-root::-webkit-scrollbar-corner,\n.cteic-root *::-webkit-scrollbar-corner,\n.cteic-scrollbar::-webkit-scrollbar-corner'
   );
   expect(corner).toContain('background: transparent;');
 });
