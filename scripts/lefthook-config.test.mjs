@@ -41,12 +41,16 @@ test('pre-commit never formats the lockfile', () => {
 
 test('pre-push typechecks changed packages and their dependents, never the root', () => {
   const { run } = job('pre-push', 'typecheck');
-  assert.match(run, /--filter "\.\.\.\[origin\/HEAD\]"/);
+  assert.match(run, /git symbolic-ref --quiet --short refs\/remotes\/origin\/HEAD/);
+  assert.match(run, /git remote set-head origin -a/);
+  assert.match(run, /--filter "\.\.\.\[\$base\]"/);
   assert.match(run, /--filter "!\{\.\}"/);
 });
 
 test('foundry installs the hooks from its root prepare script', () => {
-  assert.equal(manifest.scripts.prepare, 'lefthook install');
+  assert.match(manifest.scripts.prepare, /^lefthook install && /);
+  assert.match(manifest.scripts.prepare, /--filter @cteic\/eslint-config/);
+  assert.match(manifest.scripts.prepare, /--filter @cteic\/prettier-config/);
   assert.ok('lefthook' in manifest.devDependencies);
   assert.match(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'), /^ {2}lefthook: false$/m);
 });

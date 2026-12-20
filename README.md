@@ -186,7 +186,11 @@ extends:
   - node_modules/@cteic/lefthook-config/lefthook.yml
 ```
 
-Add `"prepare": "lefthook install"` to the root `package.json`, so `pnpm install` installs the hooks. Add `lefthook: false` under `allowBuilds` in `pnpm-workspace.yaml`: the prepare script does the install, so lefthook's own install script never needs to run.
+The hooks run `eslint` and `prettier` from the repo, so both must be installed there. They are peer dependencies.
+
+Add `"prepare": "lefthook install"` to the root `package.json`, so `pnpm install` installs the hooks. If the ESLint or Prettier config imports a workspace package that needs a build, build it in `prepare` too, as foundry does.
+
+The pre-push hook compares with `origin/HEAD`. A cloned repo has it. In a repo made with `git init`, run `git remote set-head origin -a` once. Add `lefthook: false` under `allowBuilds` in `pnpm-workspace.yaml`: the prepare script does the install, so lefthook's own install script never needs to run.
 
 Git worktrees share one hooks folder. Once any worktree installs the hooks, every worktree runs them, including one on a branch that has no `lefthook.yml` yet.
 

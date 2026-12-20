@@ -27,4 +27,11 @@ pre-push:
       # Only the packages the push changes, and the packages that depend on them.
       # Never the workspace root: its typecheck script often rebuilds every
       # package, which is CI's job.
-      run: pnpm --filter "...[origin/HEAD]" --filter "!{.}" --if-present run typecheck
+      # The base is the default branch of origin. A repo made with `git init` has
+      # no origin/HEAD until `git remote set-head origin -a` runs.
+      run: |
+        base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || {
+          echo "typecheck: origin/HEAD is not set. Run: git remote set-head origin -a" >&2
+          exit 1
+        }
+        pnpm --filter "...[$base]" --filter "!{.}" --if-present run typecheck
