@@ -23,7 +23,7 @@ A component moves to Foundry when a second product needs the same thing. Until t
 To add a Foundry component:
 
 1. Check whether a variant of an existing component covers it. A new `Badge` tone beats a new `StatusPill`.
-2. Write its props in `packages/ui` first: name, variant unions, text props. Follow [react-components.md](react-components.md).
+2. Write its props in `packages/ui` first, with a union for each variant. Follow [react-components.md](react-components.md).
 3. Add it to the Foundry Figma library with the same name, the same variant property names and the same values. `variant=danger` in Figma is `variant="danger"` in code.
 4. Bind every fill, stroke, gap, padding, radius and font size to an `Appearance` or `Foundation` variable, then publish the library.
 5. A Rust app that needs it builds a widget with the same name and variants in its own repo. It moves to a shared crate when a second Rust app needs it.
