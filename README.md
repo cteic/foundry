@@ -677,7 +677,7 @@ The scan reads each merge commit as the difference from a clean merge of its par
 
 The baseline commit has no `[skip ci]`, so the new baselines go through the same checks as any other commit. It commits only files that match `snapshot-pattern`, and refuses anything else in the archive. A PR from a fork never updates baselines.
 
-A push made with the default `GITHUB_TOKEN` starts no workflow, so the label flow needs a token that can push: a fine-grained personal access token with contents write on the repo. Store it as a repo secret and pass it as `snapshots-token`. Do not store a GitHub App installation token: it expires after one hour, so the push would fail after the label is gone.
+A push made with the default `GITHUB_TOKEN` starts no workflow, so the label flow needs its own token. Use a fine-grained personal access token with contents write on the repo. Store it as a repo secret and pass it as `snapshots-token`. Do not store a GitHub App installation token: it expires after one hour, so the push would fail after the label is gone.
 
 ```yaml
 name: Visual regression

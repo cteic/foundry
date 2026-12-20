@@ -67,7 +67,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ${{ inputs.image }}
+      image: ${{ inputs.image }} # zizmor: ignore[unpinned-images] the caller passes the image, and the input asks for a digest
     concurrency:
       group: visual-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
