@@ -16,6 +16,8 @@ Shared engineering foundation for cteic products. Every product repo extends it 
 
 [docs/accessibility.md](docs/accessibility.md) is the accessibility standard for components: 18 rules that start from WCAG 2.2 AA, the Irish government design system and the UK Government Communications standards, and where a build checks each one.
 
+[agents/design.md](agents/design.md) holds the design-system rules, and [docs/figma.md](docs/figma.md) sets up Figma: one Foundry library with each product as a brand of it.
+
 A new marketing site starts from the template, which already meets the bar:
 
 ```sh
