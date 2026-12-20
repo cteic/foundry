@@ -6,26 +6,26 @@ Every cteic product builds its interface from one design system: Foundry's token
 
 Atomic design sorts an interface by size. Foundry keeps the bottom three levels. A product keeps the rest.
 
-| Level    | What it is                                         | Figma                                                   | Code                                                                            | Lives in                    |
-| -------- | -------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------- |
-| Token    | One named value: a colour role, a space, a radius  | A variable in the `Appearance` collection               | `@cteic/tokens`, and its generated CSS, Rust, Swift and Kotlin                  | Foundry                     |
-| Atom     | The smallest useful control                        | Button, Badge, MonoValue                                | `packages/ui-tamagui` for React and React Native; the app's own widgets in Rust | Foundry                     |
-| Molecule | A few atoms or elements with one job               | Field, Card                                             | `packages/ui-tamagui` for React and React Native; the app's own widgets in Rust | Foundry                     |
-| Organism | A section of a screen with a product's own purpose | Krang Desktop's chat composer, Tonnta's sea-state strip | The product's own components                                                    | The product's file and repo |
-| Screen   | Organisms on a page at a real device size          | A frame at 390×844 or 1440×900                          | A route or screen                                                               | The product's file and repo |
+| Level    | What it is                                         | Figma                                                   | Code                                                                  | Lives in                    |
+| -------- | -------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------- |
+| Token    | One named value: a colour role, a space, a radius  | A variable in `Appearance` or `Foundation`              | `@cteic/tokens`, and its generated CSS, Rust, Swift and Kotlin        | Foundry                     |
+| Atom     | The smallest useful control                        | Button, Badge, MonoValue, Link                          | `@cteic/ui` for React; the app's own widgets in React Native and Rust | Foundry                     |
+| Molecule | A few atoms or elements with one job               | Field, Card, StatTile, Table, TabBar                    | `@cteic/ui` for React; the app's own widgets in React Native and Rust | Foundry                     |
+| Organism | A section of a screen with a product's own purpose | Krang Desktop's chat composer, Tonnta's sea-state strip | The product's own components                                          | The product's file and repo |
+| Screen   | Organisms on a page at a real device size          | A frame at 390×844 or 1440×900                          | A route or screen                                                     | The product's file and repo |
 
 Foundry has no organisms on purpose. A product owns anything only it needs, so Foundry stays small.
 
 ## Promote a component to Foundry only when two products need it
 
-A component moves to Foundry when a second product needs the same thing. Until then it stays in the product that made it. Example: Simply FPL's fixture-difficulty chip stays in Simply FPL. If Stackr later needs a "risk level" chip with the same shape, the shared part becomes a Foundry atom, and each product keeps its own wording.
+A component moves to Foundry when a second product needs the same thing. Until then it stays in the product that made it. Example: Simply FPL's fixture-difficulty chip stays in Simply FPL. Stackr may later need a "risk level" chip with the same shape. The shared part then becomes a Foundry atom, and each product keeps its own wording. <!-- pr-clean-allow -->
 
 To add a Foundry component:
 
 1. Check whether a variant of an existing component covers it. A new `Badge` tone beats a new `StatusPill`.
-2. Write its props in `packages/ui-tamagui` first: name, variant unions, text props. Follow [react-components.md](react-components.md).
+2. Write its props in `packages/ui` first: name, variant unions, text props. Follow [react-components.md](react-components.md).
 3. Add it to the Foundry Figma library with the same name, the same variant property names and the same values. `variant=danger` in Figma is `variant="danger"` in code.
-4. Bind every fill, stroke, gap, padding, radius and font size to an `Appearance` variable, then publish the library.
+4. Bind every fill, stroke, gap, padding, radius and font size to an `Appearance` or `Foundation` variable, then publish the library.
 5. A Rust app that needs it builds a widget with the same name and variants in its own repo. It moves to a shared crate when a second Rust app needs it.
 
 ## Use tokens, never raw values
@@ -65,12 +65,12 @@ The frame link goes in the PR description, so a reviewer can compare the build w
 
 ## Check a design before it ships
 
-| Check       | Bar                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| Contrast    | Text 4.5:1, controls and focus ring 3:1. `auditTheme` in `@cteic/tokens` lists each failing pair for a theme |
-| Target size | 24×24 px at least, and 44 px for a primary touch control                                                     |
-| Focus       | Every control shows `color/focus` as a 2 px ring                                                             |
-| States      | Empty, loading, error and full data, each drawn                                                              |
-| Text        | Real copy, at the longest length it will have                                                                |
+| Check       | Bar                                                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contrast    | Text 4.5:1, controls and focus ring 3:1. `auditTheme` in `@cteic/tokens` checks a fixed list of pairs. Check any other pair a screen draws by hand |
+| Target size | 24×24 px at least, and 44 px for a primary touch control                                                                                           |
+| Focus       | Every control shows `color/focus` as a 2 px ring                                                                                                   |
+| States      | Empty, loading, error and full data, each drawn                                                                                                    |
+| Text        | Real copy, at the longest length it will have                                                                                                      |
 
 [accessibility.md](../docs/accessibility.md) holds the full standard.
