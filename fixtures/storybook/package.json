@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@cteic/charts": "workspace:*",
     "@cteic/tsconfig": "workspace:*",
     "@cteic/ui-tamagui": "workspace:*",
     "@github-ui/storybook-addon-performance-panel": "1.3.2",
