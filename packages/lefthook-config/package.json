@@ -1,6 +1,6 @@
 {
   "name": "@cteic/lefthook-config",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Shared lefthook git hooks for cteic projects: format and lint staged files, typecheck changed packages before a push",
   "license": "MIT",
   "type": "module",
