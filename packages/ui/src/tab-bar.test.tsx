@@ -91,3 +91,13 @@ it('moves the current page when a button item is chosen with the keyboard', asyn
   expect(screen.getByRole('button', { name: 'Activity' })).toHaveAttribute('aria-current', 'page');
   expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current');
 });
+
+it('keeps the current page on an active item when forwarded props carry their own value', () => {
+  const forwarded = { 'aria-current': undefined };
+  render(
+    <TabBar aria-label="Main">
+      <TabBarItem href="/home" label="Home" isActive {...forwarded} />
+    </TabBar>
+  );
+  expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+});

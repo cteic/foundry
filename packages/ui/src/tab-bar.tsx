@@ -26,13 +26,17 @@ interface TabBarItemOwnProps {
 }
 
 export interface TabBarLinkItemProps
-  extends TabBarItemOwnProps, Omit<ComponentPropsWithRef<'a'>, 'children' | 'href'> {
+  extends
+    TabBarItemOwnProps,
+    Omit<ComponentPropsWithRef<'a'>, 'children' | 'href' | 'aria-current'> {
   /** With an `href` the item is a link. */
   href: string;
 }
 
 export interface TabBarButtonItemProps
-  extends TabBarItemOwnProps, Omit<ComponentPropsWithRef<'button'>, 'children' | 'type'> {
+  extends
+    TabBarItemOwnProps,
+    Omit<ComponentPropsWithRef<'button'>, 'children' | 'type' | 'aria-current'> {
   href?: undefined;
 }
 
@@ -57,7 +61,7 @@ export function TabBarItem({ icon, label, isActive = false, className, ...rest }
   if (rest.href !== undefined) {
     return (
       <li className="cteic-tab-bar__slot">
-        <a className={classes} aria-current={current} {...rest}>
+        <a className={classes} {...rest} aria-current={current}>
           <TabBarItemFace icon={icon} label={label} />
         </a>
       </li>
@@ -65,7 +69,7 @@ export function TabBarItem({ icon, label, isActive = false, className, ...rest }
   }
   return (
     <li className="cteic-tab-bar__slot">
-      <button type="button" className={classes} aria-current={current} {...rest}>
+      <button type="button" className={classes} {...rest} aria-current={current}>
         <TabBarItemFace icon={icon} label={label} />
       </button>
     </li>
