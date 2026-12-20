@@ -1,0 +1,25 @@
+name: Visual regression (self)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - '.github/workflows/visual-regression.yml'
+      - '.github/workflows/visual-self.yml'
+      - 'fixtures/visual/**'
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/visual-regression.yml
+    with:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      working-directory: fixtures/visual
+      install-command: pnpm --filter @cteic/fixture-visual install --frozen-lockfile
+    secrets:
+      snapshots-token: ${{ secrets.SNAPSHOTS_TOKEN }}

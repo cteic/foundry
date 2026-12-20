@@ -174,7 +174,7 @@ function Labels({ geometry, formatValue }: LabelsProps) {
       aria-hidden="true"
     >
       {label.text}
-      <tspan dx={6} opacity={0.6}>
+      <tspan dx={6} opacity={0.7}>
         {formatValue(label.count)}
       </tspan>
     </text>
