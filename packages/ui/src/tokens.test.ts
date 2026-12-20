@@ -13,7 +13,7 @@ function readBlock(selector: string): string {
 
 function readCustomProperties(block: string): Map<string, string> {
   const properties = new Map<string, string>();
-  for (const [, name, value] of block.matchAll(/(--cteic-[a-z-]+):\s*([^;]+);/g)) {
+  for (const [, name, value] of block.matchAll(/(--cteic-[a-z0-9-]+):\s*([^;]+);/g)) {
     if (name !== undefined && value !== undefined) properties.set(name, value.trim());
   }
   return properties;
@@ -40,4 +40,16 @@ it.each([
   expect(Object.fromEntries(readCustomProperties(block))).toEqual(
     Object.fromEntries(themeCustomProperties('dark'))
   );
+});
+
+it('declares the font sizes whose names start with a digit', () => {
+  expect(readCustomProperties(blocks.light).get('--cteic-font-size-2xl')).toBe('1.5rem');
+  expect(readCustomProperties(blocks.light).get('--cteic-font-size-4xl')).toBe('2.5rem');
+});
+
+it.each([
+  ['light', blocks.light, '#00000066'],
+  ['dark', blocks.dark, '#00000099'],
+])('makes the %s scrim black with alpha', (_name, block, expected) => {
+  expect(readCustomProperties(block).get('--cteic-color-scrim')).toBe(expected);
 });

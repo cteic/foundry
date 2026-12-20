@@ -1,4 +1,4 @@
-import { parseHex } from '../contrast.ts';
+import { parseHexAlpha } from '../contrast.ts';
 import { fontFamily, fontSize, radius, space } from '../dimensions.ts';
 import { duration, easing } from '../motion.ts';
 import type { Theme } from '../theme.ts';
@@ -22,11 +22,19 @@ function dimension(value: number): Token {
   return { $type: 'dimension', $value: { value, unit: 'px' } };
 }
 
+function unit(channel: number): number {
+  return Math.round((channel / 255) * 10_000) / 10_000;
+}
+
 function color(hex: string): Token {
-  const rgb = parseHex(hex);
-  const components = rgb.map((channel) => Math.round((channel / 255) * 10_000) / 10_000);
-  const fallback = hex.length === 4 ? `#${rgb.map(hexByte).join('')}` : hex;
-  return { $type: 'color', $value: { colorSpace: 'srgb', components, hex: fallback } };
+  const [red, green, blue, alpha] = parseHexAlpha(hex);
+  const rgb = [red, green, blue];
+  const fallback = hex.length === 7 ? hex : `#${rgb.map(hexByte).join('')}`;
+  const opacity = alpha === 255 ? {} : { alpha: unit(alpha) };
+  return {
+    $type: 'color',
+    $value: { colorSpace: 'srgb', components: rgb.map(unit), ...opacity, hex: fallback },
+  };
 }
 
 function fontStack(stack: string): Token {

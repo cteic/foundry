@@ -28,6 +28,14 @@ export function kebabCase(name: string): string {
   return words(name).join('-');
 }
 
+/**
+ * Moves leading digits to the end, so `2xl` becomes `xl2`. Swift, Kotlin and Rust reject a name
+ * that starts with a digit.
+ */
+export function digitsLast(name: string): string {
+  return name.replace(/^(\d+)(\D.*)$/, '$2$1');
+}
+
 /** Writes a number so a typed language reads it as a float: `1` becomes `1.0`. */
 export function float(value: number): string {
   return Number.isInteger(value) ? `${String(value)}.0` : String(value);
