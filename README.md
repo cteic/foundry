@@ -188,7 +188,7 @@ extends:
 
 The hooks run `eslint` and `prettier` from the repo, so both must be installed there. They are peer dependencies.
 
-Add `"prepare": "lefthook install"` to the root `package.json`, so `pnpm install` installs the hooks. If the ESLint or Prettier config imports a workspace package that needs a build, build it in `prepare` too, as foundry does.
+Add `"prepare": "lefthook install"` to the root `package.json`, so `pnpm install` installs the hooks. If the ESLint or Prettier config imports a workspace package that needs a build, build it in `prepare` too, as foundry does. Foundry skips that build when an install leaves the config packages out.
 
 The pre-push hook compares with `origin/HEAD`. A cloned repo has it. In a repo made with `git init`, run `git remote set-head origin -a` once. Add `lefthook: false` under `allowBuilds` in `pnpm-workspace.yaml`: the prepare script does the install, so lefthook's own install script never needs to run.
 
