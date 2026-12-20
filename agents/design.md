@@ -25,7 +25,7 @@ To add a Foundry component:
 1. Check whether a variant of an existing component covers it. A new `Badge` tone beats a new `StatusPill`.
 2. Write its props in `packages/ui` first, with a union for each variant. Follow [react-components.md](react-components.md).
 3. Add it to the Foundry Figma library with the same name, the same variant property names and the same values. `variant=danger` in Figma is `variant="danger"` in code.
-4. Bind every fill, stroke, gap, padding, radius and font size to an `Appearance` or `Foundation` variable, then publish the library.
+4. Bind every colour, space, radius and font size to an `Appearance` or `Foundation` variable, then publish the library.
 5. A Rust app that needs it builds a widget with the same name and variants in its own repo. It moves to a shared crate when a second Rust app needs it.
 
 ## Use tokens, never raw values
@@ -65,12 +65,12 @@ The frame link goes in the PR description, so a reviewer can compare the build w
 
 ## Check a design before it ships
 
-| Check       | Bar                                                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contrast    | Text 4.5:1, controls and focus ring 3:1. `auditTheme` in `@cteic/tokens` checks a fixed list of pairs. Check any other pair a screen draws by hand |
-| Target size | 24×24 px at least, and 44 px for a primary touch control                                                                                           |
-| Focus       | Every control shows `color/focus` as a 2 px ring                                                                                                   |
-| States      | Empty, loading, error and full data, each drawn                                                                                                    |
-| Text        | Real copy, at the longest length it will have                                                                                                      |
+| Check       | Bar                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contrast    | Text 4.5:1. Controls and the focus ring 3:1. `auditTheme` in `@cteic/tokens` checks a fixed list of pairs. Check any other pair a screen draws by hand |
+| Target size | 24×24 px at least, and 44 px for a primary touch control                                                                                               |
+| Focus       | Every control shows `color/focus` as a 2 px ring                                                                                                       |
+| States      | Empty, loading, error and full data, each drawn                                                                                                        |
+| Text        | Real copy, at the longest length it will have                                                                                                          |
 
 [accessibility.md](../docs/accessibility.md) holds the full standard.
