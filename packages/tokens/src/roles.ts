@@ -27,6 +27,14 @@ export const colorRoles = [
   'dangerText',
   'infoBg',
   'infoText',
+  'accent',
+  'onAccent',
+  'accentBg',
+  'accentText',
+  'link',
+  'textFaint',
+  'recess',
+  'scrim',
 ] as const;
 
 export type ColorRole = (typeof colorRoles)[number];
@@ -56,6 +64,22 @@ export const textPairs: readonly ContrastPair[] = [
   { foreground: 'warningText', background: 'warningBg' },
   { foreground: 'dangerText', background: 'dangerBg' },
   { foreground: 'infoText', background: 'infoBg' },
+  { foreground: 'onAccent', background: 'accent' },
+  { foreground: 'accentText', background: 'accentBg' },
+  { foreground: 'accentText', background: 'surface' },
+  { foreground: 'link', background: 'bg' },
+  { foreground: 'link', background: 'surface' },
+  { foreground: 'textMuted', background: 'recess' },
+  { foreground: 'text', background: 'recess' },
+];
+
+/** The floor for faint text. It is below WCAG AA for body text, so keep faint text non-essential. */
+export const FAINT_TEXT_CONTRAST = 3;
+
+/** Faint text, for a disabled label or a hint beside a value. Each pair must reach 3:1. */
+export const faintTextPairs: readonly ContrastPair[] = [
+  { foreground: 'textFaint', background: 'bg' },
+  { foreground: 'textFaint', background: 'surface' },
 ];
 
 /** A control boundary or focus ring on the page. Each pair must reach 3:1. */

@@ -42,7 +42,25 @@ describe('resolveOptions', () => {
       ignore: ['a.md', 'b.md'],
       emDashFiles: ['*.md', '*.mdx', '*.txt'],
       claudeSettings: false,
+      prose: false,
+      proseFiles: ['*.md', '*.mdx'],
+      maxSentenceWords: 25,
     });
+  });
+
+  it('reads the prose settings, with flags winning over the config', () => {
+    const config = { ...emptyConfig, allowAuthors: [owner], prose: true, maxSentenceWords: 30 };
+
+    expect(resolveOptions({ ...emptyConfig, maxSentenceWords: 20 }, config)).toMatchObject({
+      prose: true,
+      maxSentenceWords: 20,
+    });
+  });
+
+  it('rejects a word limit that is not a whole number above 0', () => {
+    expect(() => parseConfig({ maxSentenceWords: 0 }, 'cfg')).toThrow('whole number above 0');
+    expect(() => parseConfig({ maxSentenceWords: 'ten' }, 'cfg')).toThrow('whole number above 0');
+    expect(() => parseConfig({ prose: 'yes' }, 'cfg')).toThrow('prose must be true or false');
   });
 
   it('lets --em-dash-files replace the config value', () => {

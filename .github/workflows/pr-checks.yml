@@ -11,6 +11,14 @@ on:
         description: 'Also accept a "Type: chore" line for work with no issue.'
         type: boolean
         default: true
+      size-override-label:
+        description: Label that lets a PR over the size limit pass.
+        type: string
+        default: large-pr-approved
+      size-approvers:
+        description: GitHub logins, one per line, whose override label counts. A label anyone else adds does not.
+        type: string
+        default: pete-watters
 
 permissions:
   contents: read
@@ -51,4 +59,93 @@ jobs:
             exit 0
           fi
           echo "::error::The PR body links no issue. Add a line such as \"Closes $PREFIX-123\" or \"Refs $PREFIX-123\" under ## Linked issue."
+          exit 1
+
+  size:
+    name: PR size
+    # Same skips as the issue link: bot PRs, and dev to main release PRs that
+    # carry work already checked on its way into dev.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.type != 'Bot' &&
+      !(github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.head.ref == 'dev' && github.event.pull_request.base.ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Reads the PR's label events to see who added the override label.
+      issues: read
+      pull-requests: read
+    concurrency:
+      group: pr-checks-size-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the foundry commit that holds this workflow
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          if [[ -z "$WORKFLOW_REPOSITORY" || -z "$WORKFLOW_SHA" ]]; then
+            echo "::error::job.workflow_repository or job.workflow_sha is empty, so the matching pr-size cannot be checked out."
+            exit 1
+          fi
+          echo "pr-size from $WORKFLOW_REPOSITORY@$WORKFLOW_SHA"
+      # pr-size from the same foundry commit as this workflow. It uses only
+      # Node built-ins and Node 24 runs its TypeScript source, so nothing installs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: foundry
+          sparse-checkout: packages/pr-size
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Find who added the override label
+        id: override
+        if: contains(github.event.pull_request.labels.*.name, inputs.size-override-label)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          LABEL: ${{ inputs.size-override-label }}
+        run: |
+          set -euo pipefail
+          last=$(gh api --paginate "repos/$REPO/issues/$NUMBER/events" \
+            --jq '.[] | select((.event == "labeled" or .event == "unlabeled") and .label.name == env.LABEL) | "\(.event) \(.actor.login)"' | tail -n 1)
+          actor=""
+          if [[ "$last" == "labeled "* ]]; then
+            actor="${last#labeled }"
+          fi
+          printf 'actor=%s\n' "$actor" >> "$GITHUB_OUTPUT"
+      - name: Check the PR size
+        working-directory: repo
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          LABEL: ${{ inputs.size-override-label }}
+          LABEL_ACTOR: ${{ steps.override.outputs.actor }}
+          APPROVERS: ${{ inputs.size-approvers }}
+        run: |
+          set -uo pipefail
+          status=0
+          node "$GITHUB_WORKSPACE/foundry/packages/pr-size/src/cli.ts" --base "origin/$BASE_REF" || status=$?
+          if [ "$status" -ne 1 ]; then
+            exit "$status"
+          fi
+          if [ -n "$LABEL_ACTOR" ] && grep -Fxq -- "$LABEL_ACTOR" <<< "$APPROVERS"; then
+            echo "::notice::This PR is over the size limit. It passes because $LABEL_ACTOR added the $LABEL label."
+            exit 0
+          fi
+          if [ -n "$LABEL_ACTOR" ]; then
+            echo "::error::$LABEL_ACTOR added the $LABEL label, but only an approver's label counts."
+          fi
+          echo "::error::This PR is over the size limit in agents/pr-standards.md. Split it, or ask an approver to add the $LABEL label."
           exit 1

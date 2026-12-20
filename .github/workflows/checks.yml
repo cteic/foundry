@@ -18,7 +18,7 @@ on:
       install-command:
         description: Install command.
         type: string
-        default: pnpm install --frozen-lockfile
+        default: pnpm install --frozen-lockfile --ignore-scripts
       format-command:
         description: Format check command. Set to an empty string to skip.
         type: string
@@ -92,23 +92,37 @@ jobs:
           node-version: ${{ inputs.node-version }}
           cache: pnpm
           cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+      # Each command reaches the shell through an environment variable, never
+      # through template expansion, so its text is never spliced into the script.
       - name: Install
-        run: ${{ inputs.install-command }}
+        env:
+          COMMAND: ${{ inputs.install-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Format check
         if: inputs.format-command != ''
-        run: ${{ inputs.format-command }}
+        env:
+          COMMAND: ${{ inputs.format-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Lint
         if: inputs.lint-command != ''
-        run: ${{ inputs.lint-command }}
+        env:
+          COMMAND: ${{ inputs.lint-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Typecheck
         if: inputs.typecheck-command != ''
-        run: ${{ inputs.typecheck-command }}
+        env:
+          COMMAND: ${{ inputs.typecheck-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Test
         if: inputs.test-command != ''
-        run: ${{ inputs.test-command }}
+        env:
+          COMMAND: ${{ inputs.test-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Build
         if: inputs.build-command != ''
-        run: ${{ inputs.build-command }}
+        env:
+          COMMAND: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$COMMAND"
 
   rust:
     name: Rust fmt, clippy, test
@@ -141,10 +155,38 @@ jobs:
           workspaces: ${{ inputs.rust-working-directory }}
       - name: Prepare
         if: inputs.rust-prepare-command != ''
-        run: ${{ inputs.rust-prepare-command }}
+        env:
+          COMMAND: ${{ inputs.rust-prepare-command }}
+        run: bash -euo pipefail -c "$COMMAND"
       - name: Format check
         run: cargo fmt --check
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --locked
+
+  # The one check a caller marks as required. It fails when any job above
+  # fails or is cancelled, so renaming or adding a job never needs a change to
+  # branch protection. A job that was skipped on purpose, such as rust when
+  # the caller leaves it off, does not fail it.
+  passed:
+    name: Checks passed
+    if: always()
+    needs: [node, rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -euo pipefail
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::A required job finished as $result."
+                exit 1
+                ;;
+            esac
+          done

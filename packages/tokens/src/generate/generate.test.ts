@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultDarkTheme, defaultLightTheme } from '../presets.ts';
+import { defaultDarkTheme, defaultLightTheme, presetThemes } from '../presets.ts';
+import { colorRoles } from '../roles.ts';
 import {
   generate,
   outputFormats,
@@ -11,6 +12,7 @@ import {
   toRust,
   toSwift,
 } from './index.ts';
+import { snakeCase } from './naming.ts';
 
 const themes = [defaultLightTheme, defaultDarkTheme] as const;
 const lightBg = defaultLightTheme.colors.bg;
@@ -217,5 +219,130 @@ describe('code generators', () => {
 
     expect(generate(format, themes)).toBe(output);
     expect(output.endsWith('\n')).toBe(true);
+  });
+});
+
+describe('font sizes', () => {
+  it.each([
+    ['css', '--cteic-font-size-xs: 0.75rem;'],
+    ['css', '--cteic-font-size-xl: 1.25rem;'],
+    ['css', '--cteic-font-size-2xl: 1.5rem;'],
+    ['css', '--cteic-font-size-3xl: 2rem;'],
+    ['css', '--cteic-font-size-4xl: 2.5rem;'],
+    ['swift', 'public static let xs: CGFloat = 12.0'],
+    ['swift', 'public static let xl2: CGFloat = 24.0'],
+    ['swift', 'public static let xl4: CGFloat = 40.0'],
+    ['kotlin', 'val xl = 20.sp'],
+    ['kotlin', 'val xl3 = 32.sp'],
+    ['rust', 'pub const XL2: f32 = 24.0;'],
+    ['rust', 'pub const XL4: f32 = 40.0;'],
+    ['go', 'FontSize2xl'],
+    ['go', 'FontSize4xl'],
+  ] as const)('%s output has %s', (format, line) => {
+    expect(generate(format, themes)).toContain(line);
+  });
+
+  it('starts no Swift, Kotlin or Rust name with a digit', () => {
+    for (const format of ['swift', 'kotlin', 'rust'] as const) {
+      expect(generate(format, themes)).not.toMatch(/\b(?:let|val|const) \d/);
+    }
+  });
+
+  it('keeps the size names as they are in the design tokens', () => {
+    expect(toDesignTokens(themes).fontSize['2xl']).toEqual({
+      $type: 'dimension',
+      $value: { value: 24, unit: 'px' },
+    });
+  });
+});
+
+describe('a colour with alpha', () => {
+  const translucent = {
+    ...defaultLightTheme,
+    colors: { ...defaultLightTheme.colors, border: '#00000066' },
+  };
+
+  const opaque = { ...defaultLightTheme.colors, scrim: '#000000' };
+
+  it.each([
+    ['css', '--cteic-color-border: #00000066;'],
+    ['swift', 'border = Color(red: 0.0000, green: 0.0000, blue: 0.0000, opacity: 0.4000)'],
+    ['kotlin', 'val border = Color(0x66000000)'],
+    ['rust', 'pub const BORDER: Rgba = Rgba(0x00, 0x00, 0x00, 0x66);'],
+    ['go', 'IndigoLightBorder         = color.NRGBA{R: 0x00, G: 0x00, B: 0x00, A: 0x66}'],
+  ] as const)('%s output keeps the alpha', (format, line) => {
+    expect(generate(format, [translucent])).toContain(line);
+  });
+
+  it('writes the alpha next to an opaque hex in the design tokens', () => {
+    expect(toDesignTokens([translucent]).color['indigo-light']?.border).toEqual({
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0.4, hex: '#000000' },
+    });
+  });
+
+  it('declares the Rust Rgba struct only when a theme needs it', () => {
+    expect(toRust([translucent])).toContain('pub struct Rgba(pub u8, pub u8, pub u8, pub u8);');
+    expect(toRust([translucent])).toContain('use super::{Rgb, Rgba};');
+    expect(toRust([{ ...translucent, colors: opaque }])).not.toContain('Rgba');
+  });
+
+  it('imports only Rgba into a Rust theme whose colours all have alpha', () => {
+    const colors = { ...defaultLightTheme.colors };
+    const allTranslucent = Object.fromEntries(
+      Object.keys(colors).map((role) => [role, '#00000066'])
+    );
+    const rust = toRust([{ ...defaultLightTheme, colors: { ...colors, ...allTranslucent } }]);
+
+    expect(rust).toContain('use super::Rgba;');
+    expect(rust).not.toContain('use super::{Rgb, Rgba};');
+  });
+
+  it('keeps the spelling of an opaque six-digit colour in the design tokens', () => {
+    const upper = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, border: '#AABBCC' },
+    };
+
+    expect(toDesignTokens([upper]).color['indigo-light']?.border?.$value).toMatchObject({
+      hex: '#AABBCC',
+    });
+  });
+
+  it.each(['#0006', '#0000006', '#00000066ff'])('rejects %s', (value) => {
+    const invalid = {
+      ...defaultLightTheme,
+      colors: { ...defaultLightTheme.colors, border: value },
+    };
+
+    expect(() => toCss([invalid])).toThrow('Expected a hex colour');
+    expect(() => toRust([invalid])).toThrow('Expected a hex colour');
+  });
+});
+
+describe('every colour role reaches every theme', () => {
+  const rust = toRust(presetThemes);
+  const tokens = toDesignTokens(presetThemes);
+
+  it.each(
+    presetThemes.flatMap((theme) =>
+      [...new Set([...colorRoles, ...Object.keys(theme.colors)])].map(
+        (role) => [theme.name, role] as const
+      )
+    )
+  )('%s has %s in the Rust and design-token output', (name, role) => {
+    const start = rust.indexOf(`pub mod theme_${snakeCase(name)} {`);
+    const body = rust.slice(start, rust.indexOf('\n}', start));
+
+    expect(start).toBeGreaterThan(-1);
+    expect(body).toMatch(
+      new RegExp(`pub const ${snakeCase(role).toUpperCase()}: Rgba? = Rgba?\\(0x[0-9a-f]{2}, `)
+    );
+    expect(tokens.color[name]?.[role]).toMatchObject({ $type: 'color' });
+  });
+
+  it('documents the one-line Iced conversion next to Rgb', () => {
+    expect(rust).toContain('/// impl From<Rgb> for iced::Color {');
+    expect(rust).toContain('Rgb(r, g, b): Rgb) -> Self { iced::Color::from_rgb8(r, g, b) }');
   });
 });

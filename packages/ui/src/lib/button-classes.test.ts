@@ -20,6 +20,11 @@ it.each<{ variant: ButtonVariant; size: ButtonSize; className?: string; expected
     expected: 'cteic-button cteic-button--ghost cteic-button--md',
   },
   {
+    variant: 'quiet',
+    size: 'sm',
+    expected: 'cteic-button cteic-button--quiet cteic-button--sm',
+  },
+  {
     variant: 'danger',
     size: 'sm',
     className: 'custom',

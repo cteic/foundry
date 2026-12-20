@@ -1,0 +1,45 @@
+import { formatShare } from '../core/sankey-marks.js';
+import type { SankeyChartGeometry } from './sankey-chart-geometry.js';
+import { visuallyHiddenStyle } from './visually-hidden.js';
+
+export interface SankeyTableProps {
+  geometry: SankeyChartGeometry;
+  /** Names the table for screen readers. */
+  caption: string;
+  formatValue: (value: number) => string;
+  /** `hidden` keeps the table for screen readers and takes it off the screen. */
+  display?: 'hidden' | 'visible';
+}
+
+/** The same flows as the drawing, one row per ribbon, for anyone who cannot use the drawing. */
+export function SankeyTable({
+  geometry,
+  caption,
+  formatValue,
+  display = 'hidden',
+}: SankeyTableProps) {
+  const labels = new Map(geometry.nodes.map((node) => [node.id, node.label]));
+  return (
+    <table {...(display === 'hidden' ? { style: visuallyHiddenStyle } : {})}>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">From</th>
+          <th scope="col">To</th>
+          <th scope="col">Count</th>
+          <th scope="col">Share of source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {geometry.links.map((link) => (
+          <tr key={link.id}>
+            <th scope="row">{labels.get(link.source) ?? link.source}</th>
+            <td>{labels.get(link.target) ?? link.target}</td>
+            <td>{formatValue(link.value)}</td>
+            <td>{formatShare(link.reading.share)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

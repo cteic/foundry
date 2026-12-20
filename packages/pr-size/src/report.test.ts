@@ -29,8 +29,8 @@ describe('formatReport', () => {
     expect(text).toBe(
       [
         'pr-size: PASS',
-        '  43 changed lines of 400 allowed',
-        '  2 changed files of 25 allowed',
+        '  43 changed lines of 499 allowed',
+        '  2 changed files of 9 allowed',
         '  base origin/HEAD (0123456)',
         '',
         '  lines  added  deleted  file',
@@ -61,7 +61,7 @@ describe('formatReport', () => {
   });
 
   it('tells the author to split by concern when one directory holds everything', () => {
-    const text = formatReport(report([counted('src/a.ts', 500)], { verdict: 'fail' }));
+    const text = formatReport(report([counted('src/a.ts', 599)], { verdict: 'fail' }));
 
     expect(text).toContain('Over the limit by 100 lines.');
     expect(text).toContain('Split by concern instead');
@@ -73,7 +73,7 @@ describe('formatReport', () => {
     );
     const text = formatReport(report(files, { verdict: 'fail' }));
 
-    expect(text).toContain('Over the limit by 200 lines and 5 files.');
+    expect(text).toContain('Over the limit by 101 lines and 21 files.');
     expect(text).toContain('git checkout <this-branch> -- <directory>');
   });
 });

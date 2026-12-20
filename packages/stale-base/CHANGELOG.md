@@ -1,5 +1,11 @@
 # @cteic/stale-base
 
+## 1.1.0
+
+### Minor Changes
+
+- 911eacb: Do not count merge-only commits on the base as behind. A commit whose tree equals the tree of a parent the branch already has, such as the merge commit a `dev` to `main` release leaves on `main`, no longer fails the next release pull request. The JSON report gains `mergeOnly`.
+
 ## 1.0.2
 
 ### Patch Changes

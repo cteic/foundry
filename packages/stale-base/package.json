@@ -1,6 +1,6 @@
 {
   "name": "@cteic/stale-base",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "CLI and GitHub Action that fail a branch built on an old base",
   "license": "MIT",
   "type": "module",

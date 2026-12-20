@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const workflow = parse(readFileSync(join(root, '.github/workflows/pr-clean.yml'), 'utf8'));
 const job = workflow.jobs['pr-clean'];
 const step = job.steps.find(
-  ({ name }) => name === 'Check the commits, the PR text and the Claude settings'
+  ({ name }) => name === 'Check the commits, the PR text, the Claude settings and the prose'
 );
 
 const owner = { name: 'Pete Watters', email: '2938440+pete-watters@users.noreply.github.com' };
@@ -58,6 +58,7 @@ function check(identities) {
       BASE_REF: 'dev',
       EXTRA_AUTHORS: '',
       CLAUDE_SETTINGS: 'false',
+      PROSE: 'false',
       DEFAULT_AUTHORS: step.env.DEFAULT_AUTHORS,
     },
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseAddedLines } from './diff.ts';
+import { parseAddedLines, unquote } from './diff.ts';
 
 const diff = [
   'diff --git a/docs/a.md b/docs/a.md',
@@ -50,5 +50,14 @@ describe('parseAddedLines', () => {
 
   it('returns nothing for an empty diff', () => {
     expect(parseAddedLines('')).toEqual([]);
+  });
+});
+
+describe('unquote', () => {
+  it('decodes the C-style escapes and octal bytes git writes in a quoted path', () => {
+    expect(unquote('"docs/caf\\303\\251.md"')).toBe('docs/caf\u00e9.md');
+    expect(unquote('"a\\tb\\"c\\\\d.md"')).toBe('a\tb"c\\d.md');
+    expect(unquote('"docs/\u{1F600}\\t.md"')).toBe('docs/\u{1F600}\t.md');
+    expect(unquote('plain.md')).toBe('plain.md');
   });
 });
