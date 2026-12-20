@@ -1,0 +1,29 @@
+{
+  "name": "@cteic/lefthook-config",
+  "version": "1.0.0",
+  "description": "Shared lefthook git hooks for cteic projects: format and lint staged files, typecheck changed packages before a push",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cteic/foundry.git",
+    "directory": "packages/lefthook-config"
+  },
+  "exports": {
+    "./lefthook.yml": "./lefthook.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lefthook.yml",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "peerDependencies": {
+    "eslint": ">=9.0.0",
+    "lefthook": ">=2.0.0",
+    "prettier": ">=3.0.0"
+  }
+}

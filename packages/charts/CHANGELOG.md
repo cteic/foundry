@@ -1,5 +1,32 @@
 # @cteic/charts
 
+## 1.3.0
+
+### Minor Changes
+
+- d4b756d: Add `BarLineChart`: a count per day as bars, with its trailing mean as a line on the same zero-based axis.
+
+  - `@cteic/charts/core` exports `fillDailyCounts`, `trailingMean`, `bucketDailyCounts` and `summarizeDailyCounts`. A missing day counts as zero. A mean with less than a full window behind it is flagged and divided by the days it has.
+  - `bucket` adds the bars up by week or month and leaves the line a mean per day. An optional `target` draws a labelled dashed line.
+  - Each bar is a button: arrow keys move along the bars, Enter chooses one, and `onSelect` reports the first and last day it covers.
+  - `BarLineTable` gives the same bars as a table. `ChartMessage` is the loading, error and empty message that this chart and `SankeyChart` share.
+
+- 2c92826: Add `SankeyChart`: weighted flows between nodes in columns.
+
+  - `@cteic/charts/core` exports `layoutSankey`, which places nodes and returns each ribbon as an SVG path on one shared scale, plus `traceSankeyPath`, `readSankeyMark`, `layoutSankeyLabels`, `fitSankeyLabel` and `formatShare`.
+  - `SankeyChart` makes every node and ribbon a button. Pointing at one or focusing it lights the whole route through it. The chart reads out its count, what it is a share of, and the percentage. A click or Enter chooses it and calls `onSelect`.
+  - `SankeyTable` gives the same flows as a table. The chart includes it for screen readers and shows it with `table="visible"`.
+  - Loading, error and empty states show a message in place of the drawing. A long label is shortened and its count is not.
+
+### Patch Changes
+
+- 482d240: Fix two faults in `SankeyChart` that a browser run showed.
+
+  - A long label ran past the edge of the chart, or over the next column. Each label is now cut to the room beside its node. Its count is still printed in full.
+  - The count beside a label had a contrast of 4.31 to 1 on a light page. It is now above 4.5 to 1.
+
+- e5f9e91: Clip `TradingChart` price and pane legends to the plot area so long readings never cross the right price axis on narrow screens. Wrap OHLC readings onto their own row on compact viewports and widen legend row spacing to prevent crowded rows.
+
 ## 1.2.0
 
 ### Minor Changes

@@ -30,11 +30,24 @@
   --cteic-color-danger-text: #991b1b;
   --cteic-color-info-bg: #dbeafe;
   --cteic-color-info-text: #1e40af;
+  --cteic-color-accent: #1d4ed8;
+  --cteic-color-on-accent: #ffffff;
+  --cteic-color-accent-bg: #dfe6fa;
+  --cteic-color-accent-text: #1d4ed8;
+  --cteic-color-link: #1d4ed8;
+  --cteic-color-text-faint: #818892;
+  --cteic-color-recess: #f3f3f4;
+  --cteic-color-scrim: #00000066;
   --cteic-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --cteic-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --cteic-font-size-xs: 0.75rem;
   --cteic-font-size-sm: 0.875rem;
   --cteic-font-size-md: 1rem;
   --cteic-font-size-lg: 1.125rem;
+  --cteic-font-size-xl: 1.25rem;
+  --cteic-font-size-2xl: 1.5rem;
+  --cteic-font-size-3xl: 2rem;
+  --cteic-font-size-4xl: 2.5rem;
   --cteic-space-xs: 0.25rem;
   --cteic-space-sm: 0.5rem;
   --cteic-space-md: 1rem;
@@ -76,6 +89,14 @@
     --cteic-color-danger-text: #fecaca;
     --cteic-color-info-bg: #1e3a8a;
     --cteic-color-info-text: #bfdbfe;
+    --cteic-color-accent: #60a5fa;
+    --cteic-color-on-accent: #0b0f17;
+    --cteic-color-accent-bg: #1e3049;
+    --cteic-color-accent-text: #60a5fa;
+    --cteic-color-link: #60a5fa;
+    --cteic-color-text-faint: #626872;
+    --cteic-color-recess: #080b10;
+    --cteic-color-scrim: #00000099;
   }
 }
 
@@ -108,6 +129,14 @@
   --cteic-color-danger-text: #fecaca;
   --cteic-color-info-bg: #1e3a8a;
   --cteic-color-info-text: #bfdbfe;
+  --cteic-color-accent: #60a5fa;
+  --cteic-color-on-accent: #0b0f17;
+  --cteic-color-accent-bg: #1e3049;
+  --cteic-color-accent-text: #60a5fa;
+  --cteic-color-link: #60a5fa;
+  --cteic-color-text-faint: #626872;
+  --cteic-color-recess: #080b10;
+  --cteic-color-scrim: #00000099;
 }
 
 /* Page base, opt in. Put the class on <body> to take the page background, text colour and font
@@ -117,6 +146,55 @@
   color: var(--cteic-color-text);
   font-family: var(--cteic-font-sans);
   line-height: 1.5;
+}
+
+/* Scrollbars. A scrollbar style on <body> does not reach the page's own scrollbar, so the rules
+   also match <html> when its <body> has the class. */
+html:has(> .cteic-root),
+.cteic-root,
+.cteic-root *,
+.cteic-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cteic-color-border-strong) transparent;
+}
+
+html:has(> .cteic-root)::-webkit-scrollbar,
+.cteic-root::-webkit-scrollbar,
+.cteic-root *::-webkit-scrollbar,
+.cteic-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html:has(> .cteic-root)::-webkit-scrollbar-track,
+.cteic-root::-webkit-scrollbar-track,
+.cteic-root *::-webkit-scrollbar-track,
+.cteic-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:has(> .cteic-root)::-webkit-scrollbar-thumb,
+.cteic-root::-webkit-scrollbar-thumb,
+.cteic-root *::-webkit-scrollbar-thumb,
+.cteic-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--cteic-color-border-strong);
+  border-radius: var(--cteic-radius-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html:has(> .cteic-root)::-webkit-scrollbar-thumb:hover,
+.cteic-root::-webkit-scrollbar-thumb:hover,
+.cteic-root *::-webkit-scrollbar-thumb:hover,
+.cteic-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cteic-color-text-muted);
+}
+
+html:has(> .cteic-root)::-webkit-scrollbar-corner,
+.cteic-root::-webkit-scrollbar-corner,
+.cteic-root *::-webkit-scrollbar-corner,
+.cteic-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* Shared */
@@ -186,6 +264,16 @@
   background: var(--cteic-color-secondary);
 }
 
+/* Quiet: a label with no fill, for an action that must not compete with the content. */
+.cteic-button--quiet {
+  background: transparent;
+  color: var(--cteic-color-text-muted);
+}
+
+.cteic-button--quiet:hover:not(:disabled) {
+  color: var(--cteic-color-text);
+}
+
 .cteic-button--danger {
   background: var(--cteic-color-danger);
   color: var(--cteic-color-on-danger);
@@ -196,7 +284,9 @@
 }
 
 .cteic-button:focus-visible,
-.cteic-field__input:focus-visible {
+.cteic-field__input:focus-visible,
+.cteic-link:focus-visible,
+.cteic-tab-bar__item:focus-visible {
   outline: 2px solid var(--cteic-color-focus);
   outline-offset: 2px;
 }
@@ -204,6 +294,12 @@
 .cteic-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+/* A quiet button has no fill to fade, so its disabled label takes the faint text colour. */
+.cteic-button--quiet:disabled {
+  color: var(--cteic-color-text-faint);
+  opacity: 1;
 }
 
 /* Badge */
@@ -241,6 +337,116 @@
 .cteic-badge--info {
   background: var(--cteic-color-info-bg);
   color: var(--cteic-color-info-text);
+}
+
+.cteic-badge--accent {
+  background: var(--cteic-color-accent-bg);
+  color: var(--cteic-color-accent-text);
+}
+
+/* Link */
+.cteic-link {
+  border-radius: 2px;
+  color: var(--cteic-color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.cteic-link:hover {
+  color: var(--cteic-color-text);
+}
+
+/* StatTile */
+.cteic-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cteic-space-xs);
+  margin: 0;
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-stat__label {
+  color: var(--cteic-color-text-muted);
+  font-size: var(--cteic-font-size-sm);
+}
+
+.cteic-stat__value {
+  margin: 0;
+  color: var(--cteic-color-text);
+  font-size: var(--cteic-font-size-3xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cteic-stat__hint {
+  margin: 0;
+  color: var(--cteic-color-text-muted);
+  font-size: var(--cteic-font-size-sm);
+}
+
+/* TabBar */
+.cteic-tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--cteic-color-border);
+  background: var(--cteic-color-surface);
+  font-family: var(--cteic-font-sans);
+}
+
+.cteic-tab-bar__list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cteic-tab-bar__slot {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cteic-tab-bar__item {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--cteic-space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--cteic-color-text-muted);
+  font: inherit;
+  font-size: var(--cteic-font-size-xs);
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cteic-tab-bar__item:hover {
+  color: var(--cteic-color-text);
+}
+
+/* The active item changes weight as well as colour, so it does not rely on colour alone. */
+.cteic-tab-bar__item[aria-current='page'] {
+  color: var(--cteic-color-accent-text);
+  font-weight: 700;
+}
+
+/* The ring sits inside the item, so the edge of the screen does not clip it. */
+.cteic-tab-bar__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.cteic-tab-bar__icon {
+  display: inline-flex;
+}
+
+.cteic-tab-bar__icon:empty {
+  display: none;
 }
 
 /* Card */
