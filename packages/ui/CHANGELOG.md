@@ -1,5 +1,15 @@
 # @cteic/ui
 
+## 2.1.0
+
+### Minor Changes
+
+- 1df0856: Add the `accent` tone to `Badge` and the `quiet` variant to `Button`. An accent badge uses the `accent-bg` and `accent-text` tokens. A quiet button is a muted label with no fill. Its label takes the text colour on hover and the faint text colour when disabled. `Button` and the `Field` input already share `--cteic-radius-sm`, and a test now keeps them on one radius.
+- bc6b311: Add eight colour tokens to both themes: `accent`, `on-accent`, `accent-bg`, `accent-text`, `link`, `text-faint`, `recess` and `scrim`. Add five font sizes: `xs` (12), `xl` (20), `2xl` (24), `3xl` (32) and `4xl` (40). `@cteic/ui/tokens` exports the same values. `scrim` is black with alpha, written as eight hex digits, so a native app must read the last two digits as alpha.
+- f538025: Add `Link` and `StatTile`. `Link` is a native `<a>` in the link colour. It is always underlined, takes the text colour on hover and shows the focus ring of the other controls. `StatTile` shows a label, a large figure and an optional hint. It renders a `<dl>`, so a screen reader reads the label and the figure as one pair.
+- 009ee74: Add token-driven scrollbar styles for `.cteic-root`, its descendants and the `.cteic-scrollbar` helper class. Both standard (`scrollbar-width`, `scrollbar-color`) and WebKit scrollbars follow the active light and dark `--cteic-*` theme tokens.
+- 3fc97dc: Add `TabBar` and `TabBarItem`, bottom navigation for two to five destinations. `TabBar` is a `<nav>` that needs an `aria-label` and holds a list of items. An item with an `href` is a link, and an item without one is a button. The active item sets `aria-current="page"` and shows the accent text colour in bold.
+
 ## 2.0.0
 
 ### Major Changes
