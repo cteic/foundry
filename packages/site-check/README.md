@@ -47,14 +47,14 @@ Every page:
 
 Every page a search engine may index. A page with `noindex` and the 404 page skip these. A page that only redirects skips every rule.
 
-| Rule           | Fails when                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| `description`  | The meta description is missing or empty                                                         |
-| `canonical`    | `<link rel="canonical">` is missing or not an absolute URL                                       |
-| `open-graph`   | `og:title`, `og:description`, `og:type`, `og:url` or `og:image` is missing, or a URL is relative |
-| `twitter-card` | `twitter:card` is missing                                                                        |
-| `icon`         | No `<link rel="icon">`                                                                           |
-| `json-ld`      | No JSON-LD block, or a block that is not valid JSON                                              |
+| Rule           | Fails when                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`  | The meta description is missing or empty                                                                                              |
+| `canonical`    | `<link rel="canonical">` is missing or not an absolute URL                                                                            |
+| `open-graph`   | `og:title`, `og:description`, `og:type`, `og:url` or `og:image` is missing, a URL is relative, or `og:url` differs from the canonical |
+| `twitter-card` | `twitter:card` is missing                                                                                                             |
+| `icon`         | No `<link rel="icon">`                                                                                                                |
+| `json-ld`      | No JSON-LD block, or a block that is not valid JSON                                                                                   |
 
 The whole build:
 
