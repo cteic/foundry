@@ -1,6 +1,6 @@
 # Public web pages for agents
 
-A public page has three readers: a person on a phone, a search engine, and an AI assistant that fetches the page to answer a question. The last two do not run JavaScript and do not see layout. A page that looks right in one desktop browser can still be invisible to them, and broken at 390 px.
+A public page has three readers: a person on a phone, a search engine and an AI assistant. The assistant fetches the page to answer a question. The last two do not run JavaScript and do not see layout. A page that looks right in one desktop browser can still be invisible to them, and broken at 390 px.
 
 These rules come from an audit of six cteic sites in December 2026. Each rule names the defect that audit found.
 
