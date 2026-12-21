@@ -72,4 +72,12 @@ A repo with Go code also adds:
 Follow https://github.com/cteic/foundry/blob/dev/agents/go.md for every Go file. Do not restate it here.
 ```
 
+A repo that serves a public web page also adds:
+
+```markdown
+## Public web pages
+
+Follow https://github.com/cteic/foundry/blob/dev/agents/web-pages.md for every public page. Do not restate it here.
+```
+
 Do not copy the rules into the repo. A copy drifts. If a repo needs a stricter rule, add only that rule next to the link.
