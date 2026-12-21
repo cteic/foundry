@@ -5,6 +5,7 @@ import {
   hasValue,
   isAbsoluteUrl,
   meta,
+  metaAll,
   relTokens,
   text,
   type Element,
@@ -53,11 +54,19 @@ function hasNamedImage(link: Element): boolean {
   );
 }
 
-function hasName(link: Element): boolean {
+/** True when `aria-labelledby` points at an element on the page that holds text. */
+function hasLabelElement(link: Element, nodes: readonly Element[]): boolean {
+  const ids = (attribute(link, 'aria-labelledby') ?? '').split(/\s+/).filter((id) => id !== '');
+  return nodes.some(
+    (node) => ids.includes(attribute(node, 'id') ?? '') && text(node).trim() !== ''
+  );
+}
+
+function hasName(link: Element, nodes: readonly Element[]): boolean {
   return (
     text(link).trim() !== '' ||
     hasValue(link, 'aria-label') ||
-    hasValue(link, 'aria-labelledby') ||
+    hasLabelElement(link, nodes) ||
     hasValue(link, 'title') ||
     hasNamedImage(link)
   );
@@ -68,7 +77,7 @@ function linkName(nodes: readonly Element[]): string[] {
     const href = attribute(link, 'href');
     if (href === undefined) return [];
     if (href.trim() === '') return ['a link has an empty href'];
-    return hasName(link) ? [] : [`the link to "${href}" has no text or label`];
+    return hasName(link, nodes) ? [] : [`the link to "${href}" has no text or label`];
   });
 }
 
@@ -123,16 +132,18 @@ export function pageTitle(nodes: readonly Element[]): string {
   return byTag(nodes, 'title').map(text).join('').trim();
 }
 
-/** A page that only sends the visitor to another URL. */
+/** A page that only sends the visitor to another URL. A refresh with no URL reloads the same page. */
 export function isRedirect(nodes: readonly Element[]): boolean {
   return byTag(nodes, 'meta').some(
-    (node) => attribute(node, 'http-equiv')?.toLowerCase() === 'refresh'
+    (node) =>
+      attribute(node, 'http-equiv')?.toLowerCase() === 'refresh' &&
+      /;\s*url\s*=\s*\S/i.test(attribute(node, 'content') ?? '')
   );
 }
 
-/** A page that asks search engines to leave it out. */
+/** A page that asks search engines to leave it out, in any of its robots tags. */
 export function isNoindex(nodes: readonly Element[]): boolean {
-  return /noindex/i.test(meta(nodes, 'robots') ?? '');
+  return metaAll(nodes, 'robots').some((content) => /noindex/i.test(content));
 }
 
 /** Rules for every page, whether a search engine indexes it or not. */

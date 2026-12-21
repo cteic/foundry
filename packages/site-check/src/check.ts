@@ -30,6 +30,8 @@ interface Page {
   name: string;
   nodes: Element[];
   isIndexed: boolean;
+  /** A redirect page serves its path but is held to no page rule. */
+  isRedirect: boolean;
 }
 
 /** Search engine verification files are not pages a visitor loads. */
@@ -65,11 +67,16 @@ function loadPages(buildDir: string, ignore: readonly RegExp[]): Page[] {
     .filter((entry) => !ignore.some((pattern) => pattern.test(entry.name)))
     .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-    .map((file) => ({ file, nodes: parsePage(readFileSync(file, 'utf8')) }))
-    .filter(({ nodes }) => !isRedirect(nodes))
-    .map(({ file, nodes }) => {
+    .map((file) => {
       const name = pageName(buildDir, file);
-      return { name, nodes, isIndexed: name !== '/404' && !isNoindex(nodes) };
+      const nodes = parsePage(readFileSync(file, 'utf8'));
+      const isRedirectPage = isRedirect(nodes);
+      return {
+        name,
+        nodes,
+        isIndexed: !isRedirectPage && name !== '/404' && !isNoindex(nodes),
+        isRedirect: isRedirectPage,
+      };
     });
 }
 
@@ -178,12 +185,13 @@ function llmsFindings(buildDir: string): Finding[] {
 
 /** Every defect in the build, pages first in path order, then rules about the whole site. */
 export function check(buildDir: string, options: CheckOptions): Finding[] {
-  const pages = loadPages(buildDir, options.ignore);
+  const served = loadPages(buildDir, options.ignore);
+  const pages = served.filter((page) => !page.isRedirect);
   const indexed = pages.filter((page) => page.isIndexed);
   const findings = [
     ...pages.flatMap(pageFindings),
     ...uniques.flatMap((unique) => duplicateFindings(indexed, unique)),
-    ...parentRouteFindings(buildDir, pages),
+    ...parentRouteFindings(buildDir, served),
     ...robotsFindings(buildDir),
     ...sitemapFindings(buildDir),
     ...llmsFindings(buildDir),
@@ -192,5 +200,5 @@ export function check(buildDir: string, options: CheckOptions): Finding[] {
 }
 
 export function countPages(buildDir: string, ignore: readonly RegExp[]): number {
-  return loadPages(buildDir, ignore).length;
+  return loadPages(buildDir, ignore).filter((page) => !page.isRedirect).length;
 }

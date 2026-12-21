@@ -24,6 +24,8 @@ function parseGroups(robots: string): Group[] {
     const [field = '', ...rest] = line.replace(/#.*$/, '').split(':');
     const key = field.trim().toLowerCase();
     const value = rest.join(':').trim();
+    // A comment or a blank line may sit inside a list of agents.
+    if (key === '') continue;
     if (key === 'user-agent') {
       if (!isReadingAgents) groups.push({ agents: [], rules: [] });
       groups.at(-1)?.agents.push(value.toLowerCase());
@@ -37,14 +39,12 @@ function parseGroups(robots: string): Group[] {
 
 function isBlocked(groups: readonly Group[], crawler: string): boolean {
   const name = crawler.toLowerCase();
-  const group =
-    groups.find((candidate) => candidate.agents.includes(name)) ??
-    groups.find((candidate) => candidate.agents.includes('*'));
-  if (group === undefined) return false;
-  const isRootDisallowed = group.rules.some(
-    (rule) => rule.field === 'disallow' && rule.value === '/'
-  );
-  const isRootAllowed = group.rules.some((rule) => rule.field === 'allow' && rule.value === '/');
+  const own = groups.filter((candidate) => candidate.agents.includes(name));
+  const matching =
+    own.length > 0 ? own : groups.filter((candidate) => candidate.agents.includes('*'));
+  const rules = matching.flatMap((group) => group.rules);
+  const isRootDisallowed = rules.some((rule) => rule.field === 'disallow' && rule.value === '/');
+  const isRootAllowed = rules.some((rule) => rule.field === 'allow' && rule.value === '/');
   return isRootDisallowed && !isRootAllowed;
 }
 
@@ -59,5 +59,6 @@ export function sitemapUrls(robots: string): string[] {
   return robots
     .split(/\r?\n/)
     .filter((line) => /^\s*sitemap\s*:/i.test(line))
-    .map((line) => line.replace(/^\s*sitemap\s*:/i, '').trim());
+    .map((line) => line.replace(/^\s*sitemap\s*:/i, '').trim())
+    .filter((url) => url !== '');
 }

@@ -4,7 +4,7 @@ A public page has three readers: a person on a phone, a search engine and an AI 
 
 These rules come from an audit of six cteic sites in December 2026. Each rule names the defect that audit found.
 
-**Build** means `@cteic/site-check` fails the build. **Browser** means a Playwright test at 1280 by 800 and 390 by 844. **Review** means check it yourself before opening the PR.
+**Build** means the `@cteic/site-check` CLI fails when run on the built site. The build command alone does not run it, so add it as its own step. **Browser** means a Playwright test at 1280 by 800 and 390 by 844. **Review** means check it yourself before opening the PR.
 
 ## Head tags
 
@@ -21,42 +21,44 @@ Every page that a search engine may index has all of these. Put them in one layo
 | The `og:image` is 1200 by 630 px, and `twitter:card` is `summary_large_image`                                                                     | A small or relative image is dropped by the preview                        | Build, then review |
 | `<link rel="icon">` on every page, not only the home page                                                                                         | A sub-page showed the browser's blank tab icon                             | Build              |
 | `/favicon.ico` answers as well as the SVG icon                                                                                                    | Crawlers and older browsers ask for it and got 404                         | Review             |
-| JSON-LD that names the organisation or person, the site, and the page's subject                                                                   | An assistant could not tell who makes the product                          | Build              |
+| JSON-LD that names the organisation or person, the site, and the page's subject                                                                   | An assistant could not tell who makes the product                          | Build, then review |
 | `<html lang>` set, with the right language on text in another one                                                                                 | A screen reader read Irish place names with English rules                  | Build              |
 
 Use the schema.org type that fits: `Organization` and `WebSite` on every page, `SoftwareApplication` for a product, `Person` for an author, `Article` or `BlogPosting` for a post, `BreadcrumbList` below the home page. State only facts that the page also shows.
 
 ## Found by search engines and AI assistants
 
-| Rule                                                                                       | The defect it stops                                                              | Checked by |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ---------- |
-| `robots.txt` exists, names the sitemap, and does not shut out the crawlers listed below    | A site with no rule for AI crawlers leaves the answer to the host                | Build      |
-| A sitemap lists every indexable page and nothing else                                      | A private route in the sitemap, or a public page missing from it                 | Build      |
-| The sitemap and `llms.txt` list only URLs that answer 200. A flagged-off route leaves both | Two routes in the sitemap redirected to the home page                            | Review     |
-| Every indexable page has an HTML link from another page                                    | Feature pages were reachable only through the sitemap                            | Review     |
-| A feed or a link is advertised only when it has content                                    | An RSS link pointed at an empty feed                                             | Review     |
-| `/llms.txt` opens with `# Name`, then a one-line summary, then links to the key pages      | An assistant had to guess what the product is from the home page                 | Build      |
-| The words that explain the product are in the HTML the server sends                        | An app shell with an empty `<div id="root">` reads as a blank page               | Review     |
-| Every parent of a real path answers. `/work/krang/` means `/work/` is a page or a redirect | `/work/` returned 404 while the case studies linked back to "All work"           | Build      |
-| The live site answers 200 to `curl -A GPTBot` and `curl -A ClaudeBot`                      | A CDN setting blocked AI crawlers on a site whose `robots.txt` let them in       | Review     |
-| The live `robots.txt` is the same as the file in the repo                                  | A CDN prepended its own block that disallowed GPTBot and ClaudeBot on four sites | Review     |
-| Private, app and API routes stay disallowed, and carry `noindex`                           | A logged-in route in a search result                                             | Review     |
+| Rule                                                                                       | The defect it stops                                                              | Checked by         |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------ |
+| `robots.txt` exists, names the sitemap, and does not shut out the crawlers listed below    | A site with no rule for AI crawlers leaves the answer to the host                | Build              |
+| A sitemap lists every indexable page and nothing else                                      | A private route in the sitemap, or a public page missing from it                 | Build, then review |
+| The sitemap and `llms.txt` list only URLs that answer 200. A flagged-off route leaves both | Two routes in the sitemap redirected to the home page                            | Review             |
+| Every indexable page has an HTML link from another page                                    | Feature pages were reachable only through the sitemap                            | Review             |
+| A feed or a link is advertised only when it has content                                    | An RSS link pointed at an empty feed                                             | Review             |
+| `/llms.txt` opens with `# Name`, then a one-line summary, then links to the key pages      | An assistant had to guess what the product is from the home page                 | Build, then review |
+| The words that explain the product are in the HTML the server sends                        | An app shell with an empty `<div id="root">` reads as a blank page               | Review             |
+| Every parent of a real path answers. `/work/krang/` means `/work/` is a page or a redirect | `/work/` returned 404 while the case studies linked back to "All work"           | Build              |
+| The live site answers 200 to `curl -A GPTBot` and `curl -A ClaudeBot`                      | A CDN setting blocked AI crawlers on a site whose `robots.txt` let them in       | Review             |
+| The live `robots.txt` is the same as the file in the repo                                  | A CDN prepended its own block that disallowed GPTBot and ClaudeBot on four sites | Review             |
+| Private, app and API routes stay disallowed, and carry `noindex`                           | A logged-in route in a search result                                             | Review             |
 
 The crawlers: Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot and Google-Extended. Name them in `robots.txt` even when `*` already allows them. A named group is a decision a reader can see.
+
+"Build, then review" marks a rule the CLI checks only in part. It proves that JSON-LD parses, that a sitemap file exists, that `llms.txt` opens with a heading, and that alt text is not a file name. A reviewer checks what each one says.
 
 To test what a crawler reads, fetch the page with `curl` and search the output for the page's main heading and first paragraph.
 
 ## Structure
 
-| Rule                                                                           | The defect it stops                                                    | Checked by     |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------- |
-| One `<header>`, one `<nav>`, one `<main>` and one `<footer>`, and one `h1`     | A home page built from `<div>` alone, beside a sub-page with landmarks | Build, browser |
-| Every link has an `href` and a name. A skip link is finished or absent         | An empty `<a href="">` sat first in the page                           | Build          |
-| Alt text describes the picture. Never build it from a file name                | `alt` read "after-dashboard-light" after a theme toggle                | Build          |
-| A decorative SVG has `aria-hidden="true"`                                      | A screen reader announced an unnamed graphic                           | Review         |
-| Every page of one site shares its header, logo, footer and main call to action | A product tour had a different logo and no way back to the waitlist    | Review         |
-| The logo links to the home page                                                | A logo that was not a link                                             | Review         |
-| A link either always opens a new tab or never does, for one destination        | The same site opened in a new tab from a button and not from the text  | Review         |
+| Rule                                                                           | The defect it stops                                                    | Checked by         |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ------------------ |
+| One `<header>`, one `<nav>`, one `<main>` and one `<footer>`, and one `h1`     | A home page built from `<div>` alone, beside a sub-page with landmarks | Build, browser     |
+| Every link has an `href` and a name. A skip link is finished or absent         | An empty `<a href="">` sat first in the page                           | Build              |
+| Alt text describes the picture. Never build it from a file name                | `alt` read "after-dashboard-light" after a theme toggle                | Build, then review |
+| A decorative SVG has `aria-hidden="true"`                                      | A screen reader announced an unnamed graphic                           | Review             |
+| Every page of one site shares its header, logo, footer and main call to action | A product tour had a different logo and no way back to the waitlist    | Review             |
+| The logo links to the home page                                                | A logo that was not a link                                             | Review             |
+| A link either always opens a new tab or never does, for one destination        | The same site opened in a new tab from a button and not from the text  | Review             |
 
 ## Layout at 390 px and 1280 px
 
@@ -98,6 +100,7 @@ Check every page at both sizes. A static check cannot see any of these.
 ## Run the checks
 
 ```sh
+pnpm add -D @cteic/site-check
 pnpm build
 pnpm exec site-check
 ```
@@ -106,10 +109,11 @@ Then run the repo's Playwright suite at both sizes, and fetch the deployed previ
 
 ```sh
 curl -s -o /dev/null -w '%{http_code}\n' -A 'GPTBot' https://example.com/
+curl -s -A 'GPTBot' https://example.com/ | grep -c '<h1'
 curl -s -A 'ClaudeBot' https://example.com/ | grep -c '<h1'
 ```
 
-A 403 or a challenge page on the first command is a host setting. The repo cannot fix it. Say so in the PR's Pending section. On Cloudflare the settings are "Block AI bots" and "Managed robots.txt".
+A 403 on the first command is a host setting. So is a count of 0 on the others: a challenge page can answer 200 and hold no heading. The repo cannot fix it. Say so in the PR's Pending section. On Cloudflare the settings are "Block AI bots" and "Managed robots.txt".
 
 ## Before and after the work
 

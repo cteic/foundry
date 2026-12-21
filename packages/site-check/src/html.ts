@@ -35,9 +35,19 @@ export function byTag(nodes: readonly Element[], tag: string): Element[] {
 /** The content of `<meta name="...">` or `<meta property="...">`. */
 export function meta(nodes: readonly Element[], key: string): string | undefined {
   return byTag(nodes, 'meta')
-    .filter((node) => attribute(node, 'name') === key || attribute(node, 'property') === key)
+    .filter(
+      (node) =>
+        attribute(node, 'name')?.toLowerCase() === key || attribute(node, 'property') === key
+    )
     .map((node) => attribute(node, 'content')?.trim())
     .find((content) => content !== undefined && content !== '');
+}
+
+/** The content of every `<meta name="...">` with this name. Names match in any letter case. */
+export function metaAll(nodes: readonly Element[], name: string): string[] {
+  return byTag(nodes, 'meta')
+    .filter((node) => attribute(node, 'name')?.toLowerCase() === name)
+    .map((node) => attribute(node, 'content') ?? '');
 }
 
 export function relTokens(node: Element): string[] {

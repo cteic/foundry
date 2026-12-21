@@ -210,7 +210,75 @@ describe('check', () => {
   });
 });
 
+describe('review fixes', () => {
+  it('counts a redirect page as a served parent path', () => {
+    write('dist/work/index.html', '<meta http-equiv="refresh" content="0;url=/#work" />');
+
+    expect(findings()).toEqual([]);
+  });
+
+  it('still checks a page that only reloads itself', () => {
+    const head = `${fullHead}<meta http-equiv="refresh" content="300" />`;
+    write('dist/index.html', page({ head, body: '<a href=""></a>' }));
+
+    expect(findings().map((finding) => finding.rule)).toEqual(['link-name']);
+  });
+
+  it('reads meta names in any letter case and every robots tag', () => {
+    const bare = '<meta name="VIEWPORT" content="width=device-width" />';
+    const robots =
+      '<meta name="robots" content="nofollow" /><meta name="ROBOTS" content="noindex" />';
+    write('dist/draft.html', page({ title: 'Draft', head: `${bare}${robots}` }));
+
+    expect(findings()).toEqual([]);
+  });
+
+  it('accepts aria-labelledby only when it points at text on the page', () => {
+    const body =
+      '<span id="home">Home</span><a href="/" aria-labelledby="home"></a><a href="/x" aria-labelledby="gone"></a>';
+    write('dist/index.html', page({ body }));
+
+    expect(findings().map((finding) => finding.message)).toEqual([
+      'the link to "/x" has no text or label',
+    ]);
+  });
+
+  it('escapes tags and pipes in the table', () => {
+    write(
+      'dist/a|b.html',
+      page({
+        title: 'Pipe',
+        description: 'A pipe.',
+        head: fullHead.replace('<link rel="canonical" href="https://example.com/" />', ''),
+      })
+    );
+
+    expect(invoke().stdout).toContain(
+      '| `/a\\|b` | canonical | missing &lt;link rel="canonical"&gt; |'
+    );
+  });
+});
+
 describe('blockedCrawlers', () => {
+  it('keeps a list of agents together across a comment and a blank line', () => {
+    const robots = 'User-agent: Googlebot\n# and one more\n\nUser-agent: ExampleBot\nDisallow: /\n';
+
+    expect(blockedCrawlers(robots)).toEqual(['Googlebot']);
+  });
+
+  it('combines every group that names the crawler', () => {
+    const robots =
+      'User-agent: Googlebot\nDisallow: /private/\n\nUser-agent: Googlebot\nDisallow: /\n';
+
+    expect(blockedCrawlers(robots)).toEqual(['Googlebot']);
+  });
+
+  it('treats a Sitemap line with no URL as no sitemap', () => {
+    write('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap:\n');
+
+    expect(findings().map((finding) => finding.message)).toEqual(['robots.txt names no sitemap']);
+  });
+
   it('names the AI crawlers that a group shuts out', () => {
     const robots =
       'User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n';
