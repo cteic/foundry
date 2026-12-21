@@ -133,13 +133,14 @@ Foundry's CI runs `pnpm test:template` on every pull request. It packs this comm
 
 ### Shared, not copied
 
-Three pieces that every product would otherwise copy live in Foundry, so a fix lands once.
+Four pieces that every product would otherwise copy live in Foundry, so a fix lands once.
 
-| Piece                                | What it does                                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `@cteic/page-weight`                 | CLI that measures each page's gzipped HTML, CSS and JS against a budget, for `bundle-size.yml` |
-| `.github/workflows/pages-deploy.yml` | Builds and deploys to Cloudflare Pages, and outputs the deploy's URL for `lighthouse.yml`      |
-| `@cteic/playwright-config/a11y`      | `expectNoA11yViolations(page)`: axe with the WCAG 2.2 AA tags, one line per violated rule      |
+| Piece                                | What it does                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `@cteic/page-weight`                 | CLI that measures each page's gzipped HTML, CSS and JS against a budget, for `bundle-size.yml`                      |
+| `@cteic/site-check`                  | CLI that fails a static build on missing discovery tags, unnamed links, 404 parent routes and a closed `robots.txt` |
+| `.github/workflows/pages-deploy.yml` | Builds and deploys to Cloudflare Pages, and outputs the deploy's URL for `lighthouse.yml`                           |
+| `@cteic/playwright-config/a11y`      | `expectNoA11yViolations(page)`: axe with the WCAG 2.2 AA tags, one line per violated rule                           |
 
 ## Deploy to production
 

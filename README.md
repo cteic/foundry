@@ -212,6 +212,10 @@ Guard rails for MCP servers, with no runtime dependencies. A tool result's summa
 
 CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
 
+### `@cteic/site-check`
+
+CLI that fails a static build on defects that hide a site from search engines and AI assistants. It checks head tags, link names, alt text and parent routes. It also checks `robots.txt`, the sitemap and `llms.txt`. See [packages/site-check/README.md](packages/site-check/README.md).
+
 ### `@cteic/posthog`
 
 Privacy-first PostHog options for web (`@cteic/posthog/web`) and React Native (`@cteic/posthog/react-native`), plus path masking for pageviews and a typed `track` helper. Autocapture and session replay are off, and each app names its region. See [packages/posthog/README.md](packages/posthog/README.md).
