@@ -113,7 +113,7 @@ curl -s -A 'GPTBot' https://example.com/ | grep -c '<h1'
 curl -s -A 'ClaudeBot' https://example.com/ | grep -c '<h1'
 ```
 
-A 403 on the first command is a host setting. So is a count of 0 on the others: a challenge page can answer 200 and hold no heading. The repo cannot fix it. Say so in the PR's Pending section. On Cloudflare the settings are "Block AI bots" and "Managed robots.txt".
+A 403 on the first command is a host setting. A count of 0 on the other two is the same setting. A challenge page can answer 200 and hold no heading. The repo cannot fix it. Say so in the PR's Pending section. On Cloudflare the settings are "Block AI bots" and "Managed robots.txt".
 
 ## Before and after the work
 
