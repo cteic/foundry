@@ -2,4 +2,4 @@
 '@cteic/site-check': major
 ---
 
-Add `@cteic/site-check`, a CLI that fails a static build on missing search and AI discovery tags, unnamed links, file-name alt text, 404 parent routes, and a missing or closed `robots.txt`, sitemap or `llms.txt`.
+Add `@cteic/site-check`, a CLI that fails a static build on defects that hide a site from search and AI crawlers. It checks discovery tags, link names, alt text, parent routes, `robots.txt`, the sitemap and `llms.txt`.
