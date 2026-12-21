@@ -214,7 +214,7 @@ CLI that measures the gzipped HTML, CSS and JS of every page in a static build a
 
 ### `@cteic/site-check`
 
-CLI that fails a static build on defects that hide a site from search engines and AI assistants: missing head tags, unnamed links, file-name alt text, 404 parent routes, and a missing or closed `robots.txt`, sitemap or `llms.txt`. [agents/web-pages.md](agents/web-pages.md) holds the rules. See [packages/site-check/README.md](packages/site-check/README.md).
+CLI that fails a static build on defects that hide a site from search engines and AI assistants. It checks head tags, link names, alt text and parent routes. It also checks `robots.txt`, the sitemap and `llms.txt`. See [packages/site-check/README.md](packages/site-check/README.md).
 
 ### `@cteic/posthog`
 

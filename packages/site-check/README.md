@@ -1,8 +1,6 @@
 # @cteic/site-check
 
-CLI that reads a static build and fails on defects that hide a site from search engines and AI assistants, or that a reviewer misses by eye. It needs no browser and no network.
-
-[agents/web-pages.md](https://github.com/cteic/foundry/blob/dev/agents/web-pages.md) holds the full rules for a public page. This package checks the ones a build can prove.
+CLI that reads a static build and fails on defects that hide a site from search engines and AI assistants. It also catches defects a reviewer misses by eye. It needs no browser and no network.
 
 ## Use
 
@@ -72,7 +70,7 @@ The required crawlers are Googlebot, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-Use
 ## Limits
 
 - It reads files, so it cannot see a host setting. A CDN rule that blocks AI crawlers still returns 403 on a build that passes. Check the live site with `curl -A GPTBot`.
-- It cannot see layout. Clipped code blocks, text behind a menu and collapsed spaces need the browser checks in [agents/web-pages.md](https://github.com/cteic/foundry/blob/dev/agents/web-pages.md).
+- It cannot see layout. Clipped code blocks, text behind a menu and collapsed spaces need a browser test at phone and desktop widths.
 - It checks a static build. For a server-rendered app, run it on the prerendered public pages, or apply the rules by hand.
 
 ## In code
