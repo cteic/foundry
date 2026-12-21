@@ -87,8 +87,16 @@ function imageAlt(nodes: readonly Element[]): string[] {
   });
 }
 
+function shareUrl(nodes: readonly Element[]): string[] {
+  const url = meta(nodes, 'og:url');
+  const page = canonical(nodes);
+  if (url === undefined || page === undefined || url === page) return [];
+  return [`og:url "${url}" is not the canonical "${page}"`];
+}
+
 function openGraph(nodes: readonly Element[]): string[] {
   return [
+    ...shareUrl(nodes),
     ...['og:title', 'og:description', 'og:type'].flatMap((key) => requireMeta(nodes, key)),
     ...requireAbsolute('og:url', meta(nodes, 'og:url')),
     ...requireAbsolute('og:image', meta(nodes, 'og:image')),

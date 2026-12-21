@@ -123,6 +123,21 @@ describe('check', () => {
     ]);
   });
 
+  it("reports a page that shares under another page's URL", () => {
+    const head = fullHead.replace(
+      'rel="canonical" href="https://example.com/"',
+      'rel="canonical" href="https://example.com/work/krang/"'
+    );
+    write(
+      'dist/work/krang/index.html',
+      page({ title: 'Krang', description: 'A case study.', head })
+    );
+
+    expect(findings().map((finding) => finding.message)).toEqual([
+      'og:url "https://example.com/" is not the canonical "https://example.com/work/krang/"',
+    ]);
+  });
+
   it('reports a link with an empty href and a link with no name', () => {
     write('dist/index.html', page({ body: '<a href=""></a><a href="/x"><svg></svg></a>' }));
 
