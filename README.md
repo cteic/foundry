@@ -174,7 +174,7 @@ Local hooks that catch a failure before CI does. CI stays the authority: `git co
 | pre-commit | `eslint --fix`, then `prettier --write`, on staged files only, and re-stages the fixes. Never on `pnpm-lock.yaml` |
 | pre-push   | `typecheck` in each package the push changes and each package that depends on one. Never the workspace root       |
 
-On a one-package change in foundry, pre-commit takes about 1.6 seconds and pre-push about 0.6 seconds.
+On a one-package change in foundry, pre-commit takes about 1.6 seconds. Foundry's own pre-push builds every package first, so it takes 10 to 16 seconds. Its packages import each other's built output, and a checkout that was never built fails the typecheck otherwise.
 
 ```sh
 pnpm add -D lefthook @cteic/lefthook-config
