@@ -8,6 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { defaultLightTheme } from '@cteic/tokens';
 
 import { Link, type LinkProps } from './link.js';
+import { PlatformProvider } from './platform.js';
 import { TestProvider } from './test-provider.js';
 
 function renderLink(props: Partial<LinkProps> = {}) {
@@ -67,4 +68,20 @@ it('runs onPress when clicked', async () => {
   await user.click(link);
 
   expect(onPress).toHaveBeenCalledOnce();
+});
+
+it('leaves the browser to follow the anchor on the web, and never calls the provider', async () => {
+  const user = userEvent.setup();
+  const openLink = vi.fn();
+  render(
+    <TestProvider>
+      <PlatformProvider openLink={openLink}>
+        <Link href="#pricing">See pricing</Link>
+      </PlatformProvider>
+    </TestProvider>
+  );
+
+  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+
+  expect(openLink).not.toHaveBeenCalled();
 });
