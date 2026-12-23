@@ -67,8 +67,30 @@ jobs:
           gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref changeset-release/dev
           gh workflow run pr-clean-self.yml --repo "$GITHUB_REPOSITORY" --ref changeset-release/dev
 
+  # The tests run every dev dependency, so they run in a job that cannot mint
+  # the npm token or push.
+  test:
+    name: Test before publishing
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
   publish:
     name: Publish to npm
+    needs: test
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -85,7 +107,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm build
       - name: Set git identity
         run: |
           git config user.name "Pete Watters"
