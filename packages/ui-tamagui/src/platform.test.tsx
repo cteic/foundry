@@ -3,39 +3,49 @@ import './test-setup.js';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { expect, it } from 'vitest';
 
 import { PlatformProvider, useOpenLink } from './platform.js';
 import { TestProvider } from './test-provider.js';
+
+const DOCS = 'https://example.com/docs';
 
 function OpenDocs() {
   const openLink = useOpenLink();
   return (
     <button
       type="button"
+      disabled={openLink === undefined}
       onClick={() => {
-        openLink?.('https://example.com/docs');
+        openLink?.(DOCS);
       }}
     >
-      {openLink === undefined ? 'No opener' : 'Open docs'}
+      Open docs
     </button>
+  );
+}
+
+/** An app whose opener shows the destination it was given, as a browser would show the page. */
+function AppWithOpener() {
+  const [opened, setOpened] = useState('');
+  return (
+    <TestProvider>
+      <PlatformProvider openLink={setOpened}>
+        <OpenDocs />
+      </PlatformProvider>
+      <output aria-label="Opened destination">{opened}</output>
+    </TestProvider>
   );
 }
 
 it('gives components the link opener the app passes', async () => {
   const user = userEvent.setup();
-  const openLink = vi.fn();
-  render(
-    <TestProvider>
-      <PlatformProvider openLink={openLink}>
-        <OpenDocs />
-      </PlatformProvider>
-    </TestProvider>
-  );
+  render(<AppWithOpener />);
 
   await user.click(screen.getByRole('button', { name: 'Open docs' }));
 
-  expect(openLink).toHaveBeenCalledExactlyOnceWith('https://example.com/docs');
+  expect(screen.getByLabelText('Opened destination')).toHaveTextContent(DOCS);
 });
 
 it('gives no link opener inside a provider with none', () => {
@@ -47,11 +57,11 @@ it('gives no link opener inside a provider with none', () => {
     </TestProvider>
   );
 
-  expect(screen.getByRole('button', { name: 'No opener' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Open docs' })).toBeDisabled();
 });
 
 it('gives no link opener outside a provider', () => {
   render(<OpenDocs />);
 
-  expect(screen.getByRole('button', { name: 'No opener' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Open docs' })).toBeDisabled();
 });
