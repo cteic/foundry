@@ -66,6 +66,14 @@ export {
   type TableProps,
 } from './table.js';
 export {
+  TabBar,
+  TabBarItem,
+  type TabBarButtonItemProps,
+  type TabBarItemProps,
+  type TabBarLinkItemProps,
+  type TabBarProps,
+} from './tab-bar.js';
+export {
   Tab,
   TabList,
   TabPanel,
