@@ -107,3 +107,10 @@ test('the check skips bots and dev to main release PRs', () => {
   assert.match(job.if, /pull_request\.user\.type != 'Bot'/);
   assert.match(job.if, /head\.ref == 'dev' && .*base\.ref == 'main'/);
 });
+
+test('only a same-repo dev to main PR skips the job', () => {
+  assert.match(
+    job.if,
+    /github\.event\.pull_request\.head\.repo\.full_name == github\.repository &&\s+github\.event\.pull_request\.head\.ref == 'dev'/
+  );
+});
