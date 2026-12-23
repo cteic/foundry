@@ -316,6 +316,28 @@ jobs:
         with:
           name: pr-screenshots
           path: ${{ github.workspace }}/pr-screenshots
+      # The artifact comes from the job that runs PR code, so the filter that
+      # job applied is not trusted here. Only regular PNG and GIF files with
+      # plain names under before and after go on to the branch and the comment.
+      - name: Keep only images with plain names
+        run: |
+          set -euo pipefail
+          raw="$RUNNER_TEMP/pr-screenshots-artifact"
+          mv "$OUT" "$raw"
+          mkdir -p "$OUT/before" "$OUT/after"
+          for side in before after; do
+            [ -d "$raw/$side" ] && [ ! -L "$raw/$side" ] || continue
+            while IFS= read -r -d '' file; do
+              rel="${file#"$raw/$side"/}"
+              if [[ ! "$rel" =~ ^[A-Za-z0-9._@/-]+\.([Pp][Nn][Gg]|[Gg][Ii][Ff])$ || "$rel" == *..* ]]; then
+                echo "::warning::Dropped a file from the artifact: its name is not a plain PNG or GIF name."
+                continue
+              fi
+              mkdir -p "$OUT/$side/$(dirname "$rel")"
+              cp "$file" "$OUT/$side/$rel"
+            done < <(find "$raw/$side" -type f -print0)
+          done
+          rm -rf "$raw"
       - name: Push the images to the pr-screenshots branch
         env:
           GH_TOKEN: ${{ github.token }}
