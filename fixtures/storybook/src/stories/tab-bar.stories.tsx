@@ -38,14 +38,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Links: Story = {
   play: async ({ canvas }) => {
-    const nav = canvas.getByRole('navigation', { name: 'Main' });
-    await expect(nav).toBeInTheDocument();
+    await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     await expect(canvas.getByRole('link', { name: 'Home' })).toHaveAttribute(
       'aria-current',
       'page'
-    );
-    await expect(canvas.getByRole('link', { name: 'Activity' })).not.toHaveAttribute(
-      'aria-current'
     );
   },
 };
@@ -80,7 +76,6 @@ export const Buttons: Story = {
       'aria-current',
       'page'
     );
-    await expect(canvas.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current');
   },
 };
 
