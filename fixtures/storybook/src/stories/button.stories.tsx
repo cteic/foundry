@@ -8,7 +8,10 @@ const meta = {
   component: Button,
   args: { children: 'Save changes', onPress: fn() },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['primary', 'secondary', 'ghost', 'danger'] },
+    variant: {
+      control: 'inline-radio',
+      options: ['primary', 'secondary', 'ghost', 'quiet', 'danger'],
+    },
     size: { control: 'inline-radio', options: ['sm', 'md'] },
   },
 } satisfies Meta<typeof Button>;
@@ -28,6 +31,8 @@ export const Primary: Story = {
 export const Secondary: Story = { args: { variant: 'secondary' } };
 
 export const Ghost: Story = { args: { variant: 'ghost' } };
+
+export const Quiet: Story = { args: { variant: 'quiet', children: 'Skip for now' } };
 
 export const Danger: Story = { args: { variant: 'danger', children: 'Delete account' } };
 
@@ -70,6 +75,7 @@ export const AllVariants: Story = {
           <Button {...args} size={size} variant="primary">{`Primary ${size}`}</Button>
           <Button {...args} size={size} variant="secondary">{`Secondary ${size}`}</Button>
           <Button {...args} size={size} variant="ghost">{`Ghost ${size}`}</Button>
+          <Button {...args} size={size} variant="quiet">{`Quiet ${size}`}</Button>
           <Button {...args} size={size} variant="danger">{`Danger ${size}`}</Button>
           <Button {...args} size={size} disabled>{`Disabled ${size}`}</Button>
         </Stack>

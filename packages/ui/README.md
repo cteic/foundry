@@ -38,6 +38,8 @@ import '@cteic/ui/styles.css';
 
 Every colour, space, radius and font is a custom property named `--cteic-*`, defined on `:root`.
 
+The default colours are the indigo light and dark themes of `@cteic/tokens`, built on Radix Colors: indigo for the accent and slate for the greys. A hex in the Foundry Figma library is the same hex here. The primary colour is `#3e63dd` in light and `#9eb1ff` in dark.
+
 | Want                                                       | Do this                                                                                       |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Follow the operating system                                | Nothing. Dark tokens apply under `prefers-color-scheme: dark`                                 |
@@ -75,7 +77,7 @@ Class names all start with `cteic-`, so they do not clash with your own.
 
 ## Use the tokens in a Tamagui app
 
-`src/tokens.ts` is the single source for every colour (light and dark), space, radius, font size, font stack and duration. `styles.css` declares the same values, and `src/tokens.test.ts` fails if the two drift apart. The contrast checks run against `tokens.ts`.
+`src/tokens.ts` is the single source for every colour (light and dark), space, radius, font size, font stack and duration. `styles.css` declares the same values, and `src/tokens.test.ts` fails if the two drift apart. The same test fails if a colour differs from the default indigo themes of `@cteic/tokens`. That package is a development dependency only, so `@cteic/ui` still installs nothing beyond React. The contrast checks run against `tokens.ts`.
 
 `@cteic/ui/tokens` exports the tokens as plain typed data with no React and no Tamagui dependency. Lengths are numbers in pixels, colours are hex strings and themes are flat objects, the shapes Tamagui's `createTokens` and `createTamagui` take:
 
