@@ -69,7 +69,7 @@ const ButtonLabel = styled(Text, {
       md: { fontSize: 'md' },
     },
     disabled: {
-      true: { color: 'textMuted' },
+      true: { color: { default: 'textMuted', 'group-hover/button': 'textMuted' } },
     },
   } as const,
 });

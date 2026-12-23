@@ -26,11 +26,12 @@ function renderButton(props: Partial<ButtonProps> = {}) {
   return { onPress, user };
 }
 
-function ExportCounter() {
+function ExportCounter({ variant }: Pick<ButtonProps, 'variant'>) {
   const [exports, setExports] = useState(0);
   return (
     <>
       <Button
+        variant={variant}
         onPress={() => {
           setExports((count) => count + 1);
         }}
@@ -42,11 +43,11 @@ function ExportCounter() {
   );
 }
 
-function renderCounter() {
+function renderCounter(variant?: ButtonProps['variant']) {
   const user = userEvent.setup();
   render(
     <TestProvider>
-      <ExportCounter />
+      <ExportCounter variant={variant} />
     </TestProvider>
   );
   return { user };
@@ -126,11 +127,38 @@ it('shows a quiet button as a muted label with no fill', () => {
 });
 
 it('still runs the action of a quiet button', async () => {
-  const { onPress, user } = renderButton({ variant: 'quiet' });
+  const { user } = renderCounter('quiet');
 
   await user.click(screen.getByRole('button', { name: 'Export' }));
 
-  expect(onPress).toHaveBeenCalledOnce();
+  expect(screen.getByRole('status')).toHaveTextContent('Exported 1 times');
+});
+
+/** The colours a hover on the button gives this label, read from the page's style rules. */
+function hoverColors(label: HTMLElement): string[] {
+  const rules = Array.from(document.styleSheets)
+    .flatMap((sheet) => Array.from(sheet.cssRules))
+    .flatMap((rule) => (rule instanceof CSSMediaRule ? Array.from(rule.cssRules) : [rule]));
+  return rules.flatMap((rule) => {
+    const isHoverRule = rule instanceof CSSStyleRule && rule.selectorText.includes(':hover');
+    const isForLabel =
+      isHoverRule && Array.from(label.classList).some((name) => rule.selectorText.includes(name));
+    return isForLabel && rule.style.color !== '' ? [rule.style.color] : [];
+  });
+}
+
+it('gives the quiet label the text colour on hover, and keeps a disabled one muted', () => {
+  render(
+    <TestProvider>
+      <Button variant="quiet">Skip</Button>
+      <Button variant="quiet" disabled>
+        Export
+      </Button>
+    </TestProvider>
+  );
+
+  expect(hoverColors(screen.getByText('Skip'))).toEqual(['var(--text)']);
+  expect(hoverColors(screen.getByText('Export'))).toEqual(['var(--textMuted)']);
 });
 
 it('shows a disabled quiet button with the dashed outline of every disabled button', () => {
