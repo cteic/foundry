@@ -101,7 +101,9 @@ jobs:
             github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
         run: |
           printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          args=(--base "origin/$BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md")
+          # The config comes from the base branch. A PR that edits .pr-clean.json
+          # (skip, allowAuthors, ignore) cannot change the rules it is checked by.
+          args=(--base "origin/$BASE_REF" --config-ref "origin/$BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md")
           while IFS= read -r author; do
             if [[ -n "${author//[[:space:]]/}" ]]; then
               args+=(--allow-author "$author")
@@ -135,4 +137,4 @@ jobs:
         working-directory: repo
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-        run: node "$GITHUB_WORKSPACE/foundry/packages/pr-clean/src/vale-cli.ts" --base "origin/$BASE_REF"
+        run: node "$GITHUB_WORKSPACE/foundry/packages/pr-clean/src/vale-cli.ts" --base "origin/$BASE_REF" --config-ref "origin/$BASE_REF"

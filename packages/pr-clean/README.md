@@ -158,6 +158,7 @@ When `pr-clean` checks the repo that holds its own source, it skips its own `src
 | `--allow-author <author>`  | none                     | Allowed `Name <email>`. Repeatable. Adds to the config list           |
 | `--skip <rule>`            | none                     | Turn a rule off. Repeatable                                           |
 | `--pr-body-file <path>`    | none                     | Also check the PR body in this file                                   |
+| `--config-ref <ref>`       | none                     | Read the config from this git ref, not the working tree               |
 | `--ignore <glob>`          | none                     | Skip matching paths in `attribution` and `em-dash`. Repeatable        |
 | `--em-dash-files <glob>`   | `*.md`, `*.mdx`, `*.txt` | Files the `em-dash` rule reads. Repeatable. `'*'` checks code as well |
 | `--claude-settings`        | off                      | Also run the `claude-settings` rule                                   |
@@ -196,6 +197,8 @@ Put defaults in `.pr-clean.json` at the repo root, or under a `pr-clean` key in 
   "maxSentenceWords": 25
 }
 ```
+
+The config can turn rules off, so a pull request must not choose its own. In CI pass `--config-ref` with the base branch, for example `--config-ref origin/dev`. `pr-clean` then reads `.pr-clean.json` or the `package.json` key from that ref and ignores the copy on the branch. A change to the config takes effect once it merges. `pr-clean-vale` takes the same flag.
 
 ## JSON report
 
@@ -279,5 +282,5 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          pnpm exec pr-clean --base "origin/$BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md"
+          pnpm exec pr-clean --base "origin/$BASE_REF" --config-ref "origin/$BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md"
 ```

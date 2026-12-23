@@ -419,7 +419,7 @@ jobs:
 | `prose`           | `false` | Fail filler, hedges and long sentences in changed prose       |
 | `vale`            | `false` | Run Vale with the shared config on added prose lines          |
 
-A repo's `.pr-clean.json` still applies: its `allowAuthors` add to the defaults, and its `ignore` globs skip files.
+A repo's `.pr-clean.json` still applies: its `allowAuthors` add to the defaults, and its `ignore` globs skip files. The workflow reads that file from the PR's base branch, not from the PR. A PR that edits `skip`, `allowAuthors` or `ignore` is still checked by the rules on the base, and the edit takes effect once it merges.
 
 #### Prose
 

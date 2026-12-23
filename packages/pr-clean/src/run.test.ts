@@ -207,6 +207,57 @@ describe('pr-clean in a real repository', () => {
     expect(prClean().code).toBe(1);
   });
 
+  it('reads the config from --config-ref, so a branch cannot switch off its own check', () => {
+    write('.pr-clean.json', JSON.stringify({ skip: ['author'], allowAuthors: [owner] }));
+    write('package.json', JSON.stringify({ 'pr-clean': { skip: ['author'] } }));
+    write('src/b.ts', 'export const b = 2;\n');
+    commitAll('feat: add b', tool);
+
+    const fromHead = prClean('--base', 'main', '--json');
+    expect(fromHead.code).toBe(0);
+    expect(statuses(jsonReport(fromHead))).toMatchObject({ author: 'skipped' });
+
+    const fromBase = prClean('--base', 'main', '--config-ref', 'main', '--allow-author', owner);
+    expect(fromBase.code).toBe(1);
+    expect(fromBase.stdout).toContain('Some Tool <tool@example.com>');
+  });
+
+  it('applies the config the base branch holds with --config-ref', () => {
+    git(ada, 'switch', '--quiet', 'main');
+    write('.pr-clean.json', JSON.stringify({ allowAuthors: [owner], ignore: ['CHANGELOG.md'] }));
+    commitAll('chore: add the pr-clean config');
+    git(ada, 'switch', '--quiet', '--create', 'feat/log');
+    write('CHANGELOG.md', `Generated ${emDash} text.\n`);
+    write('.pr-clean.json', JSON.stringify({ skip: ['em-dash'] }));
+    commitAll('docs: add the changelog');
+
+    expect(prClean('--base', 'main', '--config-ref', 'main').code).toBe(0);
+
+    rmSync(join(repo, '.pr-clean.json'));
+    git(ada, 'switch', '--quiet', 'main');
+    git(ada, 'rm', '--quiet', '.pr-clean.json');
+    write('package.json', JSON.stringify({ 'pr-clean': { allowAuthors: [owner] } }));
+    commitAll('chore: move the config');
+    git(ada, 'switch', '--quiet', '--create', 'feat/notes');
+    write('NOTES.md', `A note ${emDash} with an em dash.\n`);
+    write('.pr-clean.json', JSON.stringify({ skip: ['em-dash'] }));
+    commitAll('docs: add notes');
+
+    expect(prClean('--base', 'main', '--config-ref', 'main').code).toBe(1);
+  });
+
+  it('exits 2 when the config ref is missing or its config is not JSON', () => {
+    const missing = prClean('--base', 'main', '--config-ref', 'nope', '--allow-author', owner);
+    expect(missing.code).toBe(2);
+    expect(missing.stderr).toContain('Cannot find the config ref "nope"');
+
+    write('.pr-clean.json', '{');
+    commitAll('chore: break the config');
+    const broken = prClean('--base', 'main', '--config-ref', 'HEAD', '--allow-author', owner);
+    expect(broken.code).toBe(2);
+    expect(broken.stderr).toContain('Cannot read .pr-clean.json at HEAD');
+  });
+
   it('exits 2 with no allowed author, an unknown rule, a missing base or a missing body file', () => {
     expect(prClean('--base', 'main').stderr).toContain('The author rule needs an allowed list');
     expect(prClean('--base', 'main').code).toBe(2);
