@@ -5,6 +5,8 @@ import { VisuallyHidden } from './visually-hidden.js';
 
 export type Announce = (message: string) => void;
 export type CopyText = (text: string) => Promise<void>;
+/** Opens a destination on native. It gets the `href` of the link or item that was pressed. */
+export type OpenLink = (href: string) => void;
 
 export interface SelectOption {
   value: string;
@@ -25,6 +27,7 @@ export type PickOption = (request: PickOptionRequest) => Promise<string | undefi
 const AnnouncerContext = createContext<Announce | undefined>(undefined);
 const CopyTextContext = createContext<CopyText | undefined>(undefined);
 const PickOptionContext = createContext<PickOption | undefined>(undefined);
+const OpenLinkContext = createContext<OpenLink | undefined>(undefined);
 
 interface Announcement {
   message: string;
@@ -46,6 +49,12 @@ export interface PlatformProviderProps {
    * always uses the browser's own select.
    */
   pickOption?: PickOption | undefined;
+  /**
+   * Opens the `href` of a pressed link on native, where nothing follows an `href`. Pass a function
+   * that calls `Linking.openURL` from React Native, or the app router's `push`. The web needs
+   * nothing: the browser follows the anchor.
+   */
+  openLink?: OpenLink | undefined;
 }
 
 /**
@@ -58,6 +67,7 @@ export function PlatformProvider({
   announce,
   copyText,
   pickOption,
+  openLink,
 }: PlatformProviderProps) {
   const [announcement, setAnnouncement] = useState<Announcement>({ message: '', count: 0 });
 
@@ -68,7 +78,9 @@ export function PlatformProvider({
   return (
     <AnnouncerContext value={isWeb ? announceOnWeb : announce}>
       <CopyTextContext value={copyText}>
-        <PickOptionContext value={pickOption}>{children}</PickOptionContext>
+        <PickOptionContext value={pickOption}>
+          <OpenLinkContext value={openLink}>{children}</OpenLinkContext>
+        </PickOptionContext>
         {isWeb && (
           <VisuallyHidden role="status" aria-live="polite" aria-atomic>
             {/* A new key replaces the node, so the same message twice is announced twice. */}
@@ -98,4 +110,9 @@ export function useCopyText(): CopyText {
 /** The native picker from the nearest `PlatformProvider`, or undefined when the app gives none. */
 export function usePickOption(): PickOption | undefined {
   return use(PickOptionContext);
+}
+
+/** The link opener from the nearest `PlatformProvider`, or undefined when the app gives none. */
+export function useOpenLink(): OpenLink | undefined {
+  return use(OpenLinkContext);
 }
