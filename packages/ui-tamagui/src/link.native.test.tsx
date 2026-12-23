@@ -4,6 +4,7 @@ import './test-setup.js';
 import type * as TamaguiCore from '@tamagui/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Link } from './link.js';
@@ -30,23 +31,31 @@ it('keeps the link role and its name, and leaves the anchor attributes off', () 
   expect(link).not.toHaveAttribute('rel');
 });
 
-it('opens its destination through onPress, since React Native follows no href', async () => {
-  const user = userEvent.setup();
-  const open = vi.fn();
-  render(
+const PRICING = 'https://example.com/pricing';
+
+/** An app that opens the link itself, and shows where it went. */
+function AppThatOpens() {
+  const [opened, setOpened] = useState('');
+  return (
     <TestProvider>
       <Link
-        href="https://example.com/pricing"
+        href={PRICING}
         onPress={() => {
-          open('https://example.com/pricing');
+          setOpened(PRICING);
         }}
       >
         See pricing
       </Link>
+      <output aria-label="Opened destination">{opened}</output>
     </TestProvider>
   );
+}
+
+it('opens its destination through onPress, since React Native follows no href', async () => {
+  const user = userEvent.setup();
+  render(<AppThatOpens />);
 
   await user.click(screen.getByRole('link', { name: 'See pricing' }));
 
-  expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/pricing');
+  expect(screen.getByLabelText('Opened destination')).toHaveTextContent(PRICING);
 });

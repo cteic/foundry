@@ -3,7 +3,8 @@ import './test-setup.js';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { expect, it } from 'vitest';
 
 import { defaultLightTheme } from '@cteic/tokens';
 
@@ -57,14 +58,28 @@ it('shows the link colour and an underline, so it does not rely on colour alone'
   expect(style.textDecorationLine).toBe('underline');
 });
 
+function PressCounter() {
+  const [presses, setPresses] = useState(0);
+  return (
+    <TestProvider>
+      <Link
+        href="#pricing"
+        onPress={() => {
+          setPresses((count) => count + 1);
+        }}
+      >
+        See pricing
+      </Link>
+      <output aria-label="Presses">{String(presses)}</output>
+    </TestProvider>
+  );
+}
+
 it('runs onPress when clicked', async () => {
-  const onPress = vi.fn();
-  const { user, link } = renderLink({ onPress });
-  link.addEventListener('click', (event) => {
-    event.preventDefault();
-  });
+  const user = userEvent.setup();
+  render(<PressCounter />);
 
-  await user.click(link);
+  await user.click(screen.getByRole('link', { name: 'See pricing' }));
 
-  expect(onPress).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText('Presses')).toHaveTextContent('1');
 });
