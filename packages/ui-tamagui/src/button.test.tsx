@@ -6,6 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
+import { defaultLightTheme } from '@cteic/tokens';
+
 import { Button, type ButtonProps } from './button.js';
 import { TestProvider } from './test-provider.js';
 
@@ -105,4 +107,36 @@ it('shows a disabled button with a dashed outline over a clear border, which And
   expect(style.outlineStyle).toBe('dashed');
   expect(style.outlineWidth).toBe('1px');
   expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+});
+
+function toRgb(hex: string): string {
+  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+  return `rgb(${channels.join(', ')})`;
+}
+
+it('shows a quiet button as a muted label with no fill', () => {
+  renderButton({ variant: 'quiet' });
+
+  expect(getComputedStyle(screen.getByRole('button', { name: 'Export' })).backgroundColor).toBe(
+    'rgba(0, 0, 0, 0)'
+  );
+  expect(getComputedStyle(screen.getByText('Export')).color).toBe(
+    toRgb(defaultLightTheme.colors.textMuted)
+  );
+});
+
+it('still runs the action of a quiet button', async () => {
+  const { onPress, user } = renderButton({ variant: 'quiet' });
+
+  await user.click(screen.getByRole('button', { name: 'Export' }));
+
+  expect(onPress).toHaveBeenCalledOnce();
+});
+
+it('shows a disabled quiet button with the dashed outline of every disabled button', () => {
+  renderButton({ variant: 'quiet', disabled: true });
+
+  const button = screen.getByRole('button', { name: 'Export' });
+  expect(button).toBeDisabled();
+  expect(getComputedStyle(button).outlineStyle).toBe('dashed');
 });

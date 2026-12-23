@@ -7,6 +7,7 @@ const ButtonFrame = styled(View, {
   name: 'Button',
   render: 'button',
   role: 'button',
+  group: 'button',
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: 'center',
@@ -30,6 +31,7 @@ const ButtonFrame = styled(View, {
         borderColor: 'borderStrong',
       },
       ghost: { backgroundColor: { default: 'transparent', hover: 'secondary' } },
+      quiet: { backgroundColor: 'transparent' },
       danger: { backgroundColor: { default: 'danger', hover: 'dangerHover' } },
     },
     size: {
@@ -59,6 +61,7 @@ const ButtonLabel = styled(Text, {
       primary: { color: 'onPrimary' },
       secondary: { color: 'onSecondary' },
       ghost: { color: 'text' },
+      quiet: { color: { default: 'textMuted', 'group-hover/button': 'text' } },
       danger: { color: 'onDanger' },
     },
     size: {
@@ -77,7 +80,7 @@ const ButtonLabel = styled(Text, {
  */
 const webButtonAttributes: object = { type: 'button' };
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger';
 export type ButtonSize = 'sm' | 'md';
 
 type ButtonFrameProps = GetProps<typeof ButtonFrame>;
