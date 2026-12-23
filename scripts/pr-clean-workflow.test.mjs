@@ -116,3 +116,10 @@ test('Vale reads the config from the base branch too', () => {
   const vale = job.steps.find(({ name }) => name === 'Run Vale on the added prose lines');
   assert.match(vale.run, /--config-ref "origin\/\$BASE_REF"/);
 });
+
+test('only a same-repo dev to main PR skips the job', () => {
+  assert.match(
+    job.if,
+    /github\.event\.pull_request\.head\.repo\.full_name == github\.repository &&\s+github\.event\.pull_request\.head\.ref == 'dev'/
+  );
+});
