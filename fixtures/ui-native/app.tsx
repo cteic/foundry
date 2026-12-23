@@ -1,6 +1,6 @@
 import { createAnimations } from '@tamagui/animations-react-native';
 import { TamaguiProvider } from '@tamagui/core';
-import { AccessibilityInfo, ActionSheetIOS, Platform, ScrollView } from 'react-native';
+import { AccessibilityInfo, ActionSheetIOS, Linking, Platform, ScrollView } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Demo } from '@cteic/fixture-ui-demo/demo';
@@ -10,6 +10,11 @@ const config = createUiConfig({ animations: createAnimations({}) });
 
 function announce(message: string) {
   AccessibilityInfo.announceForAccessibility(message);
+}
+
+/** Hands the destination to the system, which opens a browser or the app that owns the link. */
+function openLink(href: string) {
+  void Linking.openURL(href);
 }
 
 /** The iOS action sheet, built into React Native. Android falls back to the field's own list. */
@@ -31,6 +36,7 @@ export function App() {
       <TamaguiProvider config={config} defaultTheme="light">
         <PlatformProvider
           announce={announce}
+          openLink={openLink}
           pickOption={Platform.OS === 'ios' ? pickWithActionSheet : undefined}
         >
           <SafeAreaView style={{ flex: 1 }}>
