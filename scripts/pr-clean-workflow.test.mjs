@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -36,7 +36,7 @@ function git(cwd, identity, ...args) {
   assert.equal(result.status, 0, result.stderr);
 }
 
-function check(identities) {
+function check(identities, { headConfig } = {}) {
   const workspace = mkdtempSync(join(tmpdir(), 'pr-clean-workflow-'));
   const repo = join(workspace, 'repo');
   mkdirSync(repo);
@@ -46,6 +46,11 @@ function check(identities) {
   git(repo, owner, 'update-ref', 'refs/remotes/origin/dev', 'HEAD');
   for (const identity of identities) {
     git(repo, identity, 'commit', '--quiet', '--allow-empty', '-m', 'chore: change');
+  }
+  if (headConfig !== undefined) {
+    writeFileSync(join(repo, '.pr-clean.json'), JSON.stringify(headConfig));
+    git(repo, owner, 'add', '.pr-clean.json');
+    git(repo, owner, 'commit', '--quiet', '-m', 'chore: change the pr-clean config');
   }
   const run = spawnSync('bash', ['-e', '-c', step.run], {
     cwd: repo,
@@ -88,4 +93,26 @@ test('a Renovate commit pushed onto a person branch passes', () => {
 
 test('a PR that Renovate opens skips the job', () => {
   assert.match(job.if, /github\.event\.pull_request\.user\.type != 'Bot'/);
+});
+
+// The config can skip rules and allow authors, so the PR must not supply it.
+test('a PR cannot switch off the author rule from its own .pr-clean.json', () => {
+  const stranger = { name: 'Someone Else', email: 'someone@example.com' };
+  const { status, output } = check([stranger], { headConfig: { skip: ['author', 'trailers'] } });
+  assert.equal(status, 1, output);
+  assert.match(output, /not on the allowed list/);
+});
+
+test('a PR cannot allow its own author from its own .pr-clean.json', () => {
+  const stranger = { name: 'Someone Else', email: 'someone@example.com' };
+  const { status, output } = check([stranger], {
+    headConfig: { allowAuthors: ['Someone Else <someone@example.com>'] },
+  });
+  assert.equal(status, 1, output);
+  assert.match(output, /not on the allowed list/);
+});
+
+test('Vale reads the config from the base branch too', () => {
+  const vale = job.steps.find(({ name }) => name === 'Run Vale on the added prose lines');
+  assert.match(vale.run, /--config-ref "origin\/\$BASE_REF"/);
 });
