@@ -770,6 +770,9 @@ importers:
 
   packages/ui:
     devDependencies:
+      '@cteic/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@cteic/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
