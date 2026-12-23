@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { loadConfig, UsageError } from './config.ts';
+import { loadConfig, loadConfigAtRef, UsageError } from './config.ts';
 import { parseAddedLines, type AddedLine } from './diff.ts';
 import { diffAddedLines, fileAtHead, GitError, repoRoot, resolveBase } from './git.ts';
 import { firstMatch } from './glob.ts';
@@ -44,6 +44,7 @@ Needs Vale on PATH: https://vale.sh/docs/install
 Options:
   --base <ref>              Ref to compare with. Default: origin/HEAD
   --config <path>           Vale config. Default: the shared foundry config
+  --config-ref <ref>        Read .pr-clean.json from this git ref, not the working tree
   --files <glob>            Files to check. Repeatable. Default: *.md *.mdx
   --min-alert-level <level> suggestion, warning or error. Default: error
   --vale <path>             Vale binary. Default: vale
@@ -139,6 +140,7 @@ function parseFlags(argv: string[]) {
       options: {
         base: { type: 'string' },
         config: { type: 'string' },
+        'config-ref': { type: 'string' },
         files: { type: 'string', multiple: true },
         'min-alert-level': { type: 'string' },
         vale: { type: 'string' },
@@ -188,7 +190,8 @@ function minLevel(value: string | undefined): string {
 
 function check(values: ReturnType<typeof parseFlags>, io: Io): number {
   const root = repoRoot(io.cwd);
-  const config = loadConfig(root);
+  const configRef = values['config-ref'];
+  const config = configRef === undefined ? loadConfig(root) : loadConfigAtRef(root, configRef);
   const level = minLevel(values['min-alert-level']);
   const valeConfig =
     values.config === undefined ? sharedValeConfig : resolve(io.cwd, values.config);

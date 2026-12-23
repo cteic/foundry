@@ -175,6 +175,19 @@ describe('pr-clean-vale with a stand-in Vale', () => {
     expect(result.code).toBe(0);
   });
 
+  it('reads the ignore list from --config-ref, not from the branch', () => {
+    write('docs/guide.md', 'Old line one.\nNew line two.\n');
+    write('.pr-clean.json', JSON.stringify({ ignore: ['docs/**'] }));
+    commitAll('docs: extend the guide');
+
+    expect(check('--base', 'main', '--vale', fakeVale()).code).toBe(0);
+
+    const result = check('--base', 'main', '--config-ref', 'main', '--vale', fakeVale());
+
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain('docs/guide.md:2  Fake.Rule');
+  });
+
   it('checks a file whose name starts with a hyphen', () => {
     write('-dash.md', 'New line.\n');
     commitAll('docs: add a file');
