@@ -3,7 +3,8 @@ import './test-setup.js';
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { expect, it } from 'vitest';
 
 import { defaultLightTheme } from '@cteic/tokens';
 
@@ -58,30 +59,50 @@ it('shows the link colour and an underline, so it does not rely on colour alone'
   expect(style.textDecorationLine).toBe('underline');
 });
 
-it('runs onPress when clicked', async () => {
-  const onPress = vi.fn();
-  const { user, link } = renderLink({ onPress });
-  link.addEventListener('click', (event) => {
-    event.preventDefault();
-  });
-
-  await user.click(link);
-
-  expect(onPress).toHaveBeenCalledOnce();
-});
-
-it('leaves the browser to follow the anchor on the web, and never calls the provider', async () => {
-  const user = userEvent.setup();
-  const openLink = vi.fn();
-  render(
+function PressCounter() {
+  const [presses, setPresses] = useState(0);
+  return (
     <TestProvider>
-      <PlatformProvider openLink={openLink}>
-        <Link href="#pricing">See pricing</Link>
-      </PlatformProvider>
+      <Link
+        href="#pricing"
+        onPress={() => {
+          setPresses((count) => count + 1);
+        }}
+      >
+        See pricing
+      </Link>
+      <output aria-label="Presses">{String(presses)}</output>
     </TestProvider>
   );
+}
+
+it('runs onPress when clicked', async () => {
+  const user = userEvent.setup();
+  render(<PressCounter />);
 
   await user.click(screen.getByRole('link', { name: 'See pricing' }));
 
-  expect(openLink).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Presses')).toHaveTextContent('1');
+});
+
+/** An app whose opener shows the destination it was given. */
+function AppWithOpener() {
+  const [opened, setOpened] = useState('');
+  return (
+    <TestProvider>
+      <PlatformProvider openLink={setOpened}>
+        <Link href="#pricing">See pricing</Link>
+      </PlatformProvider>
+      <output aria-label="Opened destination">{opened}</output>
+    </TestProvider>
+  );
+}
+
+it('leaves the browser to follow the anchor on the web, and never calls the provider', async () => {
+  const user = userEvent.setup();
+  render(<AppWithOpener />);
+
+  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+
+  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
 });

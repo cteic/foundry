@@ -4,6 +4,7 @@ import './test-setup.js';
 import type * as TamaguiCore from '@tamagui/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Link } from './link.js';
@@ -16,14 +17,46 @@ vi.mock('@tamagui/core', async (importOriginal) => ({
   isWeb: false,
 }));
 
-it('keeps the link role and its name, and leaves the anchor attributes off', () => {
-  render(
+const PRICING = 'https://example.com/pricing';
+
+interface AppProps {
+  /** The app passes an opener to the provider. */
+  hasOpener?: boolean;
+  /** The link has its own `onPress`. */
+  hasOwnPress?: boolean;
+}
+
+/** An app that shows what its opener received, and whether the link's own handler ran. */
+function App({ hasOpener = true, hasOwnPress = false }: AppProps) {
+  const [opened, setOpened] = useState('');
+  const [ownPress, setOwnPress] = useState('');
+  const pressProps = hasOwnPress
+    ? {
+        onPress: () => {
+          setOwnPress('ran');
+        },
+      }
+    : {};
+  return (
     <TestProvider>
-      <Link href="https://example.com/pricing" target="_blank" rel="noreferrer">
-        See pricing
-      </Link>
+      <PlatformProvider openLink={hasOpener ? setOpened : undefined}>
+        <Link href={PRICING} target="_blank" rel="noreferrer" {...pressProps}>
+          See pricing
+        </Link>
+      </PlatformProvider>
+      <output aria-label="Opened destination">{opened}</output>
+      <output aria-label="Own handler">{ownPress}</output>
     </TestProvider>
   );
+}
+
+async function pressLink() {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+}
+
+it('keeps the link role and its name, and leaves the anchor attributes off', () => {
+  render(<App />);
 
   const link = screen.getByRole('link', { name: 'See pricing' });
   expect(link).not.toHaveAttribute('href');
@@ -31,55 +64,28 @@ it('keeps the link role and its name, and leaves the anchor attributes off', () 
   expect(link).not.toHaveAttribute('rel');
 });
 
-const PRICING = 'https://example.com/pricing';
-
 it('opens its destination through the provider when pressed', async () => {
-  const user = userEvent.setup();
-  const openLink = vi.fn();
-  render(
-    <TestProvider>
-      <PlatformProvider openLink={openLink}>
-        <Link href={PRICING}>See pricing</Link>
-      </PlatformProvider>
-    </TestProvider>
-  );
+  render(<App />);
 
-  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+  await pressLink();
 
-  expect(openLink).toHaveBeenCalledExactlyOnceWith(PRICING);
+  expect(screen.getByLabelText('Opened destination')).toHaveTextContent(PRICING);
 });
 
 it('runs its own onPress and leaves the provider alone when it has one', async () => {
-  const user = userEvent.setup();
-  const openLink = vi.fn();
-  const onPress = vi.fn();
-  render(
-    <TestProvider>
-      <PlatformProvider openLink={openLink}>
-        <Link href={PRICING} onPress={onPress}>
-          See pricing
-        </Link>
-      </PlatformProvider>
-    </TestProvider>
-  );
+  render(<App hasOwnPress />);
 
-  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+  await pressLink();
 
-  expect(onPress).toHaveBeenCalledOnce();
-  expect(openLink).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Own handler')).toHaveTextContent('ran');
+  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
 });
 
 it('stays on the page and throws nothing when the app gives no opener', async () => {
-  const user = userEvent.setup();
-  render(
-    <TestProvider>
-      <PlatformProvider>
-        <Link href={PRICING}>See pricing</Link>
-      </PlatformProvider>
-    </TestProvider>
-  );
+  render(<App hasOpener={false} />);
 
-  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+  await pressLink();
 
   expect(screen.getByRole('link', { name: 'See pricing' })).toBeVisible();
+  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
 });
