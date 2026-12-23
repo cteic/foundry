@@ -346,6 +346,12 @@ jobs:
 
 `.github/workflows/pages-deploy.yml` builds the repo and deploys it to Cloudflare Pages, then outputs the deploy's URL. A pull request deploys a preview to a `pr-<number>` branch, and a push to the Pages project's production branch deploys production.
 
+The workflow runs two jobs, so the Cloudflare token never shares a runner with repo code. The build job runs the install and build commands and holds no secret. The deploy job downloads the built folder, checks out nothing and runs only wrangler. Three things follow from that:
+
+- A `functions` folder is compiled in the build job into `_worker.js` in the build folder. A build folder that already holds `_worker.js` is left alone.
+- The deploy job does not read a `wrangler.toml` from the repo. Set bindings and compatibility flags on the Pages project.
+- The default install command passes `--ignore-scripts`. Pass `install-command` when a dependency needs its install script.
+
 On a pull request it also keeps one comment on the PR with the preview links, edited in place on every push:
 
 | Deploy                                            | Link                                 |
