@@ -9,7 +9,7 @@ const meta = {
   argTypes: {
     tone: {
       control: 'inline-radio',
-      options: ['neutral', 'success', 'warning', 'danger', 'info'],
+      options: ['neutral', 'success', 'warning', 'danger', 'info', 'accent'],
     },
   },
 } satisfies Meta<typeof Badge>;
@@ -27,6 +27,8 @@ export const Warning: Story = { args: { tone: 'warning', children: 'Delayed' } }
 export const Danger: Story = { args: { tone: 'danger', children: 'Failed' } };
 
 export const Info: Story = { args: { tone: 'info', children: 'New' } };
+
+export const Accent: Story = { args: { tone: 'accent', children: 'Beta' } };
 
 export const LongText: Story = {
   args: { children: 'Waiting for twelve block confirmations before the funds are released' },
@@ -47,6 +49,7 @@ export const AllTones: Story = {
       <Badge tone="warning">Delayed</Badge>
       <Badge tone="danger">Failed</Badge>
       <Badge tone="info">New</Badge>
+      <Badge tone="accent">Beta</Badge>
     </Stack>
   ),
 };
