@@ -21,11 +21,12 @@ const BadgeFrame = styled(Text, {
       warning: { backgroundColor: 'warningBg', color: 'warningText' },
       danger: { backgroundColor: 'dangerBg', color: 'dangerText' },
       info: { backgroundColor: 'infoBg', color: 'infoText' },
+      accent: { backgroundColor: 'accentBg', color: 'accentText' },
     },
   } as const,
 });
 
-export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'accent';
 
 export interface BadgeProps extends Omit<GetProps<typeof BadgeFrame>, 'tone' | 'children'> {
   tone?: BadgeTone | undefined;
