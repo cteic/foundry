@@ -11,6 +11,7 @@ export {
   type FieldShellProps,
 } from './field-frame.js';
 export { Field, type FieldProps } from './field.js';
+export { Link, type LinkProps } from './link.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
 export {
   cubicBezier,
@@ -51,6 +52,7 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export { StatTile, type StatTileProps } from './stat-tile.js';
 export { Switch, type SwitchProps } from './switch.js';
 export { VisuallyHidden } from './visually-hidden.js';
 export {
