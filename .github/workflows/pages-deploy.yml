@@ -18,6 +18,12 @@ name: Pages deploy
 # The caller passes the Cloudflare token and account id as secrets. A pull
 # request from a fork has no secrets, so the caller should skip this job for
 # forks. The job fails with a clear message when the secrets are empty.
+#
+# Two jobs keep the Cloudflare token away from repo code. The build job runs the
+# install and build commands and holds no secret. The deploy job downloads the
+# built folder, checks out nothing and runs no command from the repo. A
+# functions folder is compiled in the build job, into _worker.js in the build
+# folder, because the deploy job has no source to bundle.
 
 on:
   workflow_call:
@@ -37,7 +43,7 @@ on:
       install-command:
         description: Install command.
         type: string
-        default: pnpm install --frozen-lockfile
+        default: pnpm install --frozen-lockfile --ignore-scripts
       node-version:
         description: Node version for actions/setup-node.
         type: string
@@ -59,7 +65,7 @@ on:
         type: string
         default: /
       timeout-minutes:
-        description: Time limit for the deploy job.
+        description: Time limit for the build job and for the deploy job, each.
         type: number
         default: 10
     secrets:
@@ -86,10 +92,96 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to Cloudflare Pages
+  build:
+    name: Build
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
+    # Runs the repo's install and build commands, so it gets no secret and a
+    # read-only token.
+    permissions:
+      contents: read
+    env:
+      PROJECT: ${{ inputs.project-name }}
+      BUILD_DIR: ${{ inputs.build-dir }}
+      WRANGLER_VERSION: ${{ inputs.wrangler-version }}
+      EVENT_NAME: ${{ github.event_name }}
+    steps:
+      - name: Check the inputs
+        env:
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{0,57}$ ]] || fail "project-name must be lower-case letters, digits and hyphens."
+          [[ -n "$BUILD_DIR" && "$BUILD_DIR" != /* && "$BUILD_DIR" != *..* ]] || fail "build-dir must be a path inside the repo."
+          [[ "$WRANGLER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "wrangler-version must be an exact version, such as 4.169.1"
+          case "$EVENT_NAME" in
+            pull_request)
+              [[ "$PR_HEAD_REPO" == "$GITHUB_REPOSITORY" ]] || fail "Only same-repository pull requests can deploy previews."
+              ;;
+            push) ;;
+            *) fail "Deployments require a pull request or branch push." ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ inputs.pnpm-version }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+      - name: Install
+        env:
+          COMMAND: ${{ inputs.install-command }}
+        run: bash -euo pipefail -c "$COMMAND"
+      - name: Build
+        env:
+          COMMAND: ${{ inputs.build-command }}
+        run: bash -euo pipefail -c "$COMMAND"
+      # wrangler bundles a functions folder when it deploys. The deploy job has
+      # no source files, so the bundle is made here, where no secret is present.
+      # A build folder that already holds _worker.js is left as it is, because
+      # wrangler ignores the functions folder in that case too.
+      - name: Compile the Pages Functions
+        run: |
+          set -euo pipefail
+          [ -d "$BUILD_DIR" ] || {
+            echo "::error::The build wrote no $BUILD_DIR folder."
+            exit 1
+          }
+          if [ ! -d functions ] || [ -e "$BUILD_DIR/_worker.js" ]; then
+            exit 0
+          fi
+          routes="$RUNNER_TEMP/_routes.json"
+          npx --yes "wrangler@$WRANGLER_VERSION" pages functions build functions \
+            --outdir "$BUILD_DIR/_worker.js" \
+            --build-output-directory "$BUILD_DIR" \
+            --output-routes-path "$routes"
+          # A _routes.json the repo wrote wins, as it does when wrangler deploys.
+          if [ ! -e "$BUILD_DIR/_routes.json" ] && [ -s "$routes" ]; then
+            cp "$routes" "$BUILD_DIR/_routes.json"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-build-${{ inputs.project-name }}
+          path: ${{ inputs.build-dir }}
+          # A site can serve dot folders, such as .well-known.
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    # Holds the Cloudflare token. It checks out no code and runs no command
+    # from the repo: it only uploads the folder the build job made.
     permissions:
       contents: read
     outputs:
@@ -141,30 +233,18 @@ jobs:
             *) fail "Deployments require a pull request or branch push." ;;
           esac
           printf 'branch=%s\n' "$branch" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: ${{ inputs.pnpm-version }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ inputs.node-version }}
-          cache: pnpm
-      - name: Install
-        env:
-          COMMAND: ${{ inputs.install-command }}
-        run: bash -euo pipefail -c "$COMMAND"
-      - name: Build
-        env:
-          COMMAND: ${{ inputs.build-command }}
-        run: bash -euo pipefail -c "$COMMAND"
+          name: pages-build-${{ inputs.project-name }}
+          path: ${{ github.workspace }}/site
       - name: Deploy
         id: deploy
         env:
           BRANCH: ${{ steps.target.outputs.branch }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare-api-token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.cloudflare-account-id }}
+          # Text from the event, passed as one argument and never run.
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
         run: |
           set -euo pipefail
           fail() {
@@ -189,8 +269,10 @@ jobs:
           esac
           printf 'Deployment target: %s (%s), commit %s. Verify Cloudflare state before retrying an interrupted run.\n' \
             "$PROJECT" "$BRANCH" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy "$BUILD_DIR" \
-            --project-name="$PROJECT" --branch="$BRANCH" --commit-dirty=true | tee "$RUNNER_TEMP/deploy.log"
+          # There is no git checkout here, so wrangler gets the commit from the event.
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy site \
+            --project-name="$PROJECT" --branch="$BRANCH" --commit-dirty=true \
+            --commit-hash="$GITHUB_SHA" --commit-message="${COMMIT_MESSAGE%%$'\n'*}" | tee "$RUNNER_TEMP/deploy.log"
           url=$(grep -Eo 'https://[A-Za-z0-9-]+\.[A-Za-z0-9-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1 || true)
           if [ -z "$url" ]; then
             fail "The deploy command returned without a URL. Check Cloudflare deployment history before retrying."
