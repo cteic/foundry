@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -190,6 +197,37 @@ test('links and odd names never reach the published images', () => {
   assert.equal(existsSync(join(out, 'after/notes.txt')), false);
   assert.equal(existsSync(join(out, 'after/link.png')), false);
   assert.match(output, /Skipped bad name\.png/);
+});
+
+// The artifact is written by the job that runs PR code, so publish filters it again.
+test('publish drops everything from the artifact but plain PNG and GIF names', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-screenshots-'));
+  const out = join(dir, 'out');
+  write(join(out, 'after/home.png'));
+  write(join(out, 'after/flows/sign-in.gif'));
+  write(join(out, 'before/home.png'));
+  write(join(out, 'after/x` | <img src=x> | `.png'));
+  write(join(out, 'after/page.html'));
+  write(join(out, 'after/run.sh'));
+  write(join(out, '.github/workflows/evil.yml'));
+  write(join(out, 'README.md'));
+  symlinkSync('/etc/hosts', join(out, 'after/link.png'));
+  const run = bash(step(publish, 'Keep only images with plain names').run, {
+    RUNNER_TEMP: dir,
+    OUT: out,
+  });
+  assert.equal(run.status, 0, run.output);
+  const kept = bash('cd "$OUT" && find . -mindepth 1 ! -type d | sort', { OUT: out }).output;
+  assert.equal(kept, './after/flows/sign-in.gif\n./after/home.png\n./before/home.png\n');
+  assert.match(run.output, /Dropped a file from the artifact/);
+});
+
+test('publish filters the artifact before it pushes or writes the comment', () => {
+  const names = publish.steps.map(({ name }) => name);
+  const filter = names.indexOf('Keep only images with plain names');
+  assert.notEqual(filter, -1);
+  assert.ok(filter < names.indexOf('Push the images to the pr-screenshots branch'));
+  assert.ok(filter < names.indexOf('Write the comment'));
 });
 
 test('the comment pairs before and after per screen and links the raw images', () => {

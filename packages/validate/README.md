@@ -209,8 +209,10 @@ The request was fine. A service behind this one failed. Retry later.
 A rejected value may be a password, a token or a card number, and error responses end up in logs, monitoring and screenshots. So:
 
 - Zod's messages name the expected type or limit, not the value. Zod can attach the input to an issue (`reportInput`). This package never turns that on.
-- If a custom message interpolates the value, the value is replaced with `[redacted]` before the error is built.
+- If a custom message interpolates the value, the value is replaced with `[redacted]` before the error is built. This covers a string, number, bigint or boolean at the field. A value of four or more characters is replaced wherever it appears. A shorter one is replaced only where it stands alone, with no letter or digit beside it.
 - A JSON syntax error returns a fixed sentence. The runtime's own message quotes part of the body, so it is dropped.
+
+The replacement has limits. It does not catch a value the message changed first, such as an upper-cased string or a rounded number. It does not catch a value from another field, or any part of an object or array. It does not catch a value under four characters that the message joins to other letters or digits, such as `id7` for the value `7`. Write custom messages that name the rule and leave the value out.
 
 Field names are returned, since the client needs them. Names longer than 64 characters are shortened.
 

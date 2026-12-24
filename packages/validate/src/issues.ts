@@ -5,7 +5,7 @@ import type { FieldError, InputLocation } from './problem.ts';
 const MAX_ERRORS = 20;
 const MAX_SEGMENT_LENGTH = 64;
 const MAX_DETAIL_LENGTH = 200;
-const MIN_REDACT_LENGTH = 4;
+const MIN_WHOLE_REDACT_LENGTH = 4;
 const REDACTED = '[redacted]';
 
 function isIndexable(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -39,13 +39,34 @@ export function toPointer(path: readonly PropertyKey[]): string {
   return `#${path.map((key) => `/${pointerSegment(key)}`).join('')}`;
 }
 
+function textOf(value: unknown): string | undefined {
+  if (typeof value === 'string') return value === '' ? undefined : value;
+  if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return undefined;
+}
+
+/**
+ * A short value is cut out only where it stands alone. Cutting every "1" or
+ * "a" would wreck the limits and words in Zod's own messages.
+ */
+function standsAlone(text: string): RegExp {
+  const escaped = text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return new RegExp(String.raw`(?<![\p{L}\p{N}])${escaped}(?![\p{L}\p{N}])`, 'gu');
+}
+
 /**
  * Zod's own messages name types and limits, never the value. A custom message
  * can still interpolate the value, so cut it back out before it leaves.
  */
 function scrub(message: string, value: unknown): string {
-  const text = typeof value === 'string' && value.length >= MIN_REDACT_LENGTH ? value : undefined;
-  const safe = text === undefined ? message : message.replaceAll(text, REDACTED);
+  const text = textOf(value);
+  if (text === undefined) return shorten(message, MAX_DETAIL_LENGTH);
+  const safe =
+    text.length >= MIN_WHOLE_REDACT_LENGTH
+      ? message.replaceAll(text, REDACTED)
+      : message.replaceAll(standsAlone(text), REDACTED);
   return shorten(safe, MAX_DETAIL_LENGTH);
 }
 

@@ -253,6 +253,31 @@ describe('parseJsonBody', () => {
     ]);
   });
 
+  it('removes a number, a short string and a boolean from a custom message', async () => {
+    const echo = { error: (issue: { input?: unknown }) => `Bad value ${String(issue.input)}.` };
+    const schema = {
+      pin: z.number().refine(() => false, echo),
+      code: z.string().refine(() => false, echo),
+      agreed: z.boolean().refine(() => false, echo),
+    };
+    const body = '{"pin":4929,"code":"x7q","agreed":true}';
+    const problem = problemOf(await parseJsonBody(post(body), schema));
+
+    expect(problem.errors).toEqual([
+      { in: 'body', pointer: '#/pin', detail: 'Bad value [redacted].' },
+      { in: 'body', pointer: '#/code', detail: 'Bad value [redacted].' },
+      { in: 'body', pointer: '#/agreed', detail: 'Bad value [redacted].' },
+    ]);
+  });
+
+  it('keeps the limit in a built-in message when a short value shares its digits', async () => {
+    const problem = problemOf(await parseJsonBody(post('{"age":1}'), { age: z.number().min(10) }));
+
+    expect(problem.errors).toEqual([
+      { in: 'body', pointer: '#/age', detail: 'Too small: expected number to be >=10' },
+    ]);
+  });
+
   it('caps the number of errors it reports', async () => {
     const body = JSON.stringify(
       Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`k${String(i)}`, i]))

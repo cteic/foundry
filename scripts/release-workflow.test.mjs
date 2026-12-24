@@ -100,3 +100,26 @@ test('the changeset gate skips the dev to main release PR', () => {
   const ci = readFileSync(resolve(here, '../.github/workflows/ci.yml'), 'utf8');
   assert.match(ci, /!\(github\.head_ref == 'dev' && github\.base_ref == 'main'\)/);
 });
+
+// The tests run every dev dependency. A job that can mint the npm token or push must not run them.
+test('the job that publishes runs no tests, and waits for the job that does', () => {
+  const publish = job('publish');
+  assert.match(publish, /id-token: write/);
+  assert.doesNotMatch(publish, /pnpm test/);
+  assert.match(publish, /\n {4}needs: test\n/);
+  assert.ok(publish.indexOf('run: pnpm build') < publish.indexOf('changesets/action/publish'));
+  const tests = job('test');
+  assert.match(tests, /run: pnpm test/);
+  assert.match(tests, /permissions:\n {6}contents: read\n {4}steps:/);
+  assert.doesNotMatch(tests, /id-token|contents: write/);
+});
+
+test('actionlint is downloaded as a release archive with a pinned checksum', () => {
+  const ci = readFileSync(resolve(here, '../.github/workflows/ci.yml'), 'utf8');
+  assert.doesNotMatch(ci, /bash <\(curl/);
+  assert.match(
+    ci,
+    /SHA256: [0-9a-f]{64}\n(?:.*\n)+?.*actionlint_\$\{VERSION\}_linux_amd64\.tar\.gz/
+  );
+  assert.match(ci, /sha256sum --check --strict\n\s+tar -xzf "\$archive" actionlint/);
+});
