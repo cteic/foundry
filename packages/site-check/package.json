@@ -1,6 +1,6 @@
 {
   "name": "@cteic/site-check",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "CLI that fails a static build on missing search and AI discovery tags, unnamed links, slug alt text and 404 parent routes",
   "license": "MIT",
   "type": "module",
