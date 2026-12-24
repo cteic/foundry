@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
@@ -105,4 +105,5 @@ it('leaves the browser to follow the anchor on the web, and never calls the prov
   await user.click(screen.getByRole('link', { name: 'See pricing' }));
 
   expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(fireEvent.click(screen.getByRole('link', { name: 'See pricing' }))).toBe(true);
 });

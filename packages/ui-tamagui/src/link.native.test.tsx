@@ -4,7 +4,7 @@ import './test-setup.js';
 import type * as TamaguiCore from '@tamagui/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { Link } from './link.js';
@@ -26,9 +26,14 @@ interface AppProps {
   hasOwnPress?: boolean;
 }
 
-/** An app that shows what its opener received, and whether the link's own handler ran. */
+/** An app that shows what its opener received, how often, and whether the link's own handler ran. */
 function App({ hasOpener = true, hasOwnPress = false }: AppProps) {
   const [opened, setOpened] = useState('');
+  const [opens, countOpen] = useReducer((count: number) => count + 1, 0);
+  const openLink = (href: string) => {
+    setOpened(href);
+    countOpen();
+  };
   const [ownPress, setOwnPress] = useState('');
   const pressProps = hasOwnPress
     ? {
@@ -39,12 +44,13 @@ function App({ hasOpener = true, hasOwnPress = false }: AppProps) {
     : {};
   return (
     <TestProvider>
-      <PlatformProvider openLink={hasOpener ? setOpened : undefined}>
+      <PlatformProvider openLink={hasOpener ? openLink : undefined}>
         <Link href={PRICING} target="_blank" rel="noreferrer" {...pressProps}>
           See pricing
         </Link>
       </PlatformProvider>
       <output aria-label="Opened destination">{opened}</output>
+      <output aria-label="Times opened">{String(opens)}</output>
       <output aria-label="Own handler">{ownPress}</output>
     </TestProvider>
   );
@@ -72,20 +78,26 @@ it('opens its destination through the provider when pressed', async () => {
   expect(screen.getByLabelText('Opened destination')).toHaveTextContent(PRICING);
 });
 
-it('runs its own onPress and leaves the provider alone when it has one', async () => {
-  render(<App hasOwnPress />);
+it('stops opening through the provider once it has its own onPress', async () => {
+  const { rerender } = render(<App />);
+  await pressLink();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 
+  rerender(<App hasOwnPress />);
   await pressLink();
 
   expect(screen.getByLabelText('Own handler')).toHaveTextContent('ran');
-  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 });
 
-it('stays on the page and throws nothing when the app gives no opener', async () => {
-  render(<App hasOpener={false} />);
-
+it('stops opening, and throws nothing, once the app gives no opener', async () => {
+  const { rerender } = render(<App />);
   await pressLink();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 
+  rerender(<App hasOpener={false} />);
+
+  await expect(pressLink()).resolves.toBeUndefined();
   expect(screen.getByRole('link', { name: 'See pricing' })).toBeVisible();
-  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 });
