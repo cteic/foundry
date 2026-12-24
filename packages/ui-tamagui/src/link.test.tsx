@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './test-setup.js';
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import { expect, it } from 'vitest';
 import { defaultLightTheme } from '@cteic/tokens';
 
 import { Link, type LinkProps } from './link.js';
+import { PlatformProvider } from './platform.js';
 import { TestProvider } from './test-provider.js';
 
 function renderLink(props: Partial<LinkProps> = {}) {
@@ -82,4 +83,27 @@ it('runs onPress when clicked', async () => {
   await user.click(screen.getByRole('link', { name: 'See pricing' }));
 
   expect(screen.getByLabelText('Presses')).toHaveTextContent('1');
+});
+
+/** An app whose opener shows the destination it was given. */
+function AppWithOpener() {
+  const [opened, setOpened] = useState('');
+  return (
+    <TestProvider>
+      <PlatformProvider openLink={setOpened}>
+        <Link href="#pricing">See pricing</Link>
+      </PlatformProvider>
+      <output aria-label="Opened destination">{opened}</output>
+    </TestProvider>
+  );
+}
+
+it('leaves the browser to follow the anchor on the web, and never calls the provider', async () => {
+  const user = userEvent.setup();
+  render(<AppWithOpener />);
+
+  await user.click(screen.getByRole('link', { name: 'See pricing' }));
+
+  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(fireEvent.click(screen.getByRole('link', { name: 'See pricing' }))).toBe(true);
 });
