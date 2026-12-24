@@ -110,3 +110,28 @@ export function fileAtHead(cwd: string, path: string): string {
     throw new GitError(`Cannot read ${path} at HEAD: ${reason}`);
   }
 }
+
+function verifyRef(cwd: string, ref: string): void {
+  try {
+    git(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  } catch {
+    throw new GitError(`Cannot find the config ref "${ref}". Fetch it first.`);
+  }
+}
+
+// The names from `paths` that exist at the root of the tree at `ref`.
+export function rootFilesAtRef(cwd: string, ref: string, paths: readonly string[]): string[] {
+  verifyRef(cwd, ref);
+  return git(cwd, ['ls-tree', '-z', '--name-only', ref, '--', ...paths])
+    .split('\0')
+    .filter((name) => name !== '');
+}
+
+export function fileAtRef(cwd: string, ref: string, path: string): string {
+  try {
+    return git(cwd, ['show', `${ref}:${path}`]);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new GitError(`Cannot read ${path} at ${ref}: ${reason}`);
+  }
+}

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { fileAtRef, rootFilesAtRef } from './git.ts';
 import { isRuleName, ruleNames, type RuleName } from './rules.ts';
 
 export interface Config {
@@ -132,6 +133,33 @@ export function loadConfig(root: string): Config {
     const manifest = readJson(packageFile);
     if (isRecord(manifest) && manifest['pr-clean'] !== undefined) {
       return parseConfig(manifest['pr-clean'], 'package.json "pr-clean"');
+    }
+  }
+  return emptyConfig;
+}
+
+function parseJsonAtRef(root: string, ref: string, path: string): unknown {
+  const text = fileAtRef(root, ref, path);
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new UsageError(`Cannot read ${path} at ${ref}: ${reason}`);
+  }
+}
+
+// Reads the config from a git ref and never from the working tree. CI passes
+// the PR base here, so a pull request cannot switch off its own check.
+export function loadConfigAtRef(root: string, ref: string): Config {
+  const present = rootFilesAtRef(root, ref, ['.pr-clean.json', 'package.json']);
+  if (present.includes('.pr-clean.json')) {
+    return parseConfig(parseJsonAtRef(root, ref, '.pr-clean.json'), `.pr-clean.json at ${ref}`);
+  }
+  if (present.includes('package.json')) {
+    const manifest = parseJsonAtRef(root, ref, 'package.json');
+    if (isRecord(manifest) && manifest['pr-clean'] !== undefined) {
+      return parseConfig(manifest['pr-clean'], `package.json "pr-clean" at ${ref}`);
     }
   }
   return emptyConfig;

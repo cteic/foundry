@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { checkClaudeSettings, claudeSettingsPath } from './claude-settings.ts';
 import {
   loadConfig,
+  loadConfigAtRef,
   resolveOptions,
   toWordLimit,
   UsageError,
@@ -55,6 +56,7 @@ Options:
   --allow-author <author>   Allowed "Name <email>". Repeatable
   --skip <rule>             Turn a rule off. Repeatable
   --pr-body-file <path>     Also check the PR body in this file
+  --config-ref <ref>        Read the config from this git ref, not the working tree
   --ignore <glob>           Skip matching paths in attribution and em-dash. Repeatable
   --em-dash-files <glob>    Files the em-dash rule reads. Repeatable. Default: *.md *.mdx *.txt
   --claude-settings         Also run the claude-settings rule
@@ -68,6 +70,7 @@ Options:
 
 Exit codes: 0 clean, 1 findings, 2 usage or git error.
 Config: .pr-clean.json, or a "pr-clean" key in package.json. Flags win.
+In CI pass --config-ref <base ref>, so a pull request cannot change its own rules.
 `;
 
 const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -99,6 +102,7 @@ function parseFlags(argv: string[]) {
         'allow-author': { type: 'string', multiple: true },
         skip: { type: 'string', multiple: true },
         'pr-body-file': { type: 'string' },
+        'config-ref': { type: 'string' },
         ignore: { type: 'string', multiple: true },
         'em-dash-files': { type: 'string', multiple: true },
         'claude-settings': { type: 'boolean' },
@@ -204,7 +208,9 @@ export function run(argv: string[], io: Io): number {
       maxSentenceWords: toWordLimit(values['max-sentence-words'], '--max-sentence-words'),
     };
     const root = repoRoot(io.cwd);
-    const options = resolveOptions(flags, loadConfig(root));
+    const configRef = values['config-ref'];
+    const config = configRef === undefined ? loadConfig(root) : loadConfigAtRef(root, configRef);
+    const options = resolveOptions(flags, config);
     const prBody = readBody(io.cwd, values['pr-body-file']);
     const report = buildReport(root, options, prBody, values['dry-run'] === true);
     io.stdout(values.json === true ? `${JSON.stringify(report, null, 2)}\n` : formatReport(report));
