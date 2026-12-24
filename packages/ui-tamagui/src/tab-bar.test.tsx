@@ -23,14 +23,14 @@ function LinkBar() {
   );
 }
 
-const views = ['Home', 'Activity'] as const;
+const views = ['Home', 'Activity'];
 
 function ButtonBar() {
   const [view, setView] = useState<string>('Home');
 
   return (
     <TestProvider>
-      <p>{`Showing ${view}`}</p>
+      <p>Showing {view}</p>
       <form aria-label="Filters">
         <TabBar aria-label="Views">
           {views.map((name) => (

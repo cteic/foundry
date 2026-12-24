@@ -48,7 +48,7 @@ export const Links: Story = {
 
 export const LinksDark: Story = { globals: { theme: 'dark' } };
 
-const views = ['Home', 'Activity', 'Settings'] as const;
+const views = ['Home', 'Activity', 'Settings'];
 
 function ButtonBar() {
   const [view, setView] = useState<string>('Home');
