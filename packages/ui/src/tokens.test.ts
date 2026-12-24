@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
+import { defaultDarkTheme, defaultLightTheme } from '@cteic/tokens';
+
 import { sharedCustomProperties, themeCustomProperties } from './lib/token-css.js';
+import { colors } from './tokens.js';
 
 const css = readFileSync(new URL('styles.css', import.meta.url), 'utf8');
 
@@ -53,3 +56,13 @@ it.each([
 ])('makes the %s scrim black with alpha', (_name, block, expected) => {
   expect(readCustomProperties(block).get('--cteic-color-scrim')).toBe(expected);
 });
+
+it.each([
+  ['light', colors.light, defaultLightTheme],
+  ['dark', colors.dark, defaultDarkTheme],
+])(
+  'gives the %s theme the colours of the default indigo theme in @cteic/tokens',
+  (_name, theme, source) => {
+    expect(theme).toEqual(source.colors);
+  }
+);

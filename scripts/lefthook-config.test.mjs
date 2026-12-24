@@ -61,3 +61,17 @@ test('foundry extends the preset, and lefthook accepts the merged config', () =>
   const run = spawnSync(lefthook, ['validate'], { cwd: root, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
+
+test('foundry builds before the pre-push typecheck, in order', () => {
+  const own = parse(readFileSync(join(root, 'lefthook.yml'), 'utf8'));
+  assert.equal(own['pre-push'].piped, true);
+  assert.deepEqual(own['pre-push'].jobs, [{ name: 'build', run: 'pnpm run build' }]);
+  const dump = spawnSync(lefthook, ['dump'], { cwd: root, encoding: 'utf8' });
+  assert.equal(dump.status, 0, dump.stdout + dump.stderr);
+  const merged = parse(dump.stdout)['pre-push'];
+  assert.equal(merged.piped, true);
+  assert.deepEqual(
+    merged.jobs.map(({ name }) => name),
+    ['build', 'typecheck']
+  );
+});

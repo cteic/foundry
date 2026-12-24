@@ -174,7 +174,7 @@ Local hooks that catch a failure before CI does. CI stays the authority: `git co
 | pre-commit | `eslint --fix`, then `prettier --write`, on staged files only, and re-stages the fixes. Never on `pnpm-lock.yaml` |
 | pre-push   | `typecheck` in each package the push changes and each package that depends on one. Never the workspace root       |
 
-On a one-package change in foundry, pre-commit takes about 1.6 seconds and pre-push about 0.6 seconds.
+On a one-package change in foundry, pre-commit takes about 1.6 seconds. Foundry's own pre-push builds every package first, so it takes 10 to 16 seconds. Its packages import each other's built output, and a checkout that was never built fails the typecheck otherwise.
 
 ```sh
 pnpm add -D lefthook @cteic/lefthook-config
@@ -211,6 +211,10 @@ Guard rails for MCP servers, with no runtime dependencies. A tool result's summa
 ### `@cteic/page-weight`
 
 CLI that measures the gzipped HTML, CSS and JS of every page in a static build against a per-page budget. It meets the measure script contract of `bundle-size.yml`. See [packages/page-weight/README.md](packages/page-weight/README.md).
+
+### `@cteic/site-check`
+
+CLI that fails a static build on defects that hide a site from search engines and AI assistants. It checks head tags, link names, alt text and parent routes. It also checks `robots.txt`, the sitemap and `llms.txt`. See [packages/site-check/README.md](packages/site-check/README.md).
 
 ### `@cteic/posthog`
 

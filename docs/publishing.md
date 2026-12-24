@@ -52,3 +52,4 @@ The npm docs also say the first successful publish must happen within 2 days of 
 - `@cteic/install-policy`
 - `@cteic/lockfile-guard`
 - `@cteic/page-weight`
+- `@cteic/site-check`

@@ -1,2 +1,13 @@
 extends:
   - packages/lefthook-config/lefthook.yml
+
+# Foundry's packages import each other's built output, so a typecheck in a
+# checkout that has never been built fails on every `@cteic/*` import. Build
+# first, as the root `typecheck` script does. A consumer repo keeps the preset
+# alone: its build can be a whole app.
+pre-push:
+  # In order: the typecheck reads what the build writes.
+  piped: true
+  jobs:
+    - name: build
+      run: pnpm run build

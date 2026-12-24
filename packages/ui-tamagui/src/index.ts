@@ -11,6 +11,7 @@ export {
   type FieldShellProps,
 } from './field-frame.js';
 export { Field, type FieldProps } from './field.js';
+export { Link, type LinkProps } from './link.js';
 export { MonoValue, type MonoValueProps } from './mono-value.js';
 export {
   cubicBezier,
@@ -27,9 +28,11 @@ export {
   PlatformProvider,
   useAnnouncer,
   useCopyText,
+  useOpenLink,
   usePickOption,
   type Announce,
   type CopyText,
+  type OpenLink,
   type PickOption,
   type PickOptionRequest,
   type PlatformProviderProps,
@@ -51,6 +54,7 @@ export {
   type StackGap,
   type StackProps,
 } from './stack.js';
+export { StatTile, type StatTileProps } from './stat-tile.js';
 export { Switch, type SwitchProps } from './switch.js';
 export { VisuallyHidden } from './visually-hidden.js';
 export {
@@ -65,6 +69,14 @@ export {
   type TableHeaderScope,
   type TableProps,
 } from './table.js';
+export {
+  TabBar,
+  TabBarItem,
+  type TabBarButtonItemProps,
+  type TabBarItemProps,
+  type TabBarLinkItemProps,
+  type TabBarProps,
+} from './tab-bar.js';
 export {
   Tab,
   TabList,
