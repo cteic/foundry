@@ -4,7 +4,7 @@ import './test-setup.js';
 import type * as TamaguiCore from '@tamagui/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useReducer, useState } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { PlatformProvider } from './platform.js';
@@ -24,9 +24,14 @@ interface BarProps {
   hasOwnPress?: boolean;
 }
 
-/** An app that shows what its opener received, and selects Activity from the item's own handler. */
+/** An app that shows what its opener received and how often. The item's own handler selects Activity. */
 function Bar({ hasOpener = true, hasOwnPress = false }: BarProps) {
   const [opened, setOpened] = useState('');
+  const [opens, countOpen] = useReducer((count: number) => count + 1, 0);
+  const openLink = (href: string) => {
+    setOpened(href);
+    countOpen();
+  };
   const [isOnActivity, setIsOnActivity] = useState(false);
   const pressProps = hasOwnPress
     ? {
@@ -37,7 +42,7 @@ function Bar({ hasOpener = true, hasOwnPress = false }: BarProps) {
     : {};
   return (
     <TestProvider>
-      <PlatformProvider openLink={hasOpener ? setOpened : undefined}>
+      <PlatformProvider openLink={hasOpener ? openLink : undefined}>
         <TabBar aria-label="Main">
           <TabBarItem href="/" label="Home" isActive={!isOnActivity} />
           <TabBarItem href="/activity" label="Activity" isActive={isOnActivity} {...pressProps} />
@@ -45,6 +50,7 @@ function Bar({ hasOpener = true, hasOwnPress = false }: BarProps) {
         </TabBar>
       </PlatformProvider>
       <output aria-label="Opened destination">{opened}</output>
+      <output aria-label="Times opened">{String(opens)}</output>
     </TestProvider>
   );
 }
@@ -77,28 +83,35 @@ it('opens the destination of a pressed link item through the provider', async ()
   expect(screen.getByLabelText('Opened destination')).toHaveTextContent('/activity');
 });
 
-it('runs the own onPress of a link item and leaves the provider alone', async () => {
-  render(<Bar hasOwnPress />);
+it('stops opening through the provider once a link item has its own onPress', async () => {
+  const { rerender } = render(<Bar />);
+  await press('link', 'Activity');
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 
+  rerender(<Bar hasOwnPress />);
   await press('link', 'Activity');
 
   expect(screen.getByRole('link', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true');
-  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 });
 
 it('never opens anything for a button item, which has no destination', async () => {
   render(<Bar />);
+  await press('link', 'Activity');
 
   await press('button', 'More');
 
-  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  expect(screen.getByLabelText('Opened destination')).toHaveTextContent('/activity');
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 });
 
-it('stays on the page and throws nothing when the app gives no opener', async () => {
-  render(<Bar hasOpener={false} />);
-
+it('stops opening, and throws nothing, once the app gives no opener', async () => {
+  const { rerender } = render(<Bar />);
   await press('link', 'Activity');
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 
-  expect(screen.getByRole('link', { name: 'Activity' })).toBeVisible();
-  expect(screen.getByLabelText('Opened destination')).toBeEmptyDOMElement();
+  rerender(<Bar hasOpener={false} />);
+
+  await expect(press('link', 'Activity')).resolves.toBeUndefined();
+  expect(screen.getByLabelText('Times opened')).toHaveTextContent('1');
 });
