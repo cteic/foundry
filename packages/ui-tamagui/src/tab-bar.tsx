@@ -1,6 +1,8 @@
 import { isWeb, styled, Text, View, type GetProps } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
+import { useOpenLink } from './platform.js';
+
 /** `safe` keeps the bar clear of the home indicator at the bottom of a phone screen. */
 const TabBarFrame = styled(View, {
   name: 'TabBar',
@@ -117,7 +119,7 @@ type TabBarItemFrameProps = Omit<
 >;
 
 export interface TabBarLinkItemProps extends TabBarItemOwnProps, TabBarItemFrameProps {
-  /** With an `href` the item is a link. The web follows it. On native, also pass `onPress`. */
+  /** With an `href` the item is a link. The web follows it. Native opens it with `openLink`. */
   href: string;
 }
 
@@ -168,11 +170,22 @@ function TabBarItemIcon({ icon, isActive }: TabBarItemIconProps) {
 
 /**
  * One destination. With an `href` it is a link, and without one it is a button that runs
- * `onPress`. React Native follows no `href`, so a native app moves to the destination in `onPress`.
+ * `onPress`. React Native follows no `href`, so a press there hands it to `openLink` from
+ * `PlatformProvider`. An item with its own `onPress` runs that, and nothing else, on native.
  */
 export function TabBarItem({ icon, label, isActive = false, href, ...rest }: TabBarItemProps) {
   const { render, attributes } = webElement(href);
   const hasIcon = icon !== undefined && icon !== null;
+  const openLink = useOpenLink();
+  const shouldOpenOnNative =
+    !isWeb && href !== undefined && rest.onPress === undefined && openLink !== undefined;
+  const nativePress = shouldOpenOnNative
+    ? {
+        onPress: () => {
+          openLink(href);
+        },
+      }
+    : {};
   return (
     <TabBarSlot>
       <TabBarItemFrame
@@ -180,6 +193,7 @@ export function TabBarItem({ icon, label, isActive = false, href, ...rest }: Tab
         role={href === undefined ? 'button' : 'link'}
         {...(isWeb ? attributes : {})}
         {...rest}
+        {...nativePress}
         {...currentAttributes(isActive)}
       >
         {hasIcon ? <TabBarItemIcon icon={icon} isActive={isActive} /> : null}
